@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#eef2f6">
   <meta name="description" content="CHARACTER MESSENGER — пространство для общения персонажей">
   <title>CHARACTER MESSENGER</title>
-  <link rel="stylesheet" href="style.css?v=20261204-delete-all-2">
+  <link rel="stylesheet" href="style.css?v=20261204-hide-sender-1">
 </head>
 <body>
   <form id="auth" class="card" hidden>
@@ -63,7 +63,7 @@
       <button id="join" hidden>Присоединиться</button>
       <div id="composer" hidden>
         <div id="context" hidden><span></span><button class="ghost">✕</button></div>
-        <label class="as">От лица <select id="as"></select></label>
+        <select id="as" hidden aria-hidden="true"></select>
         <form id="send">
           <button type="button" id="attach" class="ghost" title="Прикрепить">📎</button>
           <input id="text" placeholder="Сообщение" maxlength="2000" autocomplete="off">
@@ -76,6 +76,6 @@
   </main>
 
   <dialog id="dlg"></dialog>
-  <script type="module" src="app.js?v=20261204-delete-all-2"></script>
+  <script type="module" src="app.js?v=20261204-hide-sender-1"></script>
 </body>
 </html>
