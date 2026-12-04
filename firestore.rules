@@ -98,7 +98,7 @@ service cloud.firestore {
         (resource.data.creator == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['name', 'avatar', 'subscribers', 'members', 'chars',
-              'admins', 'pinned', 'updatedAt', 'description'])
+              'admins', 'pinned', 'updatedAt', 'description', 'reactionLimit', 'showViews'])
           && request.resource.data.name is string
           && request.resource.data.name.size() > 0
           && request.resource.data.name.size() <= 40
@@ -117,7 +117,7 @@ service cloud.firestore {
           && request.resource.data.members.hasAll([resource.data.creator])
           && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['name', 'avatar', 'subscribers', 'members', 'chars',
-              'pinned', 'updatedAt', 'description'])
+              'pinned', 'updatedAt', 'description', 'reactionLimit', 'showViews'])
           && request.resource.data.name is string
           && request.resource.data.name.size() > 0
           && request.resource.data.name.size() <= 40
@@ -219,6 +219,11 @@ service cloud.firestore {
           (resource.data.kind == 'poll'
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votes'])
             && request.resource.data.get('votes', {}).diff(resource.data.get('votes', {}))
+              .affectedKeys().hasOnly([request.auth.uid]))
+          ||
+          // Просмотр публикации отмечается один раз для каждого UID.
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viewsBy'])
+            && request.resource.data.get('viewsBy', {}).diff(resource.data.get('viewsBy', {}))
               .affectedKeys().hasOnly([request.auth.uid]))
           ||
           // Реакции также можно добавлять и снимать только от своего UID.
