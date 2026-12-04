@@ -461,9 +461,11 @@ $("timeBtn").onclick = () => {
 };
 
 async function sendMessage(chatId, data) {
+  const selectedTime = customMessageTime ? Timestamp.fromDate(customMessageTime) : null;
   const message = { uid: me.uid, persona: $("as").value, kind: "text", text: "", ...data,
-    createdAt: data.createdAt || serverTimestamp() };
-  if (customMessageTime) message.displayAt = Timestamp.fromDate(customMessageTime);
+    // createdAt отвечает за место сообщения в истории; sentAt хранит фактическое время отправки.
+    createdAt: data.createdAt || selectedTime || serverTimestamp(),
+    sentAt: serverTimestamp() };
   customMessageTime = null;
   $("timeBtn").textContent = "🕒";
   $("timeBtn").title = "Изменить дату и время";
