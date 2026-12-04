@@ -102,14 +102,23 @@ function markChatRead(chatId) {
     if (e.code !== "permission-denied") console.error(e);
   });
 }
+function isUnread(c) {
+  const legacy = legacyChatPreview.get(c.id);
+  const sender = c.lastMessageSender || legacy?.sender;
+  const sentAt = millis(c.lastMessageAt || legacy?.time);
+  return !!sentAt && sender !== me.uid && sentAt > readBy(c, me.uid);
+}
 function listMessageText(c) {
   const legacy = legacyChatPreview.get(c.id);
   const sender = c.lastMessageSender || legacy?.sender;
   const text = c.lastMessage || legacy?.text || "Нет сообщений";
   const prefix = sender === me.uid ? "Вы: " : "";
+  // В личном диалоге сравниваем прочтение с UID второго аккаунта,
+  // а не с ID персонажа из поля chars.
+  const peerUid = c.members.find(uid => uid !== me.uid);
   const receiptTime = millis(c.lastMessageAt || legacy?.time);
-  const receipt = sender === me.uid && c.type === "direct"
-    ? (readBy(c, otherId(c)) >= receiptTime && receiptTime ? " ✓✓" : " ✓") : "";
+  const receipt = sender === me.uid && c.type === "direct" && peerUid
+    ? (readBy(c, peerUid) >= receiptTime && receiptTime ? " ✓✓" : " ✓") : "";
   return prefix + text + receipt;
 }
 function chatClock(c) {
@@ -335,7 +344,9 @@ function render() {
   const addChatItem = (c, target, isArchived = false) => {
     const main = h("div", { className: "chat-item-main" },
       h("div", { className: "chat-item-title" }, h("b", {}, chatName(c)), h("time", {}, chatClock(c))),
-      h("div", { className: "chat-item-preview" }, listMessageText(c)));
+      h("div", { className: "chat-item-preview" },
+        h("span", { className: "chat-item-preview-text" }, listMessageText(c)),
+        isUnread(c) && h("span", { className: "unread-mark" }, "Новое")));
     const li = h("li", { onclick: () => openChat(c.id), className: (c.id === current ? "active " : "") + "chat-list-item" },
       avatar(chatAvatar(c), chatName(c)), main);
     li.append(btn(isArchived ? "↩" : "⋯", e => {
@@ -532,6 +543,8 @@ function openChat(id) {
   }
   $("app").classList.add("open");
   render();
+  // Отмечаем чат прочитанным сразу при открытии, не дожидаясь нового сообщения.
+  markChatRead(id);
 }
 function closeChat() {
   unsubscribe();
