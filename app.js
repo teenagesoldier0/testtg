@@ -217,7 +217,7 @@ $("logout").onclick = async () => {
     activateAccount(target, next.key);
   } else location.reload();
 };
-$("accounts").onclick = showAccounts;
+$("profileMenu").onclick = showAccounts;
 $("statusBtn").onclick = () => {
   const select = h("select", {}, Object.entries(STATUS).map(([key, value]) => new Option(value, key)));
   select.value = users[me.uid]?.status || "online";
