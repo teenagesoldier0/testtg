@@ -22,6 +22,13 @@
 
   <main id="app" hidden>
     <aside>
+      <div id="chatFilters" aria-label="Фильтр диалогов">
+        <button type="button" data-filter="all" class="selected" title="Все диалоги" aria-label="Все диалоги">▦</button>
+        <button type="button" data-filter="direct" title="Личные сообщения" aria-label="Личные сообщения">◉</button>
+        <button type="button" data-filter="group" title="Группы" aria-label="Группы">♧</button>
+        <button type="button" data-filter="channel" title="Каналы" aria-label="Каналы">▤</button>
+      </div>
+      <div id="sidebarContent">
       <header>
         <button id="profileMenu" class="profile-menu" type="button" title="Сменить аккаунт" aria-label="Открыть список аккаунтов">
           <span class="profile-heading"><b id="me"></b><small id="myStatus">в сети</small></span>
@@ -36,17 +43,12 @@
         <button id="newGroup">+ Группа</button>
         <button id="newChannel">+ Канал</button>
       </nav>
-      <div id="chatFilters" aria-label="Фильтр диалогов">
-        <button type="button" data-filter="all" class="selected">Все</button>
-        <button type="button" data-filter="direct">ЛС</button>
-        <button type="button" data-filter="group">Группы</button>
-        <button type="button" data-filter="channel">Каналы</button>
-      </div>
       <h2>Чаты</h2><ul id="chats"></ul>
       <h2>Архив</h2><ul id="archive"></ul>
       <h2>Мои персонажи</h2><ul id="chars"></ul>
       <h2>Люди</h2><ul id="users"></ul>
       <h2>Можно присоединиться</h2><ul id="public"></ul>
+      </div>
     </aside>
 
     <section>
