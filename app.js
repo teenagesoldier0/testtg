@@ -689,8 +689,39 @@ function dayLabel(date) {
   return date.toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: date.getFullYear() === now.getFullYear() ? undefined : "numeric" });
 }
 
+const inlineCommentStops = new Map();
+function clearInlineCommentListeners() {
+  for (const stop of inlineCommentStops.values()) stop();
+  inlineCommentStops.clear();
+}
+function inlineComments(c, m) {
+  const path = ["chats", c.id, "messages", m.id, "comments"];
+  const wrap = h("div", { className: "channel-comments", onclick: e => e.stopPropagation() });
+  const list = h("div", { className: "comments-list" });
+  const who = h("select", {}, new Option("от себя", ""), myChars().map(([id, x]) => new Option("от лица: " + x.name, id)));
+  const input = h("input", { placeholder: "Написать комментарий…", maxLength: 1000 });
+  const send = btn("➤", run(async () => {
+    const value = input.value.trim();
+    if (!value) return;
+    input.value = "";
+    await addDoc(collection(db, ...path), { uid: me.uid, persona: who.value, text: value, createdAt: serverTimestamp() });
+  }), "comment-send");
+  input.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); send.click(); } });
+  wrap.append(h("div", { className: "comments-heading" }, "Комментарии"), list,
+    h("div", { className: "comment-compose" }, who, input, send));
+  const stop = onSnapshot(query(collection(db, ...path), orderBy("createdAt")), snap => {
+    list.replaceChildren(...docsOf(snap).map(comment => h("div", { className: "comment-item" },
+      h("span", {}, h("b", {}, authorName(comment) + ": "), comment.text),
+      (comment.uid === me.uid || isAdmin(c)) && btn("×", run(() => deleteDoc(doc(db, ...path, comment.id))), "ghost comment-delete"))));
+    if (!snap.docs.length) list.append(h("span", { className: "comments-empty" }, "Комментариев пока нет"));
+  }, fail);
+  inlineCommentStops.set(m.id, stop);
+  return wrap;
+}
+
 function renderMessages() {
   const c = me && chat();
+  clearInlineCommentListeners();
   if (!c || subscribedTo !== c.id) return;
   const q = $("search").hidden ? "" : $("search").value.trim().toLowerCase();
   const list = q ? messages.filter(m => [m.text, m.fileName, authorName(m), ...(m.options || [])].join(" ").toLowerCase().includes(q)) : messages;
@@ -762,13 +793,22 @@ function bubble(c, m) {
   const own = m.uid === me.uid && !(c.type === "direct" && m.persona);
   const quoted = m.replyTo && messages.find(x => x.id === m.replyTo);
   const reactions = Object.values(m.reactions || {});
-  const div = h("div", { className: own ? "msg mine" : "msg", onclick: () => menu(m) },
+  const reactionLimit = c.type === "channel" ? Math.max(0, Math.min(6, Number(c.reactionLimit ?? 6))) : 6;
+  const reactionGroups = [...new Set(reactions)].slice(0, reactionLimit);
+  if (c.type === "channel" && c.showViews !== false && !m.viewsBy?.[me.uid]) {
+    updateDoc(doc(db, "chats", c.id, "messages", m.id), { [`viewsBy.${me.uid}`]: true }).catch(e => {
+      if (e.code !== "permission-denied") console.warn("Не удалось отметить просмотр публикации", e);
+    });
+  }
+  const div = h("article", { className: c.type === "channel" ? "msg channel-post" : (own ? "msg mine" : "msg"), onclick: () => menu(m) },
     (!own || m.persona) && h("strong", {}, authorName(m)),
     m.replyTo && h("div", { className: "quote", onclick: e => { e.stopPropagation(); jump(m.replyTo); } },
       quoted ? `${authorName(quoted)}: ${preview(quoted).slice(0, 80)}` : "Сообщение недоступно"),
-    content(m),
-    h("div", { className: "row" }, [...new Set(reactions)].map(r => btn(`${r} ${reactions.filter(x => x === r).length}`, e => { e.stopPropagation(); react(m, r); }))),
-    c.type === "channel" && btn("💬 Комментарии", e => { e.stopPropagation(); comments(m.id); }),
+    h("div", { className: "post-text" }, content(m)),
+    h("div", { className: "post-meta-row" },
+      h("div", { className: "post-reactions" }, reactionGroups.map(r => btn(`${r} ${reactions.filter(x => x === r).length}`, e => { e.stopPropagation(); react(m, r); }))),
+      c.type === "channel" && c.showViews !== false && h("span", { className: "post-views", title: "Просмотры" }, "◉ ", String(Object.keys(m.viewsBy || {}).length))),
+    c.type === "channel" && inlineComments(c, m),
     h("small", {}, (m.edited ? "изменено · " : "") + ((m.displayAt || m.createdAt)?.toDate?.().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }) || "") + messageReceipt(c, m)));
   div.dataset.id = m.id;
   return div;
@@ -892,30 +932,7 @@ function pollForm() {
   })));
 }
 
-// ---------- комментарии в каналах ----------
-let stopComments;
-function comments(messageId) {
-  const chatId = current, path = ["chats", chatId, "messages", messageId, "comments"];
-  const source = messages.find(m => m.id === messageId);
-  const list = h("div", { className: "comments-list" });
-  const who = h("select", {}, new Option("от себя", ""), myChars().map(([id, c]) => new Option("от лица: " + c.name, id)));
-  const text = h("input", { placeholder: "Написать комментарий…", maxLength: 1000 });
-  modal("Комментарии к публикации", source && h("div", { className: "comments-source" }, preview(source)), list, who, text, btn("Отправить", run(async () => {
-    const value = text.value.trim();
-    if (!value) return;
-    text.value = "";
-    await addDoc(collection(db, ...path), { uid: me.uid, persona: who.value, text: value, createdAt: serverTimestamp() });
-  })));
-  dlg.classList.add("comments-dialog");
-  stopComments?.();
-  stopComments = onSnapshot(query(collection(db, ...path), orderBy("createdAt")), snap => {
-    list.replaceChildren(...docsOf(snap).map(m => h("div", { className: "row" },
-      h("span", {}, h("b", {}, authorName(m) + ": "), m.text),
-      (m.uid === me.uid || isAdmin(chat())) && btn("🗑", run(() => deleteDoc(doc(db, ...path, m.id))), "ghost"))));
-    if (!snap.docs.length) list.textContent = "Пока нет комментариев";
-  }, fail);
-}
-dlg.addEventListener("close", () => { if (!dlg.open) { dlg.classList.remove("comments-dialog"); stopComments?.(); stopComments = null; } });
+// Комментарии отображаются непосредственно под публикацией в ленте канала.
 
 // ---------- персонажи ----------
 function editChar(id) {
@@ -1019,6 +1036,9 @@ $("infoBtn").onclick = () => {
   const name = h("input", { value: c.name, maxLength: 40 });
   const description = h("textarea", { value: c.description || "", placeholder: "Описание", maxLength: 500, rows: 3 });
   const file = picker();
+  const reactionLimit = h("select", {}, [0,1,2,3,4,5,6].map(n => new Option(n === 0 ? "Не показывать" : String(n), String(n))));
+  reactionLimit.value = String(c.reactionLimit ?? 6);
+  const showViews = h("input", { type: "checkbox", checked: c.showViews !== false });
   const people = peopleList(c.members), cast = charList(charsOf(c));
   const canManageRoles = c.creator === me.uid;
   const adminIds = adminsOf(c);
@@ -1027,6 +1047,7 @@ $("infoBtn").onclick = () => {
       ? check(id, users[id]?.name || "…", adminIds.includes(id))
       : h("div", {}, (users[id]?.name || "…") + (adminIds.includes(id) ? " · администратор" : ""))));
   modal("Управление", avatar(c.avatar, c.name), name, description, h("label", {}, "Аватарка", file),
+    ...(c.type === "channel" ? [h("b", {}, "Вид публикаций"), h("label", {}, "Количество отображаемых реакций", reactionLimit), h("label", {}, showViews, "Показывать количество просмотров")] : []),
     h("b", {}, "Участники"), people, h("b", {}, "Персонажи"), cast,
     h("b", {}, canManageRoles ? "Назначение администраторов" : "Администраторы"),
     admins,
@@ -1039,6 +1060,10 @@ $("infoBtn").onclick = () => {
         name: name.value.trim() || c.name, description: description.value.trim(), avatar: await avatarFrom(file) || c.avatar || "",
         members, chars: checked(cast),
       };
+      if (c.type === "channel") {
+        data.reactionLimit = Number(reactionLimit.value);
+        data.showViews = showViews.checked;
+      }
       if (canManageRoles) data.admins = [...new Set([c.creator, ...checked(admins).filter(x => members.includes(x))])];
       else data.admins = adminIds.filter(x => members.includes(x));
       dlg.close();
