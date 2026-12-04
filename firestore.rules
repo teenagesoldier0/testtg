@@ -84,8 +84,8 @@ service cloud.firestore {
         && request.resource.data.chars is list
         && request.resource.data.name is string
         && request.resource.data.name.size() <= 40
-        && request.resource.data.description is string
-        && request.resource.data.description.size() <= 500
+        && request.resource.data.get('description', '') is string
+        && request.resource.data.get('description', '').size() <= 500
         && request.resource.data.admins is list
         && (request.resource.data.type == 'direct'
           || request.resource.data.creator == request.auth.uid);
