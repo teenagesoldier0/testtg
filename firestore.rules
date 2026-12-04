@@ -96,7 +96,17 @@ service cloud.firestore {
         (resource.data.creator == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['name', 'avatar', 'subscribers', 'members', 'chars',
-              'admins', 'pinned', 'updatedAt', 'description']))
+              'admins', 'pinned', 'updatedAt', 'description'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 40
+          && request.resource.data.get('description', '') is string
+          && request.resource.data.get('description', '').size() <= 500
+          && request.resource.data.members is list
+          && request.resource.data.chars is list
+          && request.resource.data.admins is list
+          && request.resource.data.admins.hasAll([resource.data.creator])
+          && request.resource.data.members.hasAll(request.resource.data.admins))
         ||
         // Администратор управляет содержимым чата, но не назначает других администраторов.
         (isChatAdmin(resource.data)
@@ -105,7 +115,14 @@ service cloud.firestore {
           && request.resource.data.members.hasAll([resource.data.creator])
           && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['name', 'avatar', 'subscribers', 'members', 'chars',
-              'pinned', 'updatedAt', 'description']))
+              'pinned', 'updatedAt', 'description'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 40
+          && request.resource.data.get('description', '') is string
+          && request.resource.data.get('description', '').size() <= 500
+          && request.resource.data.members is list
+          && request.resource.data.chars is list)
         ||
         // Участник может менять активность чата и закрепления.
         (request.auth.uid in resource.data.members
