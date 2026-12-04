@@ -408,3 +408,7 @@ aside>header #statusBtn{flex:none}
   .profile-menu{gap:5px;padding:6px 7px}
   .profile-menu-chevron{font-size:15px}
 }
+
+
+/* Совместимость со старой закешированной разметкой: отдельную кнопку аккаунтов скрываем */
+#accounts{display:none!important}
