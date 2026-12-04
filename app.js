@@ -473,7 +473,7 @@ function render() {
   $("moreMenu").hidden = true;
   applyChatLook(c);
   $("join").hidden = member;
-  $("composer").hidden = !member || (c.type === "channel" && !isAdmin(c));
+  $("composer").hidden = !member || c.type === "channel";
 
   const select = $("as"), old = select.value;
   select.replaceChildren(new Option(c.type === "channel" ? "канала (я)" : "себя", ""),
@@ -699,17 +699,28 @@ function inlineComments(c, m) {
   const path = ["chats", c.id, "messages", m.id, "comments"];
   const wrap = h("div", { className: "channel-comments", onclick: e => e.stopPropagation() });
   const list = h("div", { className: "comments-list" });
-  const who = h("select", {}, new Option("от себя", ""), myChars().map(([id, x]) => new Option("от лица: " + x.name, id)));
+  let selectedPersona = "";
+  const who = h("button", {type:"button",className:"comment-persona-trigger",textContent:"↔ Комментарий от себя"});
+  const personaMenu = h("div", {className:"comment-persona-menu",hidden:true});
+  const personaOptions = [["","От себя"], ...myChars().map(([id,x])=>[id,x.name])];
+  const drawPersonaMenu = () => personaMenu.replaceChildren(...personaOptions.map(([id,name])=>{
+    const row=h("button",{type:"button",className:"comment-persona-option"+(selectedPersona===id?" selected":""),onclick:()=>{
+      selectedPersona=id;who.textContent="↔ "+(id?name:"Комментарий от себя");personaMenu.hidden=true;drawPersonaMenu();
+    }},avatar(id?chars[id]?.avatar:"",name),h("span",{},name),selectedPersona===id?h("span",{className:"persona-check"},"✓"):null);
+    return row;
+  }));
+  drawPersonaMenu();
+  who.onclick=()=>{personaMenu.hidden=!personaMenu.hidden;};
   const input = h("input", { placeholder: "Написать комментарий…", maxLength: 1000 });
   const send = btn("➤", run(async () => {
     const value = input.value.trim();
     if (!value) return;
     input.value = "";
-    await addDoc(collection(db, ...path), { uid: me.uid, persona: who.value, text: value, createdAt: serverTimestamp() });
+    await addDoc(collection(db, ...path), { uid: me.uid, persona: selectedPersona, text: value, createdAt: serverTimestamp() });
   }), "comment-send");
   input.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); send.click(); } });
   wrap.append(h("div", { className: "comments-heading" }, "Комментарии"), list,
-    h("div", { className: "comment-compose" }, who, input, send));
+    h("div", { className: "comment-compose" }, h("div",{className:"comment-persona-wrap"},who,personaMenu), input, send));
   const stop = onSnapshot(query(collection(db, ...path), orderBy("createdAt")), snap => {
     list.replaceChildren(...docsOf(snap).map(comment => h("div", { className: "comment-item" },
       h("span", {}, h("b", {}, authorName(comment) + ": "), comment.text),
@@ -720,6 +731,21 @@ function inlineComments(c, m) {
   return wrap;
 }
 
+function channelComposer(c) {
+  if(!isAdmin(c)) return h("div",{className:"channel-composer-locked"},"Публиковать могут администраторы канала");
+  const area=h("textarea",{placeholder:"О чём расскажем сегодня?",maxLength:4000,rows:5});
+  const photo=btn("▧  Фото",()=>{asPhoto=true;$("file").accept="image/*";$("file").click();},"channel-tool");
+  const file=btn("♧  Файл",()=>{asPhoto=false;$("file").accept="";$("file").click();},"channel-tool");
+  const poll=btn("▥  Опрос",pollForm,"channel-tool");
+  const publish=btn("Опубликовать  ➤",run(async()=>{
+    const text=area.value.trim();if(!text)return alert("Напишите текст публикации");
+    area.value="";await sendMessage(c.id,{text});
+  }),"channel-publish");
+  return h("div",{className:"channel-create-card"},
+    h("div",{className:"channel-create-title"},h("b",{},"Новая публикация"),h("span",{},"редактор")),
+    area,h("div",{className:"channel-create-tools"},photo,file,poll),publish);
+}
+
 function renderMessages() {
   const c = me && chat();
   clearInlineCommentListeners();
@@ -727,6 +753,7 @@ function renderMessages() {
   const q = $("search").hidden ? "" : $("search").value.trim().toLowerCase();
   const list = q ? messages.filter(m => [m.text, m.fileName, authorName(m), ...(m.options || [])].join(" ").toLowerCase().includes(q)) : messages;
   const rendered = [];
+  if(c.type==="channel") rendered.push(channelComposer(c),h("div",{className:"channel-feed-heading"},h("b",{},"Публикации"),h("span",{},messages.length+" постов")));
   let previousDay = "";
   for (const m of list) {
     const date = (m.displayAt || m.createdAt)?.toDate?.();
@@ -802,7 +829,8 @@ function bubble(c, m) {
     });
   }
   const div = h("article", { className: c.type === "channel" ? "msg channel-post" : (own ? "msg mine" : "msg"), onclick: () => menu(m) },
-    (!own || m.persona) && h("strong", {}, authorName(m)),
+    c.type === "channel" && h("div",{className:"channel-post-author"},avatar(c.avatar,c.name),h("div",{},h("b",{},c.name),h("small",{},((m.displayAt||m.createdAt)?.toDate?.().toLocaleDateString("ru-RU",{day:"numeric",month:"long"})||"")+" · публикация"))),
+    c.type !== "channel" && (!own || m.persona) && h("strong", {}, authorName(m)),
     m.replyTo && h("div", { className: "quote", onclick: e => { e.stopPropagation(); jump(m.replyTo); } },
       quoted ? `${authorName(quoted)}: ${preview(quoted).slice(0, 80)}` : "Сообщение недоступно"),
     h("div", { className: "post-text" }, content(m)),
