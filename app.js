@@ -348,7 +348,9 @@ function render() {
     target.push(li);
   };
   const chatItems = [], archiveItems = [];
-  mine.filter(isMember).sort((a, b) => (millis(b.lastMessageAt) || time(b)) - (millis(a.lastMessageAt) || time(a))).forEach(c => {
+  mine.filter(isMember).sort((a, b) =>
+    (millis(b.lastMessageAt || legacyChatPreview.get(b.id)?.time) || time(b))
+      - (millis(a.lastMessageAt || legacyChatPreview.get(a.id)?.time) || time(a))).forEach(c => {
     ensureLegacyPreview(c);
     if (archived(c)) addChatItem(c, archiveItems, true);
     else if (chatFilter === "all" || c.type === chatFilter) addChatItem(c, chatItems, false);
@@ -757,6 +759,10 @@ $("send").onsubmit = run(async e => {
     const id = editing;
     resetContext();
     await updateDoc(msgRef(id), { text, edited: true });
+    const c = chat();
+    if (c?.lastMessageId === id) {
+      await updateDoc(doc(db, "chats", c.id), { lastMessage: text.slice(0, 180), updatedAt: serverTimestamp() });
+    }
   } else await sendMessage(current, { text });
 });
 
