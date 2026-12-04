@@ -80,7 +80,7 @@ function ensureUnreadCount(c) {
   unreadCountRequests.set(c.id, key);
   const since = Timestamp.fromMillis(readAt || 0);
   getCountFromServer(query(collection(db, "chats", c.id, "messages"),
-    where("sentAt", ">", since), where("uid", "!=", me.uid)))
+    where("sentAt", ">", since)))
     .then(snap => {
       if (unreadCountRequests.get(c.id) !== key) return;
       unreadCounts.set(c.id, snap.data().count);
