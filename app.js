@@ -1,0 +1,506 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut }
+  from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc, deleteField, onSnapshot, query, where, orderBy, limitToLast, serverTimestamp }
+  from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import { firebaseConfig } from "./firebase-config.js";
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const $ = id => document.getElementById(id);
+const EMOJI = ["👍", "❤️", "😂", "😮", "😢", "🔥"];
+const STATUS = { online: "в сети", recent: "был(а) в сети недавно", long: "был(а) в сети давно" };
+
+let me, users = {}, chars = {}, mine = [], open = [], current = null, messages = [];
+let subs = [], stopMessages, subscribedTo, heartbeat, reply = null, editing = null;
+
+// ---------- помощники ----------
+// h() вставляет строки только как текст, поэтому чужой HTML не выполняется
+function h(tag, props = {}, ...kids) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...kids.flat().filter(k => k || k === 0));
+  return node;
+}
+const btn = (text, onclick, cls = "") => h("button", { type: "button", textContent: text, className: cls, onclick });
+const fail = e => { console.error(e); alert("Ошибка: " + (e.code || e.message)); };
+const run = fn => async (...a) => { try { await fn(...a); } catch (e) { fail(e); } };
+const isImage = s => typeof s === "string" && s.startsWith("data:image/");
+const avatar = (src, name) => isImage(src) ? h("img", { className: "ava", src, alt: "" }) : h("span", { className: "ava" }, [...(name || "?")][0].toUpperCase());
+
+const chats = () => [...mine, ...open.filter(o => !mine.some(m => m.id === o.id))];
+const chat = () => chats().find(c => c.id === current);
+const isMember = c => c.members.includes(me.uid);
+const adminsOf = c => c.admins ?? (c.type === "direct" ? [] : [c.members[0]]);
+const isAdmin = c => adminsOf(c).includes(me.uid);
+const charsOf = c => c.chars ?? [];
+const myChars = () => Object.entries(chars).filter(([, c]) => c.owner === me.uid);
+const authorName = m => m.persona ? chars[m.persona]?.name || "Удалённый персонаж" : users[m.uid]?.name || "…";
+const kindOf = m => m.kind || (m.photo ? "photo" : "text");
+const dataOf = m => m.data || m.photo || "";
+const preview = m => ({ photo: "📷 Фото", file: "📄 " + m.fileName, voice: "🎤 Голосовое", poll: "📊 " + m.text }[kindOf(m)] || m.text);
+const isOnline = uid => { const t = users[uid]?.lastSeen?.toMillis?.(); return !!t && Date.now() - t < 70000; };
+const otherId = c => charsOf(c)[0] || c.members.find(id => id !== me.uid);
+const chatName = c => c.type !== "direct" ? c.name : chars[charsOf(c)[0]]?.name || (charsOf(c).length ? "Удалённый персонаж" : users[otherId(c)]?.name || "…");
+const chatAvatar = c => c.type === "direct" ? chars[charsOf(c)[0]]?.avatar : c.avatar;
+
+// ---------- окно ----------
+const dlg = $("dlg");
+function modal(title, ...body) {
+  dlg.replaceChildren(h("h3", {}, title), ...body.flat().filter(Boolean), btn("Закрыть", () => dlg.close(), "ghost"));
+  if (!dlg.open) dlg.showModal();
+}
+
+// ---------- картинки и файлы ----------
+async function compress(file, max = 1280, limit = 700000) {
+  const bitmap = await createImageBitmap(file);
+  const canvas = document.createElement("canvas");
+  for (let side = max; side >= 64; side = Math.round(side * 0.75)) {
+    const k = Math.min(1, side / Math.max(bitmap.width, bitmap.height));
+    canvas.width = Math.max(1, Math.round(bitmap.width * k));
+    canvas.height = Math.max(1, Math.round(bitmap.height * k));
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const url = canvas.toDataURL("image/jpeg", 0.75);
+    if (url.length < limit) return url;
+  }
+  throw new Error("Картинка слишком большая");
+}
+const readFile = file => new Promise((ok, no) => {
+  const r = new FileReader();
+  r.onload = () => ok(r.result);
+  r.onerror = () => no(r.error);
+  r.readAsDataURL(file);
+});
+const picker = () => h("input", { type: "file", accept: "image/*" });
+const avatarFrom = async input => input.files[0] ? compress(input.files[0], 256, 100000) : null;
+
+// ---------- вход ----------
+$("auth").onsubmit = async e => {
+  e.preventDefault();
+  $("authError").textContent = "";
+  const email = $("email").value.trim(), pass = $("password").value, name = $("name").value.trim();
+  try {
+    if (e.submitter?.value === "register") {
+      if (!name) throw new Error("Введите имя");
+      const { user } = await createUserWithEmailAndPassword(auth, email, pass);
+      await setDoc(doc(db, "users", user.uid), { name, lastSeen: serverTimestamp() });
+    } else await signInWithEmailAndPassword(auth, email, pass);
+  } catch (err) { $("authError").textContent = err.code || err.message; }
+};
+$("logout").onclick = async () => {
+  await ping(false).catch(() => {});
+  await signOut(auth);
+  location.reload();
+};
+
+function ping(online) {
+  if (!me || !users[me.uid]) return Promise.resolve();
+  return updateDoc(doc(db, "users", me.uid), { lastSeen: online ? serverTimestamp() : null });
+}
+document.addEventListener("visibilitychange", () => ping(!document.hidden).catch(console.error));
+
+const docsOf = snap => snap.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }));
+const byId = snap => Object.fromEntries(snap.docs.map(d => [d.id, d.data()]));
+
+onAuthStateChanged(auth, user => {
+  me = user;
+  $("auth").hidden = !!user;
+  $("app").hidden = !user;
+  subs.forEach(stop => stop());
+  subs = [];
+  users = {};
+  clearInterval(heartbeat);
+  if (!user) return;
+
+  subs.push(onSnapshot(collection(db, "users"), snap => {
+    const had = !!users[me.uid];
+    users = byId(snap);
+    if (!users[me.uid] && !snap.metadata.fromCache) setTimeout(() => {
+      if (!users[me.uid]) setDoc(doc(db, "users", me.uid), { name: me.email.split("@")[0], lastSeen: serverTimestamp() }).catch(fail);
+    }, 3000);
+    if (!had) ping(true).catch(console.error);
+    render(); renderMessages();
+  }, fail));
+  subs.push(onSnapshot(collection(db, "chars"), snap => { chars = byId(snap); render(); renderMessages(); }, fail));
+  subs.push(onSnapshot(query(collection(db, "chats"), where("members", "array-contains", user.uid)), snap => { mine = docsOf(snap); render(); renderMessages(); }, fail));
+  subs.push(onSnapshot(query(collection(db, "chats"), where("type", "in", ["group", "channel"])), snap => { open = docsOf(snap); render(); }, fail));
+  heartbeat = setInterval(() => { ping(true).catch(console.error); render(); }, 30000);
+});
+
+// ---------- списки и шапка ----------
+function item(src, name, note, onclick, active) {
+  return h("li", { onclick, className: active ? "active" : "" }, avatar(src, name), h("span", {}, name), h("small", {}, note));
+}
+
+function render() {
+  if (!me) return;
+  $("me").textContent = users[me.uid]?.name || "";
+  const icon = { group: "👥", channel: "📢", direct: "" };
+  const time = c => c.updatedAt?.seconds ?? 1e12;
+
+  $("chats").replaceChildren(...mine.filter(isMember).sort((a, b) => time(b) - time(a))
+    .map(c => item(chatAvatar(c), chatName(c), icon[c.type], () => openChat(c.id), c.id === current)));
+  $("public").replaceChildren(...open.filter(c => !isMember(c))
+    .map(c => item(c.avatar, c.name, icon[c.type], () => openChat(c.id), c.id === current)));
+  $("chars").replaceChildren(...myChars().map(([id, c]) => {
+    const li = item(c.avatar, c.name, STATUS[c.status], run(() => openDirect(id, true)));
+    li.append(btn("✎", e => { e.stopPropagation(); editChar(id); }, "ghost"));
+    return li;
+  }));
+  $("users").replaceChildren(...Object.keys(users).filter(id => id !== me.uid)
+    .map(id => item(null, users[id].name, isOnline(id) ? "в сети" : "", run(() => openDirect(id, false)))));
+
+  const c = chat();
+  // новый чат может ещё не прийти из базы; закрываем только тот, что пропал
+  if (current && !c && subscribedTo === current) return closeChat();
+  if (!c) return;
+  const member = isMember(c);
+  $("title").textContent = chatName(c);
+  const ch = chars[charsOf(c)[0]];
+  $("subtitle").textContent =
+    c.type === "channel" ? `подписчиков: ${c.subscribers ?? c.members.length}` :
+    c.type === "group" ? `участников: ${c.members.length + charsOf(c).length}, в сети: ${c.members.filter(isOnline).length + charsOf(c).filter(id => chars[id]?.status === "online").length}` :
+    charsOf(c).length ? STATUS[ch?.status] || "" : isOnline(otherId(c)) ? "в сети" : "не в сети";
+
+  for (const id of ["searchBtn", "mediaBtn", "infoBtn"]) $(id).hidden = !member;
+  $("join").hidden = member;
+  $("composer").hidden = !member || (c.type === "channel" && !isAdmin(c));
+
+  const select = $("as"), old = select.value;
+  select.replaceChildren(new Option(c.type === "channel" ? "канала (я)" : "себя", ""),
+    ...myChars().filter(([id]) => charsOf(c).includes(id)).map(([id, x]) => new Option(x.name, id)));
+  if ([...select.options].some(o => o.value === old)) select.value = old;
+
+  // переписку видят только участники
+  if (member && subscribedTo !== c.id) subscribe(c.id);
+  if (!member) unsubscribe();
+}
+
+// ---------- открытие чата ----------
+function unsubscribe() {
+  stopMessages?.();
+  stopMessages = subscribedTo = null;
+  messages = [];
+  $("messages").replaceChildren();
+  $("pinned").hidden = true;
+}
+function subscribe(id) {
+  unsubscribe();
+  subscribedTo = id;
+  const q = query(collection(db, "chats", id, "messages"), orderBy("createdAt"), limitToLast(300));
+  stopMessages = onSnapshot(q, snap => {
+    const box = $("messages");
+    const bottom = !messages.length || box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+    messages = docsOf(snap);
+    renderMessages();
+    if (bottom) scrollDown();
+  }, e => { if (subscribedTo === id) fail(e); });
+}
+function openChat(id) {
+  if (current !== id) {
+    unsubscribe();
+    current = id;
+    resetContext();
+    $("text").value = $("search").value = "";
+    $("search").hidden = true;
+    $("as").value = "";
+  }
+  $("app").classList.add("open");
+  render();
+}
+function closeChat() {
+  unsubscribe();
+  current = null;
+  $("app").classList.remove("open");
+  $("title").textContent = "Выберите чат";
+  $("subtitle").textContent = "";
+  for (const id of ["searchBtn", "mediaBtn", "infoBtn", "join", "composer", "search"]) $(id).hidden = true;
+  render();
+}
+async function openDirect(otherKey, isChar) {
+  const members = isChar ? [me.uid] : [me.uid, otherKey].sort();
+  const id = isChar ? `${me.uid}_${otherKey}` : members.join("_");
+  if (!mine.some(c => c.id === id)) {
+    await setDoc(doc(db, "chats", id), { type: "direct", name: "", members, chars: isChar ? [otherKey] : [], admins: [], pinned: [], updatedAt: serverTimestamp() });
+  }
+  openChat(id);
+}
+const scrollDown = () => $("messages").scrollTop = $("messages").scrollHeight;
+$("back").onclick = () => $("app").classList.remove("open");
+$("join").onclick = run(() => updateDoc(doc(db, "chats", current), { members: [...chat().members, me.uid] }));
+
+// ---------- сообщения ----------
+const msgRef = id => doc(db, "chats", current, "messages", id);
+
+function renderMessages() {
+  const c = me && chat();
+  if (!c || subscribedTo !== c.id) return;
+  const q = $("search").hidden ? "" : $("search").value.trim().toLowerCase();
+  const list = q ? messages.filter(m => [m.text, m.fileName, authorName(m), ...(m.options || [])].join(" ").toLowerCase().includes(q)) : messages;
+  $("messages").replaceChildren(...list.map(m => bubble(c, m)));
+  if (q && !list.length) $("messages").append(h("p", {}, "Ничего не найдено"));
+
+  const pins = (c.pinned || []).map(id => messages.find(m => m.id === id)).filter(Boolean);
+  $("pinned").hidden = !pins.length;
+  $("pinned").replaceChildren(...pins.map(m => h("div", { onclick: () => jump(m.id) }, "📌 " + preview(m))));
+}
+function jump(id) {
+  $("search").hidden = true;
+  renderMessages();
+  const node = document.querySelector(`[data-id="${CSS.escape(id)}"]`);
+  node?.scrollIntoView({ block: "center" });
+  node?.classList.add("flash");
+  setTimeout(() => node?.classList.remove("flash"), 1500);
+}
+$("searchBtn").onclick = () => { $("search").hidden = !$("search").hidden; $("search").value = ""; renderMessages(); $("search").focus(); };
+$("search").oninput = renderMessages;
+
+function content(m) {
+  const kind = kindOf(m), data = dataOf(m);
+  if (kind === "photo") return isImage(data) && h("img", { className: "photo", src: data });
+  if (kind === "file") return data.startsWith("data:") && h("a", { href: data, download: m.fileName, onclick: e => e.stopPropagation() }, "📄 " + m.fileName);
+  if (kind === "voice") return h("div", { className: "voice" }, "▶️", h("i", {}, "▁▃▅▂▆▇▃▅▂▄▁"), `0:${String(m.duration || 5).padStart(2, "0")}`);
+  if (kind === "poll") {
+    const votes = m.votes || {}, total = Object.keys(votes).length;
+    return h("div", {}, h("b", {}, "📊 " + m.text), (m.options || []).map((text, i) => {
+      const n = Object.values(votes).filter(v => v === i).length;
+      return btn(`${votes[me.uid] === i ? "✔ " : ""}${text} — ${total ? Math.round(n / total * 100) : 0}% (${n})`,
+        run(async e => { e.stopPropagation(); await updateDoc(msgRef(m.id), { [`votes.${me.uid}`]: votes[me.uid] === i ? deleteField() : i }); }), "option");
+    }), h("small", {}, `голосов: ${total}`));
+  }
+  return h("span", {}, m.text);
+}
+
+function bubble(c, m) {
+  const own = m.uid === me.uid && !(c.type === "direct" && m.persona);
+  const quoted = m.replyTo && messages.find(x => x.id === m.replyTo);
+  const reactions = Object.values(m.reactions || {});
+  const div = h("div", { className: own ? "msg mine" : "msg", onclick: () => menu(m) },
+    (!own || m.persona) && h("strong", {}, authorName(m)),
+    m.replyTo && h("div", { className: "quote", onclick: e => { e.stopPropagation(); jump(m.replyTo); } },
+      quoted ? `${authorName(quoted)}: ${preview(quoted).slice(0, 80)}` : "Сообщение недоступно"),
+    content(m),
+    h("div", { className: "row" }, [...new Set(reactions)].map(r => btn(`${r} ${reactions.filter(x => x === r).length}`, e => { e.stopPropagation(); react(m, r); }))),
+    c.type === "channel" && btn("💬 Комментарии", e => { e.stopPropagation(); comments(m.id); }),
+    h("small", {}, (m.edited ? "изменено · " : "") + (m.createdAt?.toDate().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }) || "")));
+  div.dataset.id = m.id;
+  return div;
+}
+
+const react = run((m, emoji) => updateDoc(msgRef(m.id), { [`reactions.${me.uid}`]: m.reactions?.[me.uid] === emoji ? deleteField() : emoji }));
+
+function menu(m) {
+  const c = chat(), canWrite = !$("composer").hidden, pinned = (c.pinned || []).includes(m.id);
+  const act = fn => run(async () => { dlg.close(); await fn(); });
+  modal(preview(m).slice(0, 60),
+    h("div", { className: "row" }, EMOJI.map(e => btn(e, act(() => react(m, e)), "ghost"))),
+    canWrite && btn("↩ Ответить", act(() => setContext("reply", m))),
+    c.type === "channel" && btn("💬 Комментарии", () => comments(m.id)),
+    (c.type === "direct" || isAdmin(c)) && btn(pinned ? "Открепить" : "📌 Закрепить",
+      act(() => updateDoc(doc(db, "chats", c.id), { pinned: pinned ? c.pinned.filter(x => x !== m.id) : [...(c.pinned || []), m.id] }))),
+    m.uid === me.uid && kindOf(m) === "text" && btn("✏ Редактировать", act(() => setContext("edit", m))),
+    (m.uid === me.uid || isAdmin(c)) && btn("🗑 Удалить для всех", act(async () => { if (confirm("Удалить сообщение?")) await deleteDoc(msgRef(m.id)); })));
+}
+
+function setContext(type, m) {
+  resetContext();
+  if (type === "reply") reply = m.id; else { editing = m.id; $("text").value = m.text; }
+  $("context").hidden = false;
+  $("context").firstElementChild.textContent = (type === "reply" ? "Ответ: " : "Редактирование: ") + preview(m).slice(0, 50);
+  $("text").focus();
+}
+function resetContext() {
+  if (editing) $("text").value = "";
+  reply = editing = null;
+  $("context").hidden = true;
+}
+$("context").lastElementChild.onclick = resetContext;
+
+async function sendMessage(chatId, data) {
+  const message = { uid: me.uid, persona: $("as").value, kind: "text", text: "", ...data, createdAt: serverTimestamp() };
+  if (reply) message.replyTo = reply;
+  resetContext();
+  await addDoc(collection(db, "chats", chatId, "messages"), message);
+  await updateDoc(doc(db, "chats", chatId), { updatedAt: serverTimestamp() });
+}
+$("send").onsubmit = run(async e => {
+  e.preventDefault();
+  const text = $("text").value.trim();
+  if (!text || !current) return;
+  $("text").value = "";
+  if (editing) {
+    const id = editing;
+    resetContext();
+    await updateDoc(msgRef(id), { text, edited: true });
+  } else await sendMessage(current, { text });
+});
+
+// ---------- вложения и опросы ----------
+let asPhoto = false;
+$("attach").onclick = () => {
+  const choose = photo => () => { asPhoto = photo; $("file").accept = photo ? "image/*" : ""; dlg.close(); $("file").click(); };
+  modal("Прикрепить",
+    btn("📷 Фото", choose(true)),
+    btn("📄 Файл или документ (до 700 КБ)", choose(false)),
+    btn("🎤 Голосовое (имитация)", run(async () => { dlg.close(); await sendMessage(current, { kind: "voice", duration: 3 + Math.floor(Math.random() * 27) }); })),
+    chat().type === "group" && btn("📊 Опрос", pollForm));
+};
+$("file").onchange = run(async e => {
+  const file = e.target.files[0], id = current;
+  e.target.value = "";
+  if (!file || !id) return;
+  if (asPhoto) return sendMessage(id, { kind: "photo", data: await compress(file) });
+  if (file.size > 700000) return alert("Файл больше 700 КБ. Выберите поменьше.");
+  await sendMessage(id, { kind: "file", data: await readFile(file), fileName: file.name.slice(0, 120) });
+});
+function pollForm() {
+  const question = h("input", { placeholder: "Вопрос", maxLength: 200 });
+  const options = [1, 2, 3, 4, 5].map(i => h("input", { placeholder: `Вариант ${i}`, maxLength: 100 }));
+  modal("Новый опрос", question, options, btn("Отправить", run(async () => {
+    const list = options.map(o => o.value.trim()).filter(Boolean);
+    if (!question.value.trim() || list.length < 2) return alert("Нужен вопрос и минимум два варианта");
+    dlg.close();
+    await sendMessage(current, { kind: "poll", text: question.value.trim(), options: list });
+  })));
+}
+
+// ---------- комментарии в каналах ----------
+let stopComments;
+function comments(messageId) {
+  const chatId = current, path = ["chats", chatId, "messages", messageId, "comments"];
+  const list = h("div");
+  const who = h("select", {}, new Option("от себя", ""), myChars().map(([id, c]) => new Option("от лица: " + c.name, id)));
+  const text = h("input", { placeholder: "Комментарий", maxLength: 1000 });
+  modal("Комментарии", list, who, text, btn("Отправить", run(async () => {
+    const value = text.value.trim();
+    if (!value) return;
+    text.value = "";
+    await addDoc(collection(db, ...path), { uid: me.uid, persona: who.value, text: value, createdAt: serverTimestamp() });
+  })));
+  stopComments?.();
+  stopComments = onSnapshot(query(collection(db, ...path), orderBy("createdAt")), snap => {
+    list.replaceChildren(...docsOf(snap).map(m => h("div", { className: "row" },
+      h("span", {}, h("b", {}, authorName(m) + ": "), m.text),
+      (m.uid === me.uid || isAdmin(chat())) && btn("🗑", run(() => deleteDoc(doc(db, ...path, m.id))), "ghost"))));
+    if (!snap.docs.length) list.textContent = "Пока нет комментариев";
+  }, fail);
+}
+dlg.addEventListener("close", () => { if (!dlg.open) { stopComments?.(); stopComments = null; } });
+
+// ---------- персонажи ----------
+function editChar(id) {
+  const c = chars[id] || { name: "", status: "online", avatar: "" };
+  const name = h("input", { placeholder: "Имя персонажа", maxLength: 40, value: c.name });
+  const status = h("select", {}, Object.entries(STATUS).map(([k, v]) => new Option(v, k)));
+  status.value = c.status;
+  const file = picker();
+  modal(id ? "Персонаж" : "Новый персонаж", name, status, h("label", {}, "Аватар", file),
+    btn("Сохранить", run(async () => {
+      if (!name.value.trim()) return alert("Введите имя");
+      const data = { owner: me.uid, name: name.value.trim(), status: status.value, avatar: await avatarFrom(file) || c.avatar || "" };
+      dlg.close();
+      if (id) await setDoc(doc(db, "chars", id), data); else await addDoc(collection(db, "chars"), data);
+    })),
+    id && btn("Удалить персонажа", run(async () => { if (confirm("Удалить персонажа?")) { dlg.close(); await deleteDoc(doc(db, "chars", id)); } }), "ghost"));
+}
+$("newChar").onclick = () => editChar();
+
+// ---------- группы и каналы ----------
+const check = (value, text, checked) => h("label", {}, h("input", { type: "checkbox", value, checked }), text);
+const checked = box => [...box.querySelectorAll("input:checked")].map(i => i.value);
+const peopleList = (selected = []) => h("div", {}, Object.entries(users).filter(([id]) => id !== me.uid).map(([id, u]) => check(id, u.name, selected.includes(id))));
+const charList = (selected = []) => h("div", {}, Object.entries(chars).map(([id, c]) => check(id, "🎭 " + c.name, selected.includes(id))));
+
+function newChat(type) {
+  const name = h("input", { placeholder: "Название", maxLength: 40 });
+  const people = peopleList(), cast = charList();
+  modal(type === "group" ? "Новая группа" : "Новый канал", name, h("b", {}, "Люди"), people, h("b", {}, "Персонажи"), cast,
+    btn("Создать", run(async () => {
+      if (!name.value.trim()) return alert("Введите название");
+      const data = { type, name: name.value.trim(), avatar: "", members: [me.uid, ...checked(people)], chars: checked(cast), admins: [me.uid], pinned: [], updatedAt: serverTimestamp() };
+      dlg.close();
+      openChat((await addDoc(collection(db, "chats"), data)).id);
+    })));
+}
+$("newGroup").onclick = () => newChat("group");
+$("newChannel").onclick = () => newChat("channel");
+
+$("infoBtn").onclick = () => {
+  const c = chat(), ref = doc(db, "chats", c.id);
+  if (c.type === "direct") return modal(chatName(c), h("p", {}, $("subtitle").textContent));
+  const leave = btn("Выйти", run(async () => {
+    const members = c.members.filter(x => x !== me.uid);
+    let admins = adminsOf(c).filter(x => x !== me.uid);
+    if (isAdmin(c) && !admins.length && members.length) return alert("Сначала назначьте другого администратора");
+    if (!confirm("Выйти из чата?")) return;
+    dlg.close();
+    unsubscribe();
+    await updateDoc(ref, { members, admins });
+  }), "ghost");
+
+  if (!isAdmin(c)) return modal(c.name,
+    h("b", {}, "Участники"),
+    c.members.map(id => h("div", {}, (users[id]?.name || "…") + (adminsOf(c).includes(id) ? " (админ)" : ""))),
+    charsOf(c).map(id => h("div", {}, "🎭 " + (chars[id]?.name || "…"))),
+    leave);
+
+  const name = h("input", { value: c.name, maxLength: 40 });
+  const file = picker();
+  const count = h("input", { type: "number", min: 0, value: c.subscribers ?? c.members.length });
+  const people = peopleList(c.members), cast = charList(charsOf(c));
+  const admins = h("div", {}, c.members.filter(id => id !== me.uid).map(id => check(id, users[id]?.name || "…", adminsOf(c).includes(id))));
+  modal("Управление", avatar(c.avatar, c.name), name, h("label", {}, "Аватарка", file),
+    c.type === "channel" && h("label", {}, "Подписчиков", count),
+    h("b", {}, "Участники"), people, h("b", {}, "Персонажи"), cast,
+    admins.children.length && [h("b", {}, "Администраторы (кроме вас)"), admins],
+    btn("Сохранить", run(async () => {
+      const members = [me.uid, ...checked(people)];
+      const data = {
+        name: name.value.trim() || c.name, avatar: await avatarFrom(file) || c.avatar || "",
+        members, chars: checked(cast), admins: [me.uid, ...checked(admins).filter(x => members.includes(x))],
+      };
+      if (c.type === "channel") data.subscribers = Math.max(0, Math.floor(Number(count.value)) || 0);
+      dlg.close();
+      await updateDoc(ref, data);
+    })),
+    leave);
+};
+
+// ---------- медиаархив ----------
+$("mediaBtn").onclick = () => {
+  const of = kind => messages.filter(m => kindOf(m) === kind).reverse();
+  const links = messages.flatMap(m => (m.text || "").match(/https?:\/\/\S+/g) || []);
+  const row = m => h("div", { className: "row" }, h("span", {}, content(m)), btn("→", () => { dlg.close(); jump(m.id); }, "ghost"));
+  modal("Медиаархив",
+    h("b", {}, "Фото"), h("div", { className: "grid" }, of("photo").map(m => h("img", { src: isImage(dataOf(m)) ? dataOf(m) : "", onclick: () => { dlg.close(); jump(m.id); } }))),
+    h("b", {}, "Файлы"), of("file").map(row),
+    h("b", {}, "Голосовые"), of("voice").map(row),
+    h("b", {}, "Ссылки"), links.map(url => h("div", {}, h("a", { href: url, target: "_blank", rel: "noopener noreferrer" }, url))));
+};
+
+// ---------- оформление (хранится на этом устройстве) ----------
+let look = {};
+try { look = JSON.parse(localStorage.getItem("look")) || {}; } catch {}
+function applyLook() {
+  const root = document.documentElement;
+  root.classList.toggle("dark", !!look.dark);
+  for (const [key, css] of [["chatbg", "--chatbg"], ["mine", "--mine"], ["size", "--size"]]) {
+    if (look[key]) root.style.setProperty(css, key === "size" ? look[key] + "px" : look[key]);
+    else root.style.removeProperty(css);
+  }
+  try { localStorage.setItem("look", JSON.stringify(look)); } catch {}
+}
+applyLook();
+$("look").onclick = () => {
+  const set = (key, value) => { look[key] = value; applyLook(); };
+  const color = (key, fallback) => h("input", { type: "color", value: look[key] || fallback, oninput: e => set(key, e.target.value) });
+  modal("Оформление",
+    h("label", {}, h("input", { type: "checkbox", checked: !!look.dark, onchange: e => set("dark", e.target.checked) }), "Тёмная тема"),
+    h("label", {}, "Фон чата", color("chatbg", look.dark ? "#17212b" : "#f4f6f8")),
+    h("label", {}, "Мои сообщения", color("mine", look.dark ? "#2f5440" : "#d5f0dc")),
+    h("label", {}, "Размер шрифта", h("input", { type: "range", min: 12, max: 22, value: look.size || 15, oninput: e => set("size", e.target.value) })),
+    btn("Сбросить", () => { look = {}; applyLook(); dlg.close(); }, "ghost"));
+};

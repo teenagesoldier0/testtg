@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Мини-мессенджер</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <form id="auth" class="card" hidden>
+    <h1>Мини-мессенджер</h1>
+    <input id="name" placeholder="Имя (для регистрации)" maxlength="40">
+    <input id="email" type="email" placeholder="Почта" required>
+    <input id="password" type="password" placeholder="Пароль (от 6 символов)" minlength="6" required>
+    <button value="login">Войти</button>
+    <button value="register" class="ghost">Зарегистрироваться</button>
+    <p id="authError" class="error"></p>
+  </form>
+
+  <main id="app" hidden>
+    <aside>
+      <header>
+        <b id="me"></b>
+        <button id="look" class="ghost" title="Оформление">🎨</button>
+        <button id="logout" class="ghost">Выйти</button>
+      </header>
+      <nav>
+        <button id="newChar">+ Персонаж</button>
+        <button id="newGroup">+ Группа</button>
+        <button id="newChannel">+ Канал</button>
+      </nav>
+      <h2>Чаты</h2><ul id="chats"></ul>
+      <h2>Мои персонажи</h2><ul id="chars"></ul>
+      <h2>Люди</h2><ul id="users"></ul>
+      <h2>Можно присоединиться</h2><ul id="public"></ul>
+    </aside>
+
+    <section>
+      <header>
+        <button id="back" class="ghost">←</button>
+        <div id="head"><b id="title">Выберите чат</b><small id="subtitle"></small></div>
+        <button id="searchBtn" class="ghost" title="Поиск" hidden>🔍</button>
+        <button id="mediaBtn" class="ghost" title="Медиаархив" hidden>🗂</button>
+        <button id="infoBtn" class="ghost" title="О чате" hidden>⚙</button>
+      </header>
+      <input id="search" type="search" placeholder="Поиск по переписке" hidden>
+      <div id="pinned" hidden></div>
+      <div id="messages"></div>
+      <button id="join" hidden>Присоединиться</button>
+      <div id="composer" hidden>
+        <div id="context" hidden><span></span><button class="ghost">✕</button></div>
+        <label class="as">От лица <select id="as"></select></label>
+        <form id="send">
+          <button type="button" id="attach" class="ghost" title="Прикрепить">📎</button>
+          <input id="text" placeholder="Сообщение" maxlength="2000" autocomplete="off">
+          <button>➤</button>
+        </form>
+        <input id="file" type="file" hidden>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="dlg"></dialog>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
