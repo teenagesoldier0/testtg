@@ -362,7 +362,13 @@ async function openDirect(otherKey, isChar) {
   const members = isChar ? [me.uid] : [me.uid, otherKey].sort();
   const id = isChar ? `${me.uid}_${otherKey}` : members.join("_");
   if (!mine.some(c => c.id === id)) {
-    await setDoc(doc(db, "chats", id), { type: "direct", name: "", members, chars: isChar ? [otherKey] : [], admins: [], pinned: [], updatedAt: serverTimestamp() });
+    // merge не затирает уже существующую историю, закрепления и прочие поля чата,
+    // если список mine ещё не успел обновиться после входа.
+    await setDoc(doc(db, "chats", id), {
+      type: "direct", name: "", members,
+      chars: isChar ? [otherKey] : [],
+      admins: [], updatedAt: serverTimestamp()
+    }, { merge: true });
   }
   openChat(id);
 }
