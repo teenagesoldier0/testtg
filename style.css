@@ -295,3 +295,8 @@ aside>header{position:relative;z-index:5}
 /* Кнопка удаления диалога в списке */
 .chat-delete{opacity:.55;flex:none}
 .chat-list-item:hover .chat-delete,.chat-delete:focus-visible{opacity:1;color:#c34b55}
+
+
+/* Деструктивные действия */
+button.danger{color:#c34b55!important;border:1px solid rgba(195,75,85,.28)}
+button.danger:hover{background:#fff0f0!important;color:#a52e3a!important}
