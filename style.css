@@ -381,3 +381,15 @@ button.danger:hover{background:#fff0f0!important;color:#a52e3a!important}
 .boost-panel label{display:flex;flex-direction:column;gap:5px;color:#777;font-size:12px}
 .boost-panel input,.boost-panel select{width:100%;min-width:0;padding:9px;border:1px solid #dedbe5;border-radius:10px;background:#fff;color:#34313d}
 .boost-panel button{align-self:end;padding:9px 10px;border-radius:10px;background:#e8e3f0;color:#625b75;box-shadow:none}
+
+
+/* Переключение персонажа для отправки сообщений */
+.account-dropdown .persona-section-title{margin-top:7px;border-top:1px solid var(--line);padding-top:12px}
+.account-dropdown .persona-entry .ava,.persona-picker-option .ava{border-radius:50%}
+.persona-picker-current{padding:9px 11px;border-radius:10px;background:var(--select);color:var(--muted)}
+.persona-picker-list{display:flex;flex-direction:column;gap:4px;max-height:48vh;overflow:auto}
+.persona-picker-option{display:flex;align-items:center;gap:10px;width:100%;padding:9px;border-radius:10px;background:transparent;color:var(--text);text-align:left;box-shadow:none}
+.persona-picker-option:hover,.persona-picker-option.selected{background:var(--select)}
+.persona-picker-option .ava{width:39px;height:39px}
+.persona-picker-option>span:nth-child(2){flex:1;min-width:0}
+.persona-picker-check{color:var(--accent);font-weight:800}
