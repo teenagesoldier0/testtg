@@ -138,12 +138,32 @@ function activateAccount(target, key) {
 }
 function showAccounts() {
   const entries = readAccounts();
-  const rows = entries.map(a => h("div", { className: "account-entry", onclick: () => {
-    dlg.close();
-    const target = a.key === "default" ? auth : authForAccount(a.email);
-    activateAccount(target, a.key);
-  } }, avatar(null, accountLabel(a)), h("span", {}, accountLabel(a), h("small", {}, a.email || "")),
-  h("small", {}, a.key === activeAccountKey ? "● Сейчас" : "Переключить")));
+  const rows = entries.map(a => {
+    const row = h("div", { className: "account-entry", onclick: () => {
+      dlg.close();
+      const target = a.key === "default" ? auth : authForAccount(a.email);
+      activateAccount(target, a.key);
+    } }, avatar(null, accountLabel(a)), h("span", {}, accountLabel(a), h("small", {}, a.email || "")),
+    h("small", {}, a.key === activeAccountKey ? "● Сейчас" : "Переключить"));
+    row.append(btn("×", e => {
+      e.stopPropagation();
+      if (!confirm("Убрать аккаунт из списка на этом устройстве?")) return;
+      const target = a.key === "default" ? auth : authForAccount(a.email);
+      const remaining = readAccounts().filter(x => x.key !== a.key);
+      try { localStorage.setItem(ACCOUNT_STORE, JSON.stringify(remaining)); } catch {}
+      if (a.key === activeAccountKey) {
+        signOut(target).then(() => {
+          if (remaining.length) {
+            const next = remaining[0];
+            activateAccount(next.key === "default" ? auth : authForAccount(next.email), next.key);
+          } else location.reload();
+        }).catch(fail);
+      } else {
+        showAccounts();
+      }
+    }, "ghost"));
+    return row;
+  });
   modal("Аккаунты персонажей", rows,
     btn("+ Добавить аккаунт", () => {
       const name = h("input", { placeholder: "Имя персонажа (для регистрации)" });
@@ -236,8 +256,23 @@ function render() {
   const icon = { group: "👥", channel: "📢", direct: "" };
   const time = c => c.updatedAt?.seconds ?? 1e12;
 
-  $("chats").replaceChildren(...mine.filter(isMember).sort((a, b) => time(b) - time(a))
-    .map(c => item(chatAvatar(c), chatName(c), icon[c.type], () => openChat(c.id), c.id === current)));
+  const archived = c => (c.archivedBy || []).includes(me.uid);
+  const addChatItem = (c, target, isArchived = false) => {
+    const li = item(chatAvatar(c), chatName(c), icon[c.type], () => openChat(c.id), c.id === current);
+    li.append(btn(isArchived ? "↩" : "⋯", e => {
+      e.stopPropagation();
+      if (!confirm(isArchived ? "Вернуть чат из архива?" : "Переместить чат в архив?")) return;
+      const archivedBy = new Set(c.archivedBy || []);
+      if (isArchived) archivedBy.delete(me.uid); else archivedBy.add(me.uid);
+      updateDoc(doc(db, "chats", c.id), { archivedBy: [...archivedBy] }).catch(fail);
+    }, "ghost"));
+    target.push(li);
+  };
+  const chatItems = [], archiveItems = [];
+  mine.filter(isMember).sort((a, b) => time(b) - time(a)).forEach(c =>
+    addChatItem(c, archived(c) ? archiveItems : chatItems, archived(c)));
+  $("chats").replaceChildren(...chatItems);
+  $("archive").replaceChildren(...archiveItems);
   $("public").replaceChildren(...open.filter(c => !isMember(c))
     .map(c => item(c.avatar, c.name, icon[c.type], () => openChat(c.id), c.id === current)));
   $("chars").replaceChildren(...myChars().map(([id, c]) => {
