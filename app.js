@@ -814,10 +814,10 @@ $("timeBtn").onclick = () => {
       if (!date.value || !time.value) return alert("Выберите дату и время");
       customMessageTime = new Date(date.value + "T" + time.value);
       dlg.close();
-      $("timeBtn").textContent = "🕒✓";
+      $("timeBtn").textContent = "🎤✓";
       $("timeBtn").title = "Для следующего сообщения задано время: " + date.value + " " + time.value;
     }),
-    btn("Сбросить", () => { customMessageTime = null; $("timeBtn").textContent = "🕒"; dlg.close(); }, "ghost"));
+    btn("Сбросить", () => { customMessageTime = null; $("timeBtn").textContent = "🎤"; dlg.close(); }, "ghost"));
 };
 
 async function sendMessage(chatId, data) {
@@ -827,7 +827,7 @@ async function sendMessage(chatId, data) {
     createdAt: data.createdAt || selectedTime || serverTimestamp(),
     sentAt: serverTimestamp() };
   customMessageTime = null;
-  $("timeBtn").textContent = "🕒";
+  $("timeBtn").textContent = "🎤";
   $("timeBtn").title = "Изменить дату и время";
   if (reply) message.replyTo = reply;
   resetContext();
