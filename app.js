@@ -7,7 +7,7 @@ import { firebaseConfig } from "./firebase-config.js";
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
-const db = getFirestore(app);
+let db = getFirestore(app);
 const $ = id => document.getElementById(id);
 const EMOJI = ["👍", "❤️", "😂", "😮", "😢", "🔥"];
 const STATUS = { online: "в сети", recent: "был(а) в сети недавно", long: "был(а) в сети давно" };
@@ -128,6 +128,7 @@ function activateAccount(target, key) {
   activeAuthStop?.();
   activeAuthStop = null;
   activeAuth = target;
+  db = getFirestore(target.app);
   activeAccountKey = key;
   try { localStorage.setItem(ACTIVE_ACCOUNT_STORE, key); } catch {}
   activeAuthStop = onAuthStateChanged(activeAuth, startUser);
@@ -189,16 +190,14 @@ function startUser(user) {
   subs.push(onSnapshot(query(collection(db, "chats"), where("members", "array-contains", user.uid)), snap => { mine = docsOf(snap); render(); renderMessages(); }, fail));
   subs.push(onSnapshot(query(collection(db, "chats"), where("type", "in", ["group", "channel"])), snap => { open = docsOf(snap); render(); }, fail));
   heartbeat = setInterval(() => { ping(true).catch(console.error); render(); }, 30000);
-});
+}
 const saved = readAccounts();
 const preferredKey = (() => { try { return localStorage.getItem(ACTIVE_ACCOUNT_STORE); } catch { return null; } })();
-const defaultEntry = saved.find(a => a.key === "default");
-activateAccount(auth, preferredKey === "default" || !preferredKey ? "default" : "default");
-for (const entry of saved.filter(a => a.key !== "default")) {
-  const secondary = authForAccount(entry.email);
-  onAuthStateChanged(secondary, user => {
-    if (user && !me && (!preferredKey || preferredKey === entry.key)) activateAccount(secondary, entry.key);
-  });
+const preferredEntry = saved.find(a => a.key === preferredKey);
+if (preferredEntry && preferredEntry.key !== "default") {
+  activateAccount(authForAccount(preferredEntry.email), preferredEntry.key);
+} else {
+  activateAccount(auth, "default");
 }
 
 // ---------- списки и шапка ----------
