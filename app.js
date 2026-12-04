@@ -57,7 +57,7 @@ const myChars = () => Object.entries(chars).filter(([, c]) => c.owner === me.uid
 const authorName = m => m.persona ? chars[m.persona]?.name || "Удалённый персонаж" : users[m.uid]?.name || "…";
 const kindOf = m => m.kind || (m.photo ? "photo" : "text");
 const dataOf = m => m.data || m.photo || "";
-const preview = m => ({ photo: "📷 Фото", file: "📄 " + m.fileName, voice: "🎤 Голосовое", poll: "📊 " + m.text }[kindOf(m)] || m.text);
+const preview = m => ({ photo: "📷 Фото", video: "📹 Видео", file: "📄 " + m.fileName, voice: "🎤 Голосовое", poll: "📊 " + m.text }[kindOf(m)] || m.text);
 const isOnline = uid => { const t = users[uid]?.lastSeen?.toMillis?.(); return !!t && Date.now() - t < 70000; };
 const otherId = c => charsOf(c)[0] || c.members.find(id => id !== me.uid);
 const chatName = c => c.type !== "direct" ? c.name : chars[charsOf(c)[0]]?.name || (charsOf(c).length ? "Удалённый персонаж" : users[otherId(c)]?.name || "…");
@@ -506,6 +506,7 @@ $("search").oninput = async () => {
 function content(m) {
   const kind = kindOf(m), data = dataOf(m);
   if (kind === "photo") return isImage(data) && h("img", { className: "photo", src: data });
+  if (kind === "video") return typeof data === "string" && data.startsWith("data:video/") && h("video", { className: "video", src: data, controls: true, preload: "metadata" });
   if (kind === "file") return data.startsWith("data:") && h("a", { href: data, download: m.fileName, onclick: e => e.stopPropagation() }, "📄 " + m.fileName);
   if (kind === "voice") return h("div", { className: "voice" }, "▶️", h("i", {}, "▁▃▅▂▆▇▃▅▂▄▁"), `0:${String(m.duration || 5).padStart(2, "0")}`);
   if (kind === "poll") {
@@ -624,7 +625,9 @@ $("file").onchange = run(async e => {
   if (!file || !id) return;
   if (asPhoto) return sendMessage(id, { kind: "photo", data: await compress(file) });
   if (file.size > 700000) return alert("Файл больше 700 КБ. Выберите поменьше.");
-  await sendMessage(id, { kind: "file", data: await readFile(file), fileName: file.name.slice(0, 120) });
+  const data = await readFile(file);
+  if (file.type.startsWith("video/")) await sendMessage(id, { kind: "video", data, fileName: file.name.slice(0, 120) });
+  else await sendMessage(id, { kind: "file", data, fileName: file.name.slice(0, 120) });
 });
 function pollForm() {
   const question = h("input", { placeholder: "Вопрос", maxLength: 200 });
@@ -764,6 +767,7 @@ $("mediaBtn").onclick = run(async () => {
   const row = m => h("div", { className: "row" }, h("span", {}, content(m)), btn("→", () => { dlg.close(); jump(m.id); }, "ghost"));
   modal("Медиаархив",
     h("b", {}, "Фото"), h("div", { className: "grid" }, of("photo").map(m => h("img", { src: isImage(dataOf(m)) ? dataOf(m) : "", onclick: () => { dlg.close(); jump(m.id); } }))),
+    h("b", {}, "Видео"), of("video").map(row),
     h("b", {}, "Файлы"), of("file").map(row),
     h("b", {}, "Голосовые"), of("voice").map(row),
     h("b", {}, "Ссылки"), links.map(url => h("div", {}, h("a", { href: url, target: "_blank", rel: "noopener noreferrer" }, url))));
