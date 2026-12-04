@@ -83,3 +83,5 @@ dialog.comments-dialog{width:min(560px,96vw);min-height:min(60vh,560px)}
 .comments-list .row span{overflow-wrap:anywhere}
 
 .msg video.video{display:block;width:min(100%,520px);max-height:360px;border-radius:8px;background:#000}
+
+.profile-heading{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.profile-heading small{font-size:11px;opacity:.65}
