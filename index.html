@@ -22,9 +22,11 @@
   <main id="app" hidden>
     <aside>
       <header>
-        <div class="profile-heading"><b id="me"></b><small id="myStatus">в сети</small></div>
+        <button id="profileMenu" class="profile-menu" type="button" title="Сменить аккаунт" aria-label="Открыть список аккаунтов">
+          <span class="profile-heading"><b id="me"></b><small id="myStatus">в сети</small></span>
+          <span class="profile-menu-chevron" aria-hidden="true">⌄</span>
+        </button>
         <button id="statusBtn" class="ghost" title="Изменить статус">●</button>
-        <button id="accounts" class="ghost" title="Переключить аккаунт">⇄ Аккаунты</button>
         <button id="look" class="ghost" title="Оформление">🎨</button>
         <button id="logout" class="ghost">Выйти</button>
       </header>
