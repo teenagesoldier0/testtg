@@ -257,3 +257,36 @@ dialog.comments-dialog{width:min(560px,96vw);min-height:min(60vh,560px)}
   dialog.comments-dialog{min-height:55vh}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+
+
+/* Выпадающий список аккаунтов рядом с профилем */
+aside>header{position:relative;z-index:5}
+.account-dropdown{
+  position:absolute;z-index:30;top:calc(100% - 3px);left:12px;
+  width:min(310px,calc(100vw - 24px));max-height:min(65vh,420px);overflow:auto;
+  padding:9px;background:var(--panel);border:1px solid var(--line);
+  border-radius:13px;box-shadow:0 16px 42px rgba(25,28,48,.18);
+}
+.account-dropdown-title{
+  padding:7px 9px 9px;color:var(--muted);font-size:10px;font-weight:800;
+  letter-spacing:.1em;text-transform:uppercase;
+}
+.account-dropdown .account-entry{
+  display:flex;align-items:center;gap:9px;padding:9px;border-radius:9px;cursor:pointer;
+}
+.account-dropdown .account-entry:hover{background:var(--select)}
+.account-dropdown .account-entry .ava{width:35px;height:35px;border-radius:10px}
+.account-dropdown .account-entry>span{flex:1;min-width:0;font-size:13px;font-weight:650}
+.account-dropdown .account-entry>span small{display:block;color:var(--muted);font-size:10px;font-weight:400}
+.account-dropdown .account-current{flex:none;color:var(--muted);font-size:10px;white-space:nowrap}
+.account-dropdown .account-remove{flex:none;width:27px;height:27px;padding:0;border-radius:7px;font-size:16px}
+.account-dropdown .account-add{
+  display:block;width:100%;margin-top:7px;padding:9px 10px;
+  border:1px dashed var(--line);border-radius:9px;background:transparent;
+  color:var(--accent);box-shadow:none;font-size:12px;text-align:left;
+}
+.account-dropdown .account-add:hover{background:var(--select);border-color:var(--accent)}
+.account-empty{padding:10px;color:var(--muted);font-size:12px}
+@media(max-width:700px){
+  .account-dropdown{left:7px;top:calc(100% - 2px);width:min(310px,calc(100vw - 14px))}
+}
