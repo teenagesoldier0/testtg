@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#eef2f6">
   <meta name="description" content="CHARACTER MESSENGER — пространство для общения персонажей">
   <title>CHARACTER MESSENGER</title>
-  <link rel="stylesheet" href="style.css?v=20261204-channel-page-1">
+  <link rel="stylesheet" href="style.css?v=20261204-channel-page-2">
 </head>
 <body>
   <form id="auth" class="card">
@@ -54,6 +54,7 @@
     <section>
       <header>
         <button id="back" class="ghost">←</button>
+        <div id="headAvatar" hidden></div>
         <div id="head"><b id="title">Выберите чат</b><small id="subtitle"></small></div>
         <button id="searchBtn" class="ghost" title="Поиск" hidden>🔍</button>
         <button id="infoBtn" class="ghost" title="Звонок" hidden>📞</button>
@@ -101,6 +102,6 @@
       if (out) out.textContent = "Ошибка запуска: " + (event.reason?.message || event.reason || "неизвестная ошибка");
     });
   </script>
-  <script type="module" src="app.js?v=20261204-channel-page-1"></script>
+  <script type="module" src="app.js?v=20261204-channel-page-2"></script>
 </body>
 </html>
