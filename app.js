@@ -1,7 +1,7 @@
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut }
   from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import { getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc, deleteField, onSnapshot, query, where, orderBy, limitToLast, serverTimestamp }
+import { getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc, deleteField, onSnapshot, query, where, orderBy, limitToLast, endBefore, getDocs, Timestamp, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
@@ -30,6 +30,7 @@ function saveAccount(key, email, name = "") {
 }
 function accountLabel(a) { return a.name || a.email || "Аккаунт"; }
 let subs = [], stopMessages, subscribedTo, heartbeat, reply = null, editing = null;
+let olderMessages = [], oldestMessageDoc = null, loadingOlder = false, hasMoreMessages = true;
 
 // ---------- помощники ----------
 // h() вставляет строки только как текст, поэтому чужой HTML не выполняется
@@ -47,8 +48,8 @@ const avatar = (src, name) => isImage(src) ? h("img", { className: "ava", src, a
 const chats = () => [...mine, ...open.filter(o => !mine.some(m => m.id === o.id))];
 const chat = () => chats().find(c => c.id === current);
 const isMember = c => c.members.includes(me.uid);
-const adminsOf = c => c.admins ?? (c.type === "direct" ? [] : [c.members[0]]);
-const isAdmin = c => adminsOf(c).includes(me.uid);
+const adminsOf = c => c.admins ?? (c.type === "direct" ? [] : [c.creator || c.members[0]]);
+const isAdmin = c => c.type !== "direct" && (c.creator === me.uid || adminsOf(c).includes(me.uid));
 const charsOf = c => c.chars ?? [];
 const myChars = () => Object.entries(chars).filter(([, c]) => c.owner === me.uid);
 const authorName = m => m.persona ? chars[m.persona]?.name || "Удалённый персонаж" : users[m.uid]?.name || "…";
@@ -263,6 +264,10 @@ function unsubscribe() {
   stopMessages?.();
   stopMessages = subscribedTo = null;
   messages = [];
+  olderMessages = [];
+  oldestMessageDoc = null;
+  loadingOlder = false;
+  hasMoreMessages = true;
   $("messages").replaceChildren();
   $("pinned").hidden = true;
 }
@@ -271,9 +276,13 @@ function subscribe(id) {
   subscribedTo = id;
   const q = query(collection(db, "chats", id, "messages"), orderBy("createdAt"), limitToLast(300));
   stopMessages = onSnapshot(q, snap => {
+    if (subscribedTo !== id) return;
     const box = $("messages");
     const bottom = !messages.length || box.scrollHeight - box.scrollTop - box.clientHeight < 80;
-    messages = docsOf(snap);
+    const latest = docsOf(snap);
+    oldestMessageDoc = snap.docs[0] || oldestMessageDoc;
+    hasMoreMessages = snap.docs.length === 300 || olderMessages.length > 0;
+    messages = [...olderMessages, ...latest.filter(m => !olderMessages.some(old => old.id === m.id))];
     renderMessages();
     if (bottom) scrollDown();
   }, e => { if (subscribedTo === id) fail(e); });
@@ -308,6 +317,26 @@ async function openDirect(otherKey, isChar) {
   openChat(id);
 }
 const scrollDown = () => $("messages").scrollTop = $("messages").scrollHeight;
+$("messages").addEventListener("scroll", async () => {
+  if ($("messages").scrollTop > 80 || loadingOlder || !hasMoreMessages || !oldestMessageDoc || !subscribedTo) return;
+  const chatId = subscribedTo, box = $("messages");
+  loadingOlder = true;
+  const oldHeight = box.scrollHeight;
+  const oldTop = box.scrollTop;
+  try {
+    const page = await getDocs(query(collection(db, "chats", chatId, "messages"),
+      orderBy("createdAt"), endBefore(oldestMessageDoc), limitToLast(100)));
+    if (subscribedTo !== chatId) return;
+    if (!page.docs.length) { hasMoreMessages = false; return; }
+    const older = docsOf(page);
+    olderMessages = [...older, ...olderMessages.filter(m => !older.some(x => x.id === m.id))];
+    oldestMessageDoc = page.docs[0];
+    hasMoreMessages = page.docs.length === 100;
+    renderMessages();
+    box.scrollTop = box.scrollHeight - oldHeight + oldTop;
+  } catch (e) { fail(e); }
+  finally { loadingOlder = false; }
+});
 $("back").onclick = () => $("app").classList.remove("open");
 $("join").onclick = run(() => updateDoc(doc(db, "chats", current), { members: [...chat().members, me.uid] }));
 
@@ -364,7 +393,7 @@ function bubble(c, m) {
     content(m),
     h("div", { className: "row" }, [...new Set(reactions)].map(r => btn(`${r} ${reactions.filter(x => x === r).length}`, e => { e.stopPropagation(); react(m, r); }))),
     c.type === "channel" && btn("💬 Комментарии", e => { e.stopPropagation(); comments(m.id); }),
-    h("small", {}, (m.edited ? "изменено · " : "") + (m.createdAt?.toDate().toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) || "")));
+    h("small", {}, (m.edited ? "изменено · " : "") + ((m.displayAt || m.createdAt)?.toDate?.().toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) || "")));
   div.dataset.id = m.id;
   return div;
 }
@@ -418,7 +447,8 @@ $("timeBtn").onclick = () => {
 
 async function sendMessage(chatId, data) {
   const message = { uid: me.uid, persona: $("as").value, kind: "text", text: "", ...data,
-    createdAt: data.createdAt || (customMessageTime ? customMessageTime : serverTimestamp()) };
+    createdAt: data.createdAt || serverTimestamp() };
+  if (customMessageTime) message.displayAt = Timestamp.fromDate(customMessageTime);
   customMessageTime = null;
   $("timeBtn").textContent = "🕒";
   $("timeBtn").title = "Изменить дату и время";
@@ -517,11 +547,12 @@ const charList = (selected = []) => h("div", {}, Object.entries(chars).map(([id,
 
 function newChat(type) {
   const name = h("input", { placeholder: "Название", maxLength: 40 });
+  const description = h("textarea", { placeholder: "Описание (необязательно)", maxLength: 500, rows: 3 });
   const people = peopleList(), cast = charList();
-  modal(type === "group" ? "Новая группа" : "Новый канал", name, h("b", {}, "Люди"), people, h("b", {}, "Персонажи"), cast,
+  modal(type === "group" ? "Новая группа" : "Новый канал", name, description, h("b", {}, "Люди"), people, h("b", {}, "Персонажи"), cast,
     btn("Создать", run(async () => {
       if (!name.value.trim()) return alert("Введите название");
-      const data = { type, name: name.value.trim(), avatar: "", members: [me.uid, ...checked(people)], chars: checked(cast), admins: [me.uid], pinned: [], updatedAt: serverTimestamp() };
+      const data = { type, name: name.value.trim(), description: description.value.trim(), creator: me.uid, avatar: "", members: [me.uid, ...checked(people)], chars: checked(cast), admins: [me.uid], pinned: [], updatedAt: serverTimestamp() };
       dlg.close();
       openChat((await addDoc(collection(db, "chats"), data)).id);
     })));
@@ -543,25 +574,27 @@ $("infoBtn").onclick = () => {
   }), "ghost");
 
   if (!isAdmin(c)) return modal(c.name,
+    c.description && h("p", {}, c.description),
     h("b", {}, "Участники"),
     c.members.map(id => h("div", {}, (users[id]?.name || "…") + (adminsOf(c).includes(id) ? " (админ)" : ""))),
     charsOf(c).map(id => h("div", {}, "🎭 " + (chars[id]?.name || "…"))),
     leave);
 
   const name = h("input", { value: c.name, maxLength: 40 });
+  const description = h("textarea", { value: c.description || "", placeholder: "Описание", maxLength: 500, rows: 3 });
   const file = picker();
   const count = h("input", { type: "number", min: 0, value: c.subscribers ?? c.members.length });
   const people = peopleList(c.members), cast = charList(charsOf(c));
   const admins = h("div", {}, c.members.filter(id => id !== me.uid).map(id => check(id, users[id]?.name || "…", adminsOf(c).includes(id))));
-  modal("Управление", avatar(c.avatar, c.name), name, h("label", {}, "Аватарка", file),
+  modal("Управление", avatar(c.avatar, c.name), name, description, h("label", {}, "Аватарка", file),
     c.type === "channel" && h("label", {}, "Подписчиков", count),
     h("b", {}, "Участники"), people, h("b", {}, "Персонажи"), cast,
     admins.children.length && [h("b", {}, "Администраторы (кроме вас)"), admins],
     btn("Сохранить", run(async () => {
       const members = [me.uid, ...checked(people)];
       const data = {
-        name: name.value.trim() || c.name, avatar: await avatarFrom(file) || c.avatar || "",
-        members, chars: checked(cast), admins: [me.uid, ...checked(admins).filter(x => members.includes(x))],
+        name: name.value.trim() || c.name, description: description.value.trim(), avatar: await avatarFrom(file) || c.avatar || "",
+        members, chars: checked(cast), admins: [...new Set([c.creator || c.members[0], ...checked(admins).filter(x => members.includes(x))])],
       };
       if (c.type === "channel") data.subscribers = Math.max(0, Math.floor(Number(count.value)) || 0);
       dlg.close();
