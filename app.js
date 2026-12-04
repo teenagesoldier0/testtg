@@ -487,6 +487,7 @@ function render() {
 
 // ---------- открытие чата ----------
 function unsubscribe() {
+  clearInlineCommentListeners();
   stopMessages?.();
   stopSentMessages?.();
   stopMessages = stopSentMessages = subscribedTo = null;
@@ -822,7 +823,6 @@ function menu(m) {
   modal(preview(m).slice(0, 60),
     h("div", { className: "row" }, EMOJI.map(e => btn(e, act(() => react(m, e)), "ghost"))),
     canWrite && btn("↩ Ответить", act(() => setContext("reply", m))),
-    c.type === "channel" && btn("💬 Комментарии", () => comments(m.id)),
     (c.type === "direct" || isAdmin(c)) && btn(pinned ? "Открепить" : "📌 Закрепить",
       act(() => updateDoc(doc(db, "chats", c.id), { pinned: pinned ? c.pinned.filter(x => x !== m.id) : [...(c.pinned || []), m.id] }))),
     m.uid === me.uid && kindOf(m) === "text" && btn("✏ Редактировать", act(() => setContext("edit", m))),
