@@ -517,15 +517,17 @@ function pollForm() {
 let stopComments;
 function comments(messageId) {
   const chatId = current, path = ["chats", chatId, "messages", messageId, "comments"];
-  const list = h("div");
+  const source = messages.find(m => m.id === messageId);
+  const list = h("div", { className: "comments-list" });
   const who = h("select", {}, new Option("от себя", ""), myChars().map(([id, c]) => new Option("от лица: " + c.name, id)));
-  const text = h("input", { placeholder: "Комментарий", maxLength: 1000 });
-  modal("Комментарии", list, who, text, btn("Отправить", run(async () => {
+  const text = h("input", { placeholder: "Написать комментарий…", maxLength: 1000 });
+  modal("Комментарии к публикации", source && h("div", { className: "comments-source" }, preview(source)), list, who, text, btn("Отправить", run(async () => {
     const value = text.value.trim();
     if (!value) return;
     text.value = "";
     await addDoc(collection(db, ...path), { uid: me.uid, persona: who.value, text: value, createdAt: serverTimestamp() });
   })));
+  dlg.classList.add("comments-dialog");
   stopComments?.();
   stopComments = onSnapshot(query(collection(db, ...path), orderBy("createdAt")), snap => {
     list.replaceChildren(...docsOf(snap).map(m => h("div", { className: "row" },
@@ -534,7 +536,7 @@ function comments(messageId) {
     if (!snap.docs.length) list.textContent = "Пока нет комментариев";
   }, fail);
 }
-dlg.addEventListener("close", () => { if (!dlg.open) { stopComments?.(); stopComments = null; } });
+dlg.addEventListener("close", () => { if (!dlg.open) { dlg.classList.remove("comments-dialog"); stopComments?.(); stopComments = null; } });
 
 // ---------- персонажи ----------
 function editChar(id) {
