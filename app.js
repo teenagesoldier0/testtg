@@ -166,6 +166,14 @@ const docsOf = snap => snap.docs.map(d => ({ id: d.id, ...d.data({ serverTimesta
 const byId = snap => Object.fromEntries(snap.docs.map(d => [d.id, d.data()]));
 
 function startUser(user) {
+  unsubscribe();
+  current = null;
+  mine = [];
+  open = [];
+  chars = {};
+  users = {};
+  resetContext();
+  $("app").classList.remove("open");
   me = user;
   $("auth").hidden = !!user;
   $("app").hidden = !user;
