@@ -259,6 +259,8 @@ function render() {
     charsOf(c).length ? STATUS[ch?.status] || "" : isOnline(otherId(c)) ? "в сети" : "не в сети";
 
   for (const id of ["searchBtn", "mediaBtn", "infoBtn"]) $(id).hidden = !member;
+  $("chatLookBtn").hidden = !member;
+  applyChatLook(c);
   $("join").hidden = member;
   $("composer").hidden = !member || (c.type === "channel" && !isAdmin(c));
 
@@ -629,6 +631,44 @@ $("mediaBtn").onclick = () => {
 };
 
 // ---------- оформление (хранится на этом устройстве) ----------
+let chatLooks = {};
+try { chatLooks = JSON.parse(localStorage.getItem("characterMessenger.chatLooks.v1")) || {}; } catch {}
+function applyChatLook(c = chat()) {
+  const root = document.documentElement;
+  const theme = c ? (chatLooks[c.id] || {}) : {};
+  for (const [key, css] of [["chatbg", "--chatbg"], ["mine", "--mine"], ["size", "--size"]]) {
+    if (theme[key]) root.style.setProperty(css, key === "size" ? theme[key] + "px" : theme[key]);
+    else if (look[key]) root.style.setProperty(css, key === "size" ? look[key] + "px" : look[key]);
+    else root.style.removeProperty(css);
+  }
+}
+function saveChatLook(id, key, value) {
+  chatLooks[id] = { ...(chatLooks[id] || {}), [key]: value };
+  try { localStorage.setItem("characterMessenger.chatLooks.v1", JSON.stringify(chatLooks)); } catch {}
+  applyChatLook(chat());
+}
+$("chatLookBtn").onclick = () => {
+  const c = chat();
+  if (!c) return;
+  const theme = chatLooks[c.id] || {};
+  const color = (key, fallback) => h("input", { type: "color", value: theme[key] || fallback,
+    oninput: e => saveChatLook(c.id, key, e.target.value) });
+  const size = h("input", { type: "range", min: 12, max: 22, value: theme.size || look.size || 15,
+    oninput: e => saveChatLook(c.id, "size", e.target.value) });
+  modal("Оформление чата · " + chatName(c),
+    h("p", {}, "Настройки сохраняются отдельно для этого чата и не меняют оформление остальных переписок."),
+    h("label", {}, "Фон переписки", color("chatbg", look.chatbg || "#F4F6F8")),
+    h("label", {}, "Мои сообщения", color("mine", look.mine || "#D5F0DC")),
+    h("label", {}, "Размер текста", size),
+    btn("Сбросить оформление этого чата", () => {
+      delete chatLooks[c.id];
+      try { localStorage.setItem("characterMessenger.chatLooks.v1", JSON.stringify(chatLooks)); } catch {}
+      applyChatLook(chat());
+      dlg.close();
+    }, "ghost"));
+};
+
+// ---------- общее оформление (хранится на этом устройстве) ----------
 let look = {};
 try { look = JSON.parse(localStorage.getItem("look")) || {}; } catch {}
 function applyLook() {
