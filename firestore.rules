@@ -124,10 +124,18 @@ service cloud.firestore {
           && request.resource.data.members is list
           && request.resource.data.chars is list)
         ||
-        // Участник может менять активность чата и закрепления.
+        // Участник может менять активность, закрепления и собственную отметку архива.
         (request.auth.uid in resource.data.members
-          && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['updatedAt', 'pinned']))
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['updatedAt', 'pinned']))
+        ||
+        (request.auth.uid in resource.data.members
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['archivedBy'])
+          && request.resource.data.get('archivedBy', []).hasAll(resource.data.get('archivedBy', []).removeAll([request.auth.uid]))
+          && (request.auth.uid in request.resource.data.get('archivedBy', [])
+            || !(request.auth.uid in resource.data.get('archivedBy', [])))
+          && request.resource.data.get('archivedBy', []).size()
+            == resource.data.get('archivedBy', []).size()
+              + (request.auth.uid in request.resource.data.get('archivedBy', []) ? 1 : -1))
         ||
         // Вступление в открытую группу или канал.
         (resource.data.type in ['group', 'channel']
