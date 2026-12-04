@@ -469,8 +469,8 @@ function render() {
     c.type === "group" ? `участников: ${c.members.length}, в сети: ${c.members.filter(isOnline).length}` :
     charsOf(c).length ? STATUS[ch?.status] || "" : isOnline(otherId(c)) ? "в сети" : "не в сети";
 
-  for (const id of ["searchBtn", "mediaBtn", "infoBtn"]) $(id).hidden = !member;
-  $("chatLookBtn").hidden = !member;
+  for (const id of ["searchBtn", "infoBtn", "moreBtn"]) $(id).hidden = !member;
+  $("moreMenu").hidden = true;
   applyChatLook(c);
   $("join").hidden = member;
   $("composer").hidden = !member || (c.type === "channel" && !isAdmin(c));
@@ -631,7 +631,8 @@ function closeChat() {
   $("app").classList.remove("open");
   $("title").textContent = "Выберите чат";
   $("subtitle").textContent = "";
-  for (const id of ["searchBtn", "mediaBtn", "infoBtn", "join", "composer", "search"]) $(id).hidden = true;
+  for (const id of ["searchBtn", "infoBtn", "moreBtn", "join", "composer", "search"]) $(id).hidden = true;
+  $("moreMenu").hidden = true;
   render();
 }
 async function openDirect(otherKey, isChar) {
@@ -1045,6 +1046,17 @@ $("infoBtn").onclick = () => {
     })),
     leave, deleteCommunity);
 };
+
+// Верхнее меню чата: медиаархив и палитра.
+$("moreBtn").onclick = e => {
+  e.stopPropagation();
+  $("moreMenu").hidden = !$("moreMenu").hidden;
+};
+$("mediaMenuItem").onclick = () => { $("moreMenu").hidden = true; $("mediaBtn").click(); };
+$("lookMenuItem").onclick = () => { $("moreMenu").hidden = true; $("chatLookBtn").click(); };
+document.addEventListener("click", e => {
+  if (!e.target.closest("#moreWrap")) $("moreMenu").hidden = true;
+});
 
 // ---------- медиаархив ----------
 $("mediaBtn").onclick = run(async () => {
