@@ -75,3 +75,9 @@ dialog .row span{flex:1}
 #messages{scroll-behavior:smooth}
 
 #chatLookBtn{flex:none;padding:8px}
+
+dialog.comments-dialog{width:min(560px,96vw);min-height:min(60vh,560px)}
+.comments-source{padding:10px 12px;border-left:3px solid var(--accent);background:var(--select);border-radius:8px;overflow-wrap:anywhere}
+.comments-list{max-height:48vh;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:8px 0}
+.comments-list .row{padding:8px 10px;background:var(--bg);border-radius:10px;align-items:flex-start}
+.comments-list .row span{overflow-wrap:anywhere}
