@@ -85,13 +85,13 @@
     window.addEventListener("error", function (event) {
       const out = document.getElementById("authError");
       if (out && !document.getElementById("app").hidden) return;
-      if (out) out.textContent = "Не удалось загрузить приложение: " + (event.message || "ошибка JavaScript");
+      if (out) out.textContent = "Не удалось загрузить приложение: " + (event.message || "ошибка JavaScript") + (event.filename ? " · " + event.filename.split("/").pop() : "") + (event.lineno ? ":" + event.lineno : "") + (event.colno ? ":" + event.colno : "");
     });
     window.addEventListener("unhandledrejection", function (event) {
       const out = document.getElementById("authError");
       if (out) out.textContent = "Ошибка запуска: " + (event.reason?.message || event.reason || "неизвестная ошибка");
     });
   </script>
-  <script type="module" src="app.js?v=20261204-fix-syntax-3"></script>
+  <script type="module" src="app.js?v=20261204-diagnostic-4"></script>
 </body>
 </html>
