@@ -191,7 +191,7 @@ const avatarFrom = async input => input.files[0] ? compress(input.files[0], 256,
 $("auth").onsubmit = async e => {
   e.preventDefault();
   $("authError").textContent = "";
-  const action = $("authAction")?.value || e.submitter?.value || "login";
+  const action = e.submitter?.value || $("authAction")?.value || "login";
   const email = $("email").value.trim(), pass = $("password").value, name = $("name").value.trim();
   try {
     if (action === "register") {
