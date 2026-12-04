@@ -188,6 +188,7 @@ function startUser(user) {
   subs.push(onSnapshot(collection(db, "users"), snap => {
     const had = !!users[me.uid];
     users = byId(snap);
+    if (users[me.uid]?.name) saveAccount(activeAccountKey, me.email || "", users[me.uid].name);
     if (!users[me.uid] && !snap.metadata.fromCache) setTimeout(() => {
       if (!users[me.uid]) setDoc(doc(db, "users", me.uid), { name: me.email.split("@")[0], lastSeen: serverTimestamp() }).catch(fail);
     }, 3000);
