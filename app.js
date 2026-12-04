@@ -144,16 +144,29 @@ function showAccounts() {
   h("small", {}, a.key === activeAccountKey ? "● Сейчас" : "Переключить")));
   modal("Аккаунты персонажей", rows,
     btn("+ Добавить аккаунт", () => {
+      const name = h("input", { placeholder: "Имя персонажа (для регистрации)" });
       const email = h("input", { type: "email", placeholder: "Почта аккаунта" });
-      const pass = h("input", { type: "password", placeholder: "Пароль" });
-      modal("Добавить аккаунт", email, pass, btn("Войти", run(async () => {
-        const target = authForAccount(email.value.trim());
-        const credential = await signInWithEmailAndPassword(target, email.value.trim(), pass.value);
-        const key = accountAppName(email.value.trim());
-        saveAccount(key, email.value.trim(), credential.user.displayName || "");
-        dlg.close();
-        activateAccount(target, key);
-      })));
+      const pass = h("input", { type: "password", placeholder: "Пароль (от 6 символов)" });
+      modal("Добавить аккаунт", name, email, pass,
+        btn("Войти", run(async () => {
+          const target = authForAccount(email.value.trim());
+          const credential = await signInWithEmailAndPassword(target, email.value.trim(), pass.value);
+          const key = accountAppName(email.value.trim());
+          saveAccount(key, email.value.trim(), credential.user.displayName || name.value.trim());
+          dlg.close();
+          activateAccount(target, key);
+        })),
+        btn("Зарегистрировать", run(async () => {
+          if (!name.value.trim()) return alert("Введите имя персонажа");
+          const target = authForAccount(email.value.trim());
+          const credential = await createUserWithEmailAndPassword(target, email.value.trim(), pass.value);
+          await setDoc(doc(getFirestore(target.app), "users", credential.user.uid),
+            { name: name.value.trim(), lastSeen: serverTimestamp() });
+          const key = accountAppName(email.value.trim());
+          saveAccount(key, email.value.trim(), name.value.trim());
+          dlg.close();
+          activateAccount(target, key);
+        })));
     }));
 }
 
