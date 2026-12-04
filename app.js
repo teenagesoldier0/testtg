@@ -837,8 +837,8 @@ function bubble(c, m) {
       quoted ? `${authorName(quoted)}: ${preview(quoted).slice(0, 80)}` : "Сообщение недоступно"),
     h("div", { className: "post-text" }, content(m)),
     h("div", { className: "post-meta-row" },
-      h("div", { className: "post-reactions" }, reactionGroups.map(r => btn(`${r} ${reactions.filter(x => x === r).length}`, e => { e.stopPropagation(); react(m, r); }))),
-      c.type === "channel" && c.showViews !== false && h("span", { className: "post-views", title: "Просмотры" }, "◉ ", String(Object.keys(m.viewsBy || {}).length))),
+      h("div", { className: "post-reactions" }, reactionGroups.map(r => btn(`${r} ${reactions.filter(x => x === r).length + Number(m.reactionBoost?.[r] || 0)}`, e => { e.stopPropagation(); react(m, r); }))),
+      c.type === "channel" && c.showViews !== false && h("span", { className: "post-views", title: "Просмотры" }, "◉ ", String(Object.keys(m.viewsBy || {}).length + Number(m.viewsBoost || 0)))),
     c.type === "channel" && inlineComments(c, m),
     h("small", {}, (m.edited ? "изменено · " : "") + ((m.displayAt || m.createdAt)?.toDate?.().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }) || "") + messageReceipt(c, m)));
   div.dataset.id = m.id;
@@ -850,8 +850,22 @@ const react = run((m, emoji) => updateDoc(msgRef(m.id), { [`reactions.${me.uid}`
 function menu(m) {
   const c = chat(), canWrite = !$("composer").hidden, pinned = (c.pinned || []).includes(m.id);
   const act = fn => run(async () => { dlg.close(); await fn(); });
+  const controls = [];
+  if (c.type === "channel" && isAdmin(c)) {
+    const viewsAmount = h("input", { type:"number", min:"1", max:"1000000", value:"100" });
+    const emoji = h("select", {}, EMOJI.map(e => new Option(e, e)));
+    const reactionAmount = h("input", { type:"number", min:"1", max:"1000000", value:"10" });
+    controls.push(h("div", { className:"boost-panel" },
+      h("b", {}, "Накрутка статистики"),
+      h("label", {}, "Количество просмотров", viewsAmount),
+      btn("Добавить просмотры", act(async () => { const n=Math.max(1,Math.min(1000000,Math.floor(Number(viewsAmount.value)||0))); await updateDoc(msgRef(m.id), { viewsBoost:Number(m.viewsBoost||0)+n }); })),
+      h("label", {}, "Реакция", emoji),
+      h("label", {}, "Количество", reactionAmount),
+      btn("Добавить реакции", act(async () => { const n=Math.max(1,Math.min(1000000,Math.floor(Number(reactionAmount.value)||0))); const key=emoji.value; const data={}; data["reactionBoost."+key]=Number(m.reactionBoost?.[key]||0)+n; await updateDoc(msgRef(m.id),data); }))));
+  }
   modal(preview(m).slice(0, 60),
     h("div", { className: "row" }, EMOJI.map(e => btn(e, act(() => react(m, e)), "ghost"))),
+    ...controls,
     canWrite && btn("↩ Ответить", act(() => setContext("reply", m))),
     (c.type === "direct" || isAdmin(c)) && btn(pinned ? "Открепить" : "📌 Закрепить",
       act(() => updateDoc(doc(db, "chats", c.id), { pinned: pinned ? c.pinned.filter(x => x !== m.id) : [...(c.pinned || []), m.id] }))),
