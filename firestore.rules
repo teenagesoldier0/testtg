@@ -149,7 +149,7 @@ service cloud.firestore {
             'uid', 'persona', 'kind', 'text', 'data', 'fileName',
             'duration', 'options', 'replyTo', 'createdAt', 'sentAt'
           ])
-          && request.resource.data.kind in ['text', 'photo', 'file', 'voice', 'poll']
+          && request.resource.data.kind in ['text', 'photo', 'video', 'file', 'voice', 'poll']
           && request.resource.data.text is string
           && request.resource.data.text.size() <= 2000
           && request.resource.data.get('data', '') is string
