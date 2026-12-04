@@ -375,3 +375,9 @@ button.danger:hover{background:#fff0f0!important;color:#a52e3a!important}
 #headAvatar{flex:none}
 #headAvatar .ava{width:52px;height:52px;border-radius:50%;background:#e9e1f1;color:#77708b}
 @media(max-width:700px){#headAvatar .ava{width:42px;height:42px}}
+
+.boost-panel{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0;padding:13px;border:1px solid #e8e5ee;border-radius:15px;background:#f7f5fa}
+.boost-panel>b{grid-column:1/-1;color:#5e596d}
+.boost-panel label{display:flex;flex-direction:column;gap:5px;color:#777;font-size:12px}
+.boost-panel input,.boost-panel select{width:100%;min-width:0;padding:9px;border:1px solid #dedbe5;border-radius:10px;background:#fff;color:#34313d}
+.boost-panel button{align-self:end;padding:9px 10px;border-radius:10px;background:#e8e3f0;color:#625b75;box-shadow:none}
