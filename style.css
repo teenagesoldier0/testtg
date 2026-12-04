@@ -117,3 +117,7 @@ li.chat-list-item{gap:9px;padding:9px 8px}
 .date-divider{display:flex;justify-content:center;align-items:center;position:sticky;top:4px;z-index:1;margin:7px 0;pointer-events:none}
 .date-divider span{padding:5px 12px;border-radius:20px;background:var(--panel);border:1px solid var(--line);font-size:11px;opacity:.8;box-shadow:0 1px 3px #0001}
 @media(max-width:700px){#chatFilters{gap:4px;padding:6px}#chatFilters button{padding:7px 6px;font-size:11px}}
+
+.chat-item-preview{justify-content:space-between;gap:8px}
+.chat-item-preview-text{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.unread-mark{flex:none;padding:2px 7px;border-radius:10px;background:var(--accent);color:#fff;font-size:10px;opacity:1;font-weight:700}
