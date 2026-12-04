@@ -101,6 +101,8 @@ service cloud.firestore {
         // Администратор управляет содержимым чата, но не назначает других администраторов.
         (isChatAdmin(resource.data)
           && resource.data.creator != request.auth.uid
+          && request.resource.data.members.hasAll(resource.data.admins)
+          && request.resource.data.members.hasAll([resource.data.creator])
           && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['name', 'avatar', 'subscribers', 'members', 'chars',
               'pinned', 'updatedAt', 'description']))
@@ -119,7 +121,8 @@ service cloud.firestore {
           && request.resource.data.members.size() == resource.data.members.size() + 1)
         ||
         // Участник может удалить из списка только самого себя.
-        (request.auth.uid in resource.data.members
+        (resource.data.creator != request.auth.uid
+          && request.auth.uid in resource.data.members
           && !(request.auth.uid in request.resource.data.members)
           && resource.data.members.hasAll(request.resource.data.members)
           && request.resource.data.members.size() == resource.data.members.size() - 1
@@ -132,7 +135,8 @@ service cloud.firestore {
             : request.resource.data.admins == resource.data.admins))
       );
 
-      allow delete: if signedIn() && isChatAdmin(resource.data);
+      // Удалить группу или канал может только создатель.
+      allow delete: if signedIn() && resource.data.creator == request.auth.uid;
 
       match /messages/{messageId} {
         allow read: if isMember(chatId);
