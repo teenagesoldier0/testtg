@@ -127,6 +127,14 @@ $("logout").onclick = async () => {
   } else location.reload();
 };
 $("accounts").onclick = showAccounts;
+$("statusBtn").onclick = () => {
+  const select = h("select", {}, Object.entries(STATUS).map(([key, value]) => new Option(value, key)));
+  select.value = users[me.uid]?.status || "online";
+  modal("Мой статус", select, btn("Сохранить", run(async () => {
+    await updateDoc(doc(db, "users", me.uid), { status: select.value });
+    dlg.close();
+  })));
+};
 function activateAccount(target, key) {
   activeAuthStop?.();
   activeAuthStop = null;
@@ -253,6 +261,7 @@ function item(src, name, note, onclick, active) {
 function render() {
   if (!me) return;
   $("me").textContent = users[me.uid]?.name || "";
+  $("myStatus").textContent = STATUS[users[me.uid]?.status] || (isOnline(me.uid) ? "в сети" : "не в сети");
   const icon = { group: "👥", channel: "📢", direct: "" };
   const time = c => c.updatedAt?.seconds ?? 1e12;
 
@@ -281,7 +290,7 @@ function render() {
     return li;
   }));
   $("users").replaceChildren(...Object.keys(users).filter(id => id !== me.uid)
-    .map(id => item(null, users[id].name, isOnline(id) ? "в сети" : "", run(() => openDirect(id, false)))));
+    .map(id => item(null, users[id].name, STATUS[users[id].status] || (isOnline(id) ? "в сети" : "не в сети"), run(() => openDirect(id, false)))));
 
   const c = chat();
   // новый чат может ещё не прийти из базы; закрываем только тот, что пропал
