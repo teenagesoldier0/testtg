@@ -64,6 +64,31 @@ const chatName = c => c.type !== "direct" ? c.name : chars[charsOf(c)[0]]?.name 
 const chatAvatar = c => c.type === "direct" ? chars[charsOf(c)[0]]?.avatar : c.avatar;
 const millis = value => value?.toMillis?.() ?? (value?.seconds ? value.seconds * 1000 : 0);
 const readBy = (c, uid) => millis(c.readBy?.[uid]);
+const legacyChatPreview = new Map();
+const legacyPreviewChecked = new Set();
+function ensureLegacyPreview(c) {
+  if (c.lastMessageAt || c.lastMessage || legacyPreviewChecked.has(c.id)) return;
+  legacyPreviewChecked.add(c.id);
+  const database = db;
+  const ref = collection(database, "chats", c.id, "messages");
+  getDocs(query(ref, orderBy("sentAt"), limitToLast(1))).then(async snap => {
+    let docs = snap.docs;
+    if (!docs.length) {
+      const fallback = await getDocs(query(ref, orderBy("createdAt"), limitToLast(1)));
+      docs = fallback.docs;
+    }
+    if (!docs.length) { legacyChatPreview.set(c.id, null); render(); return; }
+    const message = { id: docs[0].id, ...docs[0].data() };
+    legacyChatPreview.set(c.id, {
+      text: preview(message), kind: kindOf(message), sender: message.uid,
+      time: message.sentAt || message.createdAt
+    });
+    render();
+  }).catch(error => {
+    legacyPreviewChecked.delete(c.id);
+    if (error.code !== "permission-denied") console.warn("Не удалось получить превью чата", error);
+  });
+}
 function messageReceipt(c, m) {
   if (m.uid !== me.uid) return "";
   const sent = millis(m.sentAt) || millis(m.createdAt);
@@ -78,15 +103,19 @@ function markChatRead(chatId) {
   });
 }
 function listMessageText(c) {
-  if (!c.lastMessageAt && !c.lastMessage) return "Нет сообщений";
-  const prefix = c.lastMessageSender === me.uid ? "Вы: " : "";
-  const text = c.lastMessage || ({ photo: "📷 Фото", video: "📹 Видео", file: "📄 Файл", voice: "🎤 Голосовое", poll: "📊 Опрос" }[c.lastMessageKind] || "");
-  const receipt = c.lastMessageSender === me.uid && c.type === "direct"
-    ? (readBy(c, otherId(c)) >= millis(c.lastMessageAt) ? " ✓✓" : " ✓") : "";
+  const legacy = legacyChatPreview.get(c.id);
+  const sender = c.lastMessageSender || legacy?.sender;
+  const text = c.lastMessage || legacy?.text || "Нет сообщений";
+  const prefix = sender === me.uid ? "Вы: " : "";
+  const receiptTime = millis(c.lastMessageAt || legacy?.time);
+  const receipt = sender === me.uid && c.type === "direct"
+    ? (readBy(c, otherId(c)) >= receiptTime && receiptTime ? " ✓✓" : " ✓") : "";
   return prefix + text + receipt;
 }
 function chatClock(c) {
-  return c.lastMessageAt?.toDate?.().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }) || "";
+  const legacy = legacyChatPreview.get(c.id);
+  const value = c.lastMessageAt || legacy?.time;
+  return value?.toDate?.().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }) || "";
 }
 
 // ---------- окно ----------
@@ -320,6 +349,7 @@ function render() {
   };
   const chatItems = [], archiveItems = [];
   mine.filter(isMember).sort((a, b) => (millis(b.lastMessageAt) || time(b)) - (millis(a.lastMessageAt) || time(a))).forEach(c => {
+    ensureLegacyPreview(c);
     if (archived(c)) addChatItem(c, archiveItems, true);
     else if (chatFilter === "all" || c.type === chatFilter) addChatItem(c, chatItems, false);
   });
@@ -468,7 +498,6 @@ function subscribe(id) {
     hasMoreMessages = snap.docs.length === 300 || olderMessages.length > 0;
     refreshVisibleMessages();
     renderMessages();
-    markChatRead(id);
     if (bottom && !backdated) scrollDown();
   }, e => { if (subscribedTo === id) fail(e); });
 
