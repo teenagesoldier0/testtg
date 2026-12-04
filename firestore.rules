@@ -130,6 +130,27 @@ service cloud.firestore {
         (request.auth.uid in resource.data.members
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['updatedAt', 'pinned']))
         ||
+        // Каждый участник обновляет отметку прочтения только для своего UID.
+        (request.auth.uid in resource.data.members
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readBy'])
+          && request.resource.data.get('readBy', {}).diff(resource.data.get('readBy', {}))
+            .affectedKeys().hasOnly([request.auth.uid]))
+        ||
+        // Отправитель сохраняет краткое описание последнего сообщения в карточке чата.
+        (request.auth.uid in resource.data.members
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'updatedAt', 'lastMessage', 'lastMessageKind', 'lastMessageAt',
+            'lastMessageSender', 'lastMessagePersona', 'lastMessageId', 'readBy'
+          ])
+          && request.resource.data.lastMessageSender == request.auth.uid
+          && request.resource.data.lastMessage is string
+          && request.resource.data.lastMessage.size() <= 180
+          && request.resource.data.lastMessageKind in ['text', 'photo', 'video', 'file', 'voice', 'poll']
+          && request.resource.data.lastMessageAt is timestamp
+          && request.resource.data.lastMessageId is string
+          && request.resource.data.get('readBy', {}).diff(resource.data.get('readBy', {}))
+            .affectedKeys().hasOnly([request.auth.uid]))
+        ||
         (request.auth.uid in resource.data.members
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['archivedBy'])
           && request.resource.data.get('archivedBy', {}).diff(resource.data.get('archivedBy', {}))
