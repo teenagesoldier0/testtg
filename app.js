@@ -306,13 +306,18 @@ function subscribe(id) {
   stopMessages = onSnapshot(query(ref, orderBy("createdAt"), limitToLast(300)), snap => {
     if (subscribedTo !== id) return;
     const box = $("messages");
-    const bottom = !messages.length || box.scrollHeight - box.scrollTop - box.clientHeight < 80;
-    latestMessages = docsOf(snap);
+    const hadMessages = messages.length > 0;
+    const bottom = !hadMessages || box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+    const previousLast = messages[messages.length - 1]?.createdAt?.toMillis?.() ?? Infinity;
+    const incoming = docsOf(snap);
+    const backdated = hadMessages && incoming.some(m => !messages.some(old => old.id === m.id)
+      && (m.createdAt?.toMillis?.() ?? 0) < previousLast);
+    latestMessages = incoming;
     if (!olderMessages.length) oldestMessageDoc = snap.docs[0] || oldestMessageDoc;
     hasMoreMessages = snap.docs.length === 300 || olderMessages.length > 0;
     refreshVisibleMessages();
     renderMessages();
-    if (bottom) scrollDown();
+    if (bottom && !backdated) scrollDown();
   }, e => { if (subscribedTo === id) fail(e); });
 
   // Эта подписка не даёт потерять новое сообщение, если ему задали старую дату:
