@@ -230,6 +230,17 @@ service cloud.firestore {
           (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
             && request.resource.data.get('reactions', {}).diff(resource.data.get('reactions', {}))
               .affectedKeys().hasOnly([request.auth.uid]))
+          ||
+          // Создатель и администраторы канала могут вручную корректировать счётчики.
+          (chatData(chatId).type == 'channel'
+            && isChatAdmin(chatData(chatId))
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['viewsBoost', 'reactionBoost'])
+            && request.resource.data.get('viewsBoost', resource.data.get('viewsBoost', 0)) is int
+            && request.resource.data.get('viewsBoost', 0) >= 0
+            && request.resource.data.get('reactionBoost', {}).keys().hasOnly([
+              '❤️','😂','🔥','👍','👎','😍','🎉','😢','😮','👏','🤔','💯'
+            ]))
         );
 
         allow delete: if isMember(chatId)
