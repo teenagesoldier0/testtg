@@ -97,7 +97,9 @@ function messageReceipt(c, m) {
   return readers.length ? ` · прочитали ${readers.length}/${Math.max(1, c.members.length - 1)}` : " · отправлено";
 }
 function markChatRead(chatId) {
-  if (!me || document.hidden || current !== chatId) return;
+  const activeChat = chat();
+  if (!me || document.hidden || current !== chatId
+    || !activeChat || !activeChat.members?.includes(me.uid)) return;
   updateDoc(doc(db, "chats", chatId), { [`readBy.${me.uid}`]: serverTimestamp() }).catch(e => {
     if (e.code !== "permission-denied") console.error(e);
   });
