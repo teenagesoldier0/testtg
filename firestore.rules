@@ -92,10 +92,18 @@ service cloud.firestore {
 
       allow update: if signedIn() && (
         // Создатель или администратор управляет группой/каналом.
-        (isChatAdmin(resource.data)
+        // Только создатель может назначать и снимать администраторов.
+        (resource.data.creator == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['name', 'avatar', 'subscribers', 'members', 'chars',
               'admins', 'pinned', 'updatedAt', 'description']))
+        ||
+        // Администратор управляет содержимым чата, но не назначает других администраторов.
+        (isChatAdmin(resource.data)
+          && resource.data.creator != request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['name', 'avatar', 'subscribers', 'members', 'chars',
+              'pinned', 'updatedAt', 'description']))
         ||
         // Участник может менять активность чата и закрепления.
         (request.auth.uid in resource.data.members
