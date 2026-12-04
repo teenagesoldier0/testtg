@@ -190,10 +190,12 @@ const avatarFrom = async input => input.files[0] ? compress(input.files[0], 256,
 // ---------- вход ----------
 $("auth").onsubmit = async e => {
   e.preventDefault();
+  e.preventDefault();
   $("authError").textContent = "";
+  const action = $("authAction")?.value || e.submitter?.value || "login";
   const email = $("email").value.trim(), pass = $("password").value, name = $("name").value.trim();
   try {
-    if (e.submitter?.value === "register") {
+    if (action === "register") {
       if (!name) throw new Error("Введите имя");
       const { user } = await createUserWithEmailAndPassword(auth, email, pass);
       // Регистрация всегда создаёт профиль в базе основного аккаунта,
@@ -210,7 +212,10 @@ $("auth").onsubmit = async e => {
       saveAccount(key, email, credential.user.displayName || "");
       activateAccount(target, key);
     }
-  } catch (err) { $("authError").textContent = err.code || err.message; }
+  } catch (err) {
+    console.error("Ошибка входа/регистрации:", err);
+    $("authError").textContent = [err.code, err.message].filter(Boolean).join(": ") || "Не удалось выполнить действие";
+  }
 };
 $("logout").onclick = async () => {
   await ping(false).catch(() => {});
