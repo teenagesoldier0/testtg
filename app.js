@@ -14,6 +14,14 @@ const STATUS = { online: "в сети", recent: "был(а) в сети неда
 
 let me, users = {}, chars = {}, mine = [], open = [], current = null, messages = [];
 let activeAuth = auth, activeAuthStop = null, activeAccountKey = "default";
+let activePersonaId = "";
+const PERSONA_STORE = "characterMessenger.activePersona.v1";
+function loadActivePersona(uid) {
+  try { const saved = JSON.parse(localStorage.getItem(PERSONA_STORE) || "{}"); return saved[uid] || ""; } catch { return ""; }
+}
+function saveActivePersona(uid, personaId) {
+  try { const saved = JSON.parse(localStorage.getItem(PERSONA_STORE) || "{}"); saved[uid] = personaId || ""; localStorage.setItem(PERSONA_STORE, JSON.stringify(saved)); } catch {}
+}
 const ACCOUNT_STORE = "characterMessenger.accounts.v1";
 const ACTIVE_ACCOUNT_STORE = "characterMessenger.activeAccount.v1";
 const readAccounts = () => { try { return JSON.parse(localStorage.getItem(ACCOUNT_STORE) || "[]"); } catch { return []; } };
@@ -29,6 +37,15 @@ function saveAccount(key, email, name = "") {
   try { localStorage.setItem(ACCOUNT_STORE, JSON.stringify(list)); } catch {}
 }
 function accountLabel(a) { return a.name || a.email || "Аккаунт"; }
+function setActivePersona(id = "") {
+  activePersonaId = myChars().some(([charId]) => charId === id) ? id : "";
+  if (me) saveActivePersona(me.uid, activePersonaId);
+  const select = $("as");
+  if (select && [...select.options].some(option => option.value === activePersonaId)) select.value = activePersonaId;
+  render();
+  renderMessages();
+}
+function personaLabel() { return activePersonaId ? chars[activePersonaId]?.name || "Персонаж" : users[me?.uid]?.name || "От себя"; }
 let subs = [], stopMessages, stopSentMessages, subscribedTo, heartbeat, reply = null, editing = null;
 let latestMessages = [], recentSentMessages = [];
 let olderMessages = [], oldestMessageDoc = null, loadingOlder = false, hasMoreMessages = true;
@@ -283,6 +300,14 @@ function showAccounts() {
     row.append(remove);
     return row;
   });
+  const personaRows = myChars().map(([id, character]) => {
+    const row = h("div", { className: "account-entry persona-entry" },
+      avatar(character.avatar, character.name),
+      h("span", {}, character.name, h("small", {}, "Персонаж этого аккаунта")),
+      h("small", { className: "account-current" }, id === activePersonaId ? "● Пишу" : "Выбрать"));
+    row.addEventListener("click", () => { closeAccountDropdown(); setActivePersona(id); });
+    return row;
+  });
   const add = btn("+ Добавить аккаунт", () => {
     closeAccountDropdown();
     const name = h("input", { placeholder: "Имя персонажа (для регистрации)" });
@@ -310,8 +335,10 @@ function showAccounts() {
       })));
   }, "account-add");
   accountDropdown = h("div", { className: "account-dropdown" },
-    h("div", { className: "account-dropdown-title" }, "Сменить персонажа"),
+    h("div", { className: "account-dropdown-title" }, "Аккаунты"),
     ...(rows.length ? rows : [h("div", { className: "account-empty" }, "Нет сохранённых аккаунтов")]),
+    h("div", { className: "account-dropdown-title persona-section-title" }, "Персонажи этого аккаунта"),
+    ...(personaRows.length ? personaRows : [h("div", { className: "account-empty" }, "Созданных персонажей пока нет")]),
     add);
   const anchor = $("profileMenu");
   anchor?.parentElement?.append(accountDropdown);
@@ -352,6 +379,7 @@ function startUser(user) {
   resetContext();
   $("app").classList.remove("open");
   me = user;
+  activePersonaId = user ? loadActivePersona(user.uid) : "";
   $("auth").hidden = !!user;
   $("app").hidden = !user;
   subs.forEach(stop => stop());
@@ -370,6 +398,7 @@ function startUser(user) {
       if (!users[me.uid]) setDoc(doc(db, "users", me.uid), { name: me.email.split("@")[0], lastSeen: serverTimestamp() }).catch(fail);
     }, 3000);
     if (!had) ping(true).catch(console.error);
+    if (activePersonaId && !myChars().some(([id]) => id === activePersonaId)) setActivePersona("");
     render(); renderMessages();
   }, fail));
   subs.push(onSnapshot(collection(db, "chars"), snap => { chars = byId(snap); render(); renderMessages(); }, fail));
@@ -466,6 +495,7 @@ function render() {
   $("headAvatar").hidden = c.type !== "channel";
   $("headAvatar").replaceChildren(avatar(c.avatar, chatName(c)));
   const ch = chars[charsOf(c)[0]];
+  $("infoBtn").title = "Писать от имени: " + personaLabel();
   $("subtitle").textContent =
     c.type === "channel" ? `подписчиков: ${c.members.length}` :
     c.type === "group" ? `участников: ${c.members.length}, в сети: ${c.members.filter(isOnline).length}` :
@@ -477,14 +507,28 @@ function render() {
   $("join").hidden = member;
   $("composer").hidden = !member || c.type === "channel";
 
-  const select = $("as"), old = select.value;
-  select.replaceChildren(new Option(c.type === "channel" ? "канала (я)" : "себя", ""),
-    ...myChars().filter(([id]) => charsOf(c).includes(id)).map(([id, x]) => new Option(x.name, id)));
-  if ([...select.options].some(o => o.value === old)) select.value = old;
+  const select = $("as");
+  select.replaceChildren(new Option("От себя", ""),
+    ...myChars().map(([id, x]) => new Option(x.name, id)));
+  select.value = activePersonaId;
+  select.onchange = () => setActivePersona(select.value);
 
   // переписку видят только участники
   if (member && subscribedTo !== c.id) subscribe(c.id);
   if (!member) unsubscribe();
+}
+
+function openChatPersonaPicker() {
+  if (!me || !chat()) return;
+  const options = [["", users[me.uid]?.name || "От себя"], ...myChars().map(([id, c]) => [id, c.name])];
+  const currentLabel = h("p", { className: "persona-picker-current" }, "Сейчас пишете: " + personaLabel());
+  const list = h("div", { className: "persona-picker-list" }, options.map(([id, name]) =>
+    h("button", { type: "button", className: "persona-picker-option" + (activePersonaId === id ? " selected" : ""),
+      onclick: () => { setActivePersona(id); dlg.close(); } },
+      avatar(id ? chars[id]?.avatar : "", name), h("span", {}, name),
+      activePersonaId === id ? h("span", { className: "persona-picker-check" }, "✓") : null)));
+  modal("📞 Писать от имени", currentLabel, list,
+    btn("Информация о чате", () => { dlg.close(); openChatInfo(); }, "ghost"));
 }
 
 // ---------- открытие чата ----------
@@ -1108,7 +1152,7 @@ function newChat(type) {
 $("newGroup").onclick = () => newChat("group");
 $("newChannel").onclick = () => newChat("channel");
 
-$("infoBtn").onclick = () => {
+function openChatInfo() {
   const c = chat(), ref = doc(db, "chats", c.id);
   if (c.type === "direct") return modal(chatName(c), h("p", {}, $("subtitle").textContent));
   const leave = c.creator === me.uid
@@ -1178,7 +1222,9 @@ $("infoBtn").onclick = () => {
       await updateDoc(ref, data);
     })),
     leave, deleteCommunity);
-};
+}
+
+$("infoBtn").onclick = openChatPersonaPicker;
 
 // Верхнее меню чата: медиаархив и палитра.
 $("moreBtn").onclick = e => {
