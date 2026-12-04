@@ -507,8 +507,11 @@ function unsubscribe() {
 function refreshVisibleMessages() {
   const all = [...olderMessages, ...latestMessages, ...recentSentMessages];
   const unique = new Map(all.map(m => [m.id, m]));
-  messages = [...unique.values()].sort((a, b) =>
-    (a.createdAt?.toMillis?.() ?? 0) - (b.createdAt?.toMillis?.() ?? 0));
+  const channelFeed = chat()?.type === "channel";
+  messages = [...unique.values()].sort((a, b) => {
+    const order = (a.createdAt?.toMillis?.() ?? 0) - (b.createdAt?.toMillis?.() ?? 0);
+    return channelFeed ? -order : order;
+  });
 }
 
 async function loadEntireHistory(chatId) {
@@ -583,17 +586,27 @@ function subscribe(id) {
     if (subscribedTo !== id) return;
     const box = $("messages");
     const hadMessages = messages.length > 0;
-    const bottom = !hadMessages || box.scrollHeight - box.scrollTop - box.clientHeight < 80;
-    const previousLast = messages[messages.length - 1]?.createdAt?.toMillis?.() ?? Infinity;
+    const channelFeed = chat()?.type === "channel";
+    const atEdge = !hadMessages || (channelFeed
+      ? box.scrollTop < 80
+      : box.scrollHeight - box.scrollTop - box.clientHeight < 80);
+    const previousLast = channelFeed
+      ? messages[0]?.createdAt?.toMillis?.() ?? -Infinity
+      : messages[messages.length - 1]?.createdAt?.toMillis?.() ?? Infinity;
     const incoming = docsOf(snap);
     const backdated = hadMessages && incoming.some(m => !messages.some(old => old.id === m.id)
-      && (m.createdAt?.toMillis?.() ?? 0) < previousLast);
+      && (channelFeed
+        ? (m.createdAt?.toMillis?.() ?? 0) > previousLast
+        : (m.createdAt?.toMillis?.() ?? 0) < previousLast));
     latestMessages = incoming;
     if (!olderMessages.length) oldestMessageDoc = snap.docs[0] || oldestMessageDoc;
     hasMoreMessages = snap.docs.length === 300 || olderMessages.length > 0;
     refreshVisibleMessages();
     renderMessages();
-    if (bottom && !backdated) scrollDown();
+    if (atEdge && !backdated) {
+      if (channelFeed) box.scrollTop = 0;
+      else scrollDown();
+    }
   }, e => { if (subscribedTo === id) fail(e); });
 
   // Эта подписка не даёт потерять новое сообщение, если ему задали старую дату:
@@ -601,17 +614,27 @@ function subscribe(id) {
   stopSentMessages = onSnapshot(query(ref, orderBy("sentAt"), limitToLast(300)), snap => {
     if (subscribedTo !== id) return;
     const before = new Set(messages.map(m => m.id));
-    const previousLast = messages[messages.length - 1]?.createdAt?.toMillis?.() ?? Infinity;
+    const channelFeed = chat()?.type === "channel";
+    const previousLast = channelFeed
+      ? messages[0]?.createdAt?.toMillis?.() ?? -Infinity
+      : messages[messages.length - 1]?.createdAt?.toMillis?.() ?? Infinity;
     const incoming = docsOf(snap);
     const backdated = incoming.some(m => !before.has(m.id)
-      && (m.createdAt?.toMillis?.() ?? 0) < previousLast);
+      && (channelFeed
+        ? (m.createdAt?.toMillis?.() ?? 0) > previousLast
+        : (m.createdAt?.toMillis?.() ?? 0) < previousLast));
     const box = $("messages");
-    const bottom = !messages.length || box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+    const atEdge = !messages.length || (channelFeed
+      ? box.scrollTop < 80
+      : box.scrollHeight - box.scrollTop - box.clientHeight < 80);
     recentSentMessages = incoming;
     refreshVisibleMessages();
     renderMessages();
     markChatRead(id);
-    if (bottom && !backdated) scrollDown();
+    if (atEdge && !backdated) {
+      if (channelFeed) box.scrollTop = 0;
+      else scrollDown();
+    }
   }, e => { if (subscribedTo === id) fail(e); });
 }
 function openChat(id) {
@@ -656,7 +679,11 @@ async function openDirect(otherKey, isChar) {
 }
 const scrollDown = () => $("messages").scrollTop = $("messages").scrollHeight;
 $("messages").addEventListener("scroll", async () => {
-  if ($("messages").scrollTop > 80 || loadingOlder || !hasMoreMessages || !oldestMessageDoc || !subscribedTo) return;
+  const channelFeed = chat()?.type === "channel";
+  const boxAtEdge = channelFeed
+    ? $("messages").scrollHeight - $("messages").scrollTop - $("messages").clientHeight < 80
+    : $("messages").scrollTop < 80;
+  if (!boxAtEdge || loadingOlder || !hasMoreMessages || !oldestMessageDoc || !subscribedTo) return;
   const chatId = subscribedTo, box = $("messages");
   loadingOlder = true;
   const oldHeight = box.scrollHeight;
