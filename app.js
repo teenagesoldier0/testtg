@@ -1,7 +1,7 @@
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut }
   from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import { getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc, deleteField, onSnapshot, query, where, orderBy, limitToLast, endBefore, getDocs, Timestamp, serverTimestamp }
+import { getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc, deleteField, onSnapshot, query, where, orderBy, limitToLast, endBefore, getDocs, writeBatch, Timestamp, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
@@ -271,6 +271,7 @@ function showAccounts() {
       }
     }, "ghost");
     remove.classList.add("account-remove");
+    remove.title = "Убрать аккаунт только с этого устройства";
     row.append(remove);
     return row;
   });
@@ -925,6 +926,33 @@ function editChar(id) {
 }
 $("newChar").onclick = () => editChar();
 
+// Полностью удаляет документы переписки и комментарии перед удалением группы/канала.
+async function permanentlyDeleteChat(c) {
+  if (!c || !["group", "channel"].includes(c.type) || c.creator !== me.uid) {
+    throw new Error("Удалять группу или канал может только создатель");
+  }
+  let batch = writeBatch(db), pending = 0;
+  const flush = async () => {
+    if (!pending) return;
+    await batch.commit();
+    batch = writeBatch(db);
+    pending = 0;
+  };
+  const removeRef = async ref => {
+    batch.delete(ref);
+    pending++;
+    if (pending >= 400) await flush();
+  };
+  const msgSnap = await getDocs(collection(db, "chats", c.id, "messages"));
+  for (const message of msgSnap.docs) {
+    const comments = await getDocs(collection(db, "chats", c.id, "messages", message.id, "comments"));
+    for (const comment of comments.docs) await removeRef(comment.ref);
+    await removeRef(message.ref);
+  }
+  await removeRef(doc(db, "chats", c.id));
+  await flush();
+}
+
 // ---------- группы и каналы ----------
 const check = (value, text, checked) => h("label", {}, h("input", { type: "checkbox", value, checked }), text);
 const checked = box => [...box.querySelectorAll("input:checked")].map(i => i.value);
@@ -950,7 +978,7 @@ $("infoBtn").onclick = () => {
   const c = chat(), ref = doc(db, "chats", c.id);
   if (c.type === "direct") return modal(chatName(c), h("p", {}, $("subtitle").textContent));
   const leave = c.creator === me.uid
-    ? h("p", { className: "muted" }, "Вы создатель этого чата. Передать владение и выйти пока нельзя.")
+    ? h("p", { className: "muted" }, "Вы создатель. Вы можете удалить группу или канал для всех участников.")
     : btn("Выйти", run(async () => {
         const members = c.members.filter(x => x !== me.uid);
         const admins = adminsOf(c).filter(x => x !== me.uid);
@@ -959,6 +987,17 @@ $("infoBtn").onclick = () => {
         unsubscribe();
         await updateDoc(ref, { members, admins });
       }), "ghost");
+  const deleteCommunity = c.creator === me.uid
+    ? btn(c.type === "channel" ? "🗑 Удалить канал для всех" : "🗑 Удалить группу для всех", run(async () => {
+        const label = c.type === "channel" ? "канал" : "группу";
+        if (!confirm(`Безвозвратно удалить ${label} «${c.name}» вместе со всеми сообщениями и комментариями для всех участников?`)) return;
+        dlg.close();
+        if (current === c.id) {
+          unsubscribe();
+          closeChat();
+        }
+        await permanentlyDeleteChat(c);
+      }), "ghost danger");
 
   if (!isAdmin(c)) return modal(c.name,
     c.description && h("p", {}, c.description),
@@ -995,7 +1034,7 @@ $("infoBtn").onclick = () => {
       dlg.close();
       await updateDoc(ref, data);
     })),
-    leave);
+    leave, deleteCommunity);
 };
 
 // ---------- медиаархив ----------
