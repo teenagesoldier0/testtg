@@ -102,3 +102,18 @@ dialog.comments-dialog{width:min(560px,96vw);min-height:min(60vh,560px)}
 .msg video.video{display:block;width:min(100%,520px);max-height:360px;border-radius:8px;background:#000}
 
 .profile-heading{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.profile-heading small{font-size:11px;opacity:.65}
+
+
+/* Диалоги: фильтры, превью последнего сообщения и время */
+#chatFilters{display:flex;gap:5px;padding:7px 9px;overflow-x:auto;border-bottom:1px solid var(--line)}
+#chatFilters button{flex:1;white-space:nowrap;padding:7px 9px;font-size:12px;background:var(--bg);color:var(--text);border-radius:999px}
+#chatFilters button.selected{background:var(--select);color:var(--accent);font-weight:700}
+li.chat-list-item{gap:9px;padding:9px 8px}
+.chat-item-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.chat-item-title,.chat-item-preview{display:flex;align-items:center;gap:6px;min-width:0}
+.chat-item-title b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.chat-item-title time{font-size:10px;opacity:.55;white-space:nowrap}
+.chat-item-preview{font-size:12px;opacity:.68;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.date-divider{display:flex;justify-content:center;align-items:center;position:sticky;top:4px;z-index:1;margin:7px 0;pointer-events:none}
+.date-divider span{padding:5px 12px;border-radius:20px;background:var(--panel);border:1px solid var(--line);font-size:11px;opacity:.8;box-shadow:0 1px 3px #0001}
+@media(max-width:700px){#chatFilters{gap:4px;padding:6px}#chatFilters button{padding:7px 6px;font-size:11px}}
