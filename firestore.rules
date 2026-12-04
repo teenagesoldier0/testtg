@@ -196,7 +196,7 @@ service cloud.firestore {
           && ownsPersona(request.resource.data.get('persona', ''))
           && (chatData(chatId).type != 'channel' || isChatAdmin(chatData(chatId)))
           && request.resource.data.keys().hasOnly([
-            'uid', 'persona', 'kind', 'text', 'data', 'fileName',
+            'uid', 'persona', 'kind', 'text', 'pollQuestion', 'data', 'fileName',
             'duration', 'options', 'replyTo', 'createdAt', 'sentAt'
           ])
           && request.resource.data.kind in ['text', 'photo', 'video', 'file', 'voice', 'poll']
