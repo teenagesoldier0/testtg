@@ -58,9 +58,26 @@ dialog .row span{flex:1}
 .grid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px}
 #back{display:none}
 @media(max-width:700px){
-  #app{grid-template-columns:100%}
-  #back{display:block}
+  #app{grid-template-columns:100%;min-height:0}
+  aside,section{min-width:0;min-height:0}
+  #back{display:block;flex:none}
   #app:not(.open) section,#app.open aside{display:none}
+  aside{height:100%;padding-bottom:env(safe-area-inset-bottom)}
+  aside header{gap:3px;padding:7px 8px}
+  #accounts{font-size:11px;padding:6px}
+  #logout{font-size:11px;padding:6px}
+  section>header{gap:2px;padding:6px 5px}
+  section>header button{padding:7px 6px;font-size:13px}
+  #head b{font-size:15px}
+  #head small{font-size:11px}
+  #messages{padding:9px 7px;overscroll-behavior:contain}
+  .msg{max-width:88%}
+  #composer{padding:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom))}
+  #send{gap:3px}
+  #send input{padding:8px;font-size:16px}
+  #send button{padding:7px 9px}
+  .as{font-size:12px}
+  dialog{max-height:calc(100dvh - 24px);padding:14px}
 }
 
 /* Account switcher and message timestamp editor */
