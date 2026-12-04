@@ -739,7 +739,10 @@ $("infoBtn").onclick = () => {
     h("b", {}, canManageRoles ? "Назначение администраторов" : "Администраторы"),
     admins,
     btn("Сохранить", run(async () => {
-      const members = [...new Set([me.uid, ...checked(people)])];
+      const members = [...new Set([
+        me.uid, ...checked(people),
+        ...(!canManageRoles ? [c.creator, ...adminIds] : [])
+      ])];
       const data = {
         name: name.value.trim() || c.name, description: description.value.trim(), avatar: await avatarFrom(file) || c.avatar || "",
         members, chars: checked(cast),
