@@ -736,14 +736,33 @@ function inlineComments(c, m) {
 function channelComposer(c) {
   if(!isAdmin(c)) return h("div",{className:"channel-composer-locked"},"Публиковать могут администраторы канала");
   const area=h("textarea",{placeholder:"О чём расскажем сегодня?",maxLength:4000,rows:5});
+  let pollDraft = null;
   const photo=btn("▧  Фото",()=>{asPhoto=true;$("file").accept="image/*";$("file").click();},"channel-tool");
   const file=btn("♧  Файл",()=>{asPhoto=false;$("file").accept="";$("file").click();},"channel-tool");
-  const poll=btn("▥  Опрос",pollForm,"channel-tool");
+  const poll=btn("▥  Добавить опрос",()=>{
+    const question=h("input",{placeholder:"Вопрос опроса",maxLength:200});
+    const options=[1,2,3,4,5].map(i=>h("input",{placeholder:"Вариант "+i,maxLength:100}));
+    modal("Опрос к публикации",question,...options,
+      btn("Добавить к посту",()=>{
+        const values=options.map(x=>x.value.trim()).filter(Boolean);
+        if(!question.value.trim()||values.length<2)return alert("Укажите вопрос и минимум два варианта");
+        pollDraft={question:question.value.trim(),options:values};
+        poll.textContent="▥ Опрос добавлен ("+values.length+" вариантов)";
+        dlg.close();
+      }),
+      pollDraft&&btn("Убрать опрос",()=>{pollDraft=null;poll.textContent="▥ Добавить опрос";dlg.close();},"ghost"));
+  },"channel-tool");
   const dateTime=btn("🕒 Дата и время",openCustomMessageTimePicker,"channel-tool");
   dateTime.dataset.channelTime = "1";
   const publish=btn("Опубликовать  ➤",run(async()=>{
     const text=area.value.trim();if(!text)return alert("Напишите текст публикации");
-    area.value="";await sendMessage(c.id,{text});
+    const payload=pollDraft
+      ? {kind:"poll",text,pollQuestion:pollDraft.question,options:pollDraft.options}
+      : {text};
+    await sendMessage(c.id,payload);
+    area.value="";
+    pollDraft=null;
+    poll.textContent="▥ Добавить опрос";
   }),"channel-publish");
   return h("div",{className:"channel-create-card"},
     h("div",{className:"channel-create-title"},h("b",{},"Новая публикация"),h("span",{},"редактор")),
@@ -812,7 +831,9 @@ function content(m) {
   if (kind === "voice") return h("div", { className: "voice" }, "▶️", h("i", {}, "▁▃▅▂▆▇▃▅▂▄▁"), `0:${String(m.duration || 5).padStart(2, "0")}`);
   if (kind === "poll") {
     const votes = m.votes || {}, total = Object.keys(votes).length;
-    return h("div", {}, h("b", {}, "📊 " + m.text), (m.options || []).map((text, i) => {
+    const question = m.pollQuestion || m.text;
+    return h("div", {}, m.pollQuestion && m.text ? h("p", {}, m.text) : null,
+      h("b", {}, "📊 " + question), (m.options || []).map((text, i) => {
       const n = Object.values(votes).filter(v => v === i).length;
       return btn(`${votes[me.uid] === i ? "✔ " : ""}${text} — ${total ? Math.round(n / total * 100) : 0}% (${n})`,
         run(async e => { e.stopPropagation(); await updateDoc(msgRef(m.id), { [`votes.${me.uid}`]: votes[me.uid] === i ? deleteField() : i }); }), "option");
