@@ -32,7 +32,7 @@ function accountLabel(a) { return a.name || a.email || "Аккаунт"; }
 let subs = [], stopMessages, stopSentMessages, subscribedTo, heartbeat, reply = null, editing = null;
 let latestMessages = [], recentSentMessages = [];
 let olderMessages = [], oldestMessageDoc = null, loadingOlder = false, hasMoreMessages = true;
-let historyLoadedFor = null, historyLoading = null;
+let historyLoadedFor = null, historyLoading = null, historyLoadingFor = null;
 
 // ---------- помощники ----------
 // h() вставляет строки только как текст, поэтому чужой HTML не выполняется
@@ -289,7 +289,6 @@ function unsubscribe() {
   loadingOlder = false;
   hasMoreMessages = true;
   historyLoadedFor = null;
-  historyLoading = null;
   $("messages").replaceChildren();
   $("pinned").hidden = true;
 }
@@ -302,8 +301,13 @@ function refreshVisibleMessages() {
 
 async function loadEntireHistory(chatId) {
   if (historyLoadedFor === chatId) return;
-  if (historyLoading) return historyLoading;
+  if (historyLoading) {
+    if (historyLoadingFor === chatId) return historyLoading;
+    await historyLoading.catch(() => {});
+    return loadEntireHistory(chatId);
+  }
 
+  historyLoadingFor = chatId;
   historyLoading = (async () => {
     const ref = collection(db, "chats", chatId, "messages");
     let collected = [...olderMessages];
@@ -347,8 +351,14 @@ async function loadEntireHistory(chatId) {
     renderMessages();
   })();
 
-  try { await historyLoading; }
-  finally { historyLoading = null; }
+  const task = historyLoading;
+  try { await task; }
+  finally {
+    if (historyLoading === task) {
+      historyLoading = null;
+      historyLoadingFor = null;
+    }
+  }
 }
 
 function subscribe(id) {
