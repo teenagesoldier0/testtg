@@ -56,9 +56,16 @@
         <button id="back" class="ghost">←</button>
         <div id="head"><b id="title">Выберите чат</b><small id="subtitle"></small></div>
         <button id="searchBtn" class="ghost" title="Поиск" hidden>🔍</button>
-        <button id="mediaBtn" class="ghost" title="Медиаархив" hidden>🗂</button>
-        <button id="infoBtn" class="ghost" title="О чате" hidden>⚙</button>
-        <button id="chatLookBtn" class="ghost" title="Оформление этого чата" hidden>🎨</button>
+        <button id="infoBtn" class="ghost" title="О чате" hidden>📱</button>
+        <div id="moreWrap" class="more-wrap">
+          <button id="moreBtn" class="ghost" title="Ещё" hidden>⋮</button>
+          <div id="moreMenu" class="more-menu" hidden>
+            <button id="mediaMenuItem" type="button">🗂 Медиаархив</button>
+            <button id="lookMenuItem" type="button">🎨 Палитра</button>
+          </div>
+        </div>
+        <button id="mediaBtn" class="ghost" title="Медиаархив" hidden></button>
+        <button id="chatLookBtn" class="ghost" title="Оформление этого чата" hidden></button>
       </header>
       <input id="search" type="search" placeholder="Поиск по переписке" hidden>
       <div id="pinned" hidden></div>
@@ -94,6 +101,6 @@
       if (out) out.textContent = "Ошибка запуска: " + (event.reason?.message || event.reason || "неизвестная ошибка");
     });
   </script>
-  <script type="module" src="app.js?v=20261204-mic-1"></script>
+  <script type="module" src="app.js?v=20261204-topmenu-1"></script>
 </body>
 </html>
