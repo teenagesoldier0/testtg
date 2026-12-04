@@ -433,8 +433,10 @@ function item(src, name, note, onclick, active) {
 
 function render() {
   if (!me) return;
-  $("me").textContent = users[me.uid]?.name || "";
-  $("myStatus").textContent = STATUS[users[me.uid]?.status] || (isOnline(me.uid) ? "в сети" : "не в сети");
+  $("me").textContent = activePersonaId ? (chars[activePersonaId]?.name || users[me.uid]?.name || "") : (users[me.uid]?.name || "");
+  $("myStatus").textContent = activePersonaId
+    ? (STATUS[chars[activePersonaId]?.status] || "персонаж")
+    : (STATUS[users[me.uid]?.status] || (isOnline(me.uid) ? "в сети" : "не в сети"));
   const icon = { group: "👥", channel: "📢", direct: "" };
   const time = c => c.updatedAt?.seconds ?? 1e12;
 
