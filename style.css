@@ -73,3 +73,5 @@ dialog .row span{flex:1}
 .account-entry span{flex:1;min-width:0}
 .account-entry small{display:block;opacity:.65}
 #messages{scroll-behavior:smooth}
+
+#chatLookBtn{flex:none;padding:8px}
