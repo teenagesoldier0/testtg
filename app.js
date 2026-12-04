@@ -824,7 +824,7 @@ function bubble(c, m) {
   const quoted = m.replyTo && messages.find(x => x.id === m.replyTo);
   const reactions = Object.values(m.reactions || {});
   const reactionLimit = c.type === "channel" ? Math.max(0, Math.min(6, Number(c.reactionLimit ?? 6))) : 6;
-  const reactionGroups = [...new Set(reactions)].slice(0, reactionLimit);
+  const reactionGroups = [...new Set([...reactions, ...Object.keys(m.reactionBoost || {})])].slice(0, reactionLimit);
   if (c.type === "channel" && c.showViews !== false && !m.viewsBy?.[me.uid]) {
     updateDoc(doc(db, "chats", c.id, "messages", m.id), { [`viewsBy.${me.uid}`]: true }).catch(e => {
       if (e.code !== "permission-denied") console.warn("Не удалось отметить просмотр публикации", e);
