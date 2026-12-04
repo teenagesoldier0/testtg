@@ -388,3 +388,23 @@ dialog.comments-dialog{width:min(600px,calc(100vw - 24px));border-radius:22px}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
+
+
+/* Профиль — точка входа в переключение аккаунтов */
+.profile-menu{
+  display:flex;align-items:center;gap:10px;flex:1;min-width:0;
+  padding:7px 10px;border:1px solid transparent;border-radius:13px;
+  background:transparent;color:var(--text);text-align:left;cursor:pointer;
+  transition:background .16s ease,border-color .16s ease
+}
+.profile-menu:hover{background:var(--select);border-color:var(--line)}
+.profile-menu:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 35%,transparent);outline-offset:2px}
+.profile-menu .profile-heading{flex:1;min-width:0;pointer-events:none}
+.profile-menu-chevron{font-size:17px;color:var(--muted);transition:transform .16s ease}
+.profile-menu:hover .profile-menu-chevron{transform:translateY(2px)}
+aside>header #statusBtn{flex:none}
+@media(max-width:700px){
+  aside>header{gap:4px}
+  .profile-menu{gap:5px;padding:6px 7px}
+  .profile-menu-chevron{font-size:15px}
+}
