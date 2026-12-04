@@ -371,3 +371,7 @@ button.danger:hover{background:#fff0f0!important;color:#a52e3a!important}
 .comment-compose input{min-width:0;border:0;background:transparent;box-shadow:none}
 .comment-compose .comment-send{width:38px;height:38px;border-radius:50%;background:#e9e6ef;color:#77738a}
 @media(max-width:700px){#messages:has(.channel-create-card){padding:12px 8px;gap:13px}.channel-create-card{padding:17px 15px;border-radius:20px}.channel-create-card textarea{min-height:130px}.channel-post{padding:15px!important;border-radius:20px!important}.channel-post-author .ava{width:46px;height:46px}.comment-persona-trigger{max-width:125px;font-size:10px}.comment-compose{padding:7px;gap:5px}}
+
+#headAvatar{flex:none}
+#headAvatar .ava{width:52px;height:52px;border-radius:50%;background:#e9e1f1;color:#77708b}
+@media(max-width:700px){#headAvatar .ava{width:42px;height:42px}}
