@@ -290,3 +290,8 @@ aside>header{position:relative;z-index:5}
 @media(max-width:700px){
   .account-dropdown{left:7px;top:calc(100% - 2px);width:min(310px,calc(100vw - 14px))}
 }
+
+
+/* Кнопка удаления диалога в списке */
+.chat-delete{opacity:.55;flex:none}
+.chat-list-item:hover .chat-delete,.chat-delete:focus-visible{opacity:1;color:#c34b55}
