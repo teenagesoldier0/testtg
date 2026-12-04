@@ -182,9 +182,16 @@ service cloud.firestore {
             && request.resource.data.text is string
             && request.resource.data.text.size() <= 2000)
           ||
-          // Участники могут менять только реакции и голоса в опросах.
-          request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['votes', 'reactions'])
+          // Голосующий может менять только собственный голос в опросе.
+          (resource.data.kind == 'poll'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votes'])
+            && request.resource.data.get('votes', {}).diff(resource.data.get('votes', {}))
+              .affectedKeys().hasOnly([request.auth.uid]))
+          ||
+          // Реакции также можно добавлять и снимать только от своего UID.
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
+            && request.resource.data.get('reactions', {}).diff(resource.data.get('reactions', {}))
+              .affectedKeys().hasOnly([request.auth.uid]))
         );
 
         allow delete: if isMember(chatId)
