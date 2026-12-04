@@ -190,7 +190,6 @@ const avatarFrom = async input => input.files[0] ? compress(input.files[0], 256,
 // ---------- вход ----------
 $("auth").onsubmit = async e => {
   e.preventDefault();
-  e.preventDefault();
   $("authError").textContent = "";
   const action = $("authAction")?.value || e.submitter?.value || "login";
   const email = $("email").value.trim(), pass = $("password").value, name = $("name").value.trim();
@@ -1006,7 +1005,8 @@ $("infoBtn").onclick = () => {
           closeChat();
         }
         await permanentlyDeleteChat(c);
-      }), "ghost danger");
+      }), "ghost danger")
+    : null;
 
   if (!isAdmin(c)) return modal(c.name,
     c.description && h("p", {}, c.description),
