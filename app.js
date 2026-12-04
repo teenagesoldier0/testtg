@@ -235,21 +235,32 @@ function activateAccount(target, key) {
   try { localStorage.setItem(ACTIVE_ACCOUNT_STORE, key); } catch {}
   activeAuthStop = onAuthStateChanged(activeAuth, startUser);
 }
+let accountDropdown = null;
+function closeAccountDropdown() {
+  accountDropdown?.remove();
+  accountDropdown = null;
+}
 function showAccounts() {
+  if (accountDropdown) { closeAccountDropdown(); return; }
   const entries = readAccounts();
   const rows = entries.map(a => {
-    const row = h("div", { className: "account-entry", onclick: () => {
-      dlg.close();
+    const row = h("div", { className: "account-entry" },
+      avatar(null, accountLabel(a)),
+      h("span", {}, accountLabel(a), h("small", {}, a.email || "")),
+      h("small", { className: "account-current" }, a.key === activeAccountKey ? "● Сейчас" : "Выбрать"));
+    row.addEventListener("click", () => {
+      closeAccountDropdown();
+      if (a.key === activeAccountKey) return;
       const target = a.key === "default" ? auth : authForAccount(a.email);
       activateAccount(target, a.key);
-    } }, avatar(null, accountLabel(a)), h("span", {}, accountLabel(a), h("small", {}, a.email || "")),
-    h("small", {}, a.key === activeAccountKey ? "● Сейчас" : "Переключить"));
-    row.append(btn("×", e => {
+    });
+    const remove = btn("×", e => {
       e.stopPropagation();
       if (!confirm("Убрать аккаунт из списка на этом устройстве?")) return;
       const target = a.key === "default" ? auth : authForAccount(a.email);
       const remaining = readAccounts().filter(x => x.key !== a.key);
       try { localStorage.setItem(ACCOUNT_STORE, JSON.stringify(remaining)); } catch {}
+      closeAccountDropdown();
       if (a.key === activeAccountKey) {
         signOut(target).then(() => {
           if (remaining.length) {
@@ -257,39 +268,58 @@ function showAccounts() {
             activateAccount(next.key === "default" ? auth : authForAccount(next.email), next.key);
           } else location.reload();
         }).catch(fail);
-      } else {
-        showAccounts();
       }
-    }, "ghost"));
+    }, "ghost");
+    remove.classList.add("account-remove");
+    row.append(remove);
     return row;
   });
-  modal("Аккаунты персонажей", rows,
-    btn("+ Добавить аккаунт", () => {
-      const name = h("input", { placeholder: "Имя персонажа (для регистрации)" });
-      const email = h("input", { type: "email", placeholder: "Почта аккаунта" });
-      const pass = h("input", { type: "password", placeholder: "Пароль (от 6 символов)" });
-      modal("Добавить аккаунт", name, email, pass,
-        btn("Войти", run(async () => {
-          const target = authForAccount(email.value.trim());
-          const credential = await signInWithEmailAndPassword(target, email.value.trim(), pass.value);
-          const key = accountAppName(email.value.trim());
-          saveAccount(key, email.value.trim(), credential.user.displayName || name.value.trim());
-          dlg.close();
-          activateAccount(target, key);
-        })),
-        btn("Зарегистрировать", run(async () => {
-          if (!name.value.trim()) return alert("Введите имя персонажа");
-          const target = authForAccount(email.value.trim());
-          const credential = await createUserWithEmailAndPassword(target, email.value.trim(), pass.value);
-          await setDoc(doc(getFirestore(target.app), "users", credential.user.uid),
-            { name: name.value.trim(), lastSeen: serverTimestamp() });
-          const key = accountAppName(email.value.trim());
-          saveAccount(key, email.value.trim(), name.value.trim());
-          dlg.close();
-          activateAccount(target, key);
-        })));
-    }));
+  const add = btn("+ Добавить аккаунт", () => {
+    closeAccountDropdown();
+    const name = h("input", { placeholder: "Имя персонажа (для регистрации)" });
+    const email = h("input", { type: "email", placeholder: "Почта аккаунта" });
+    const pass = h("input", { type: "password", placeholder: "Пароль (от 6 символов)" });
+    modal("Добавить аккаунт", name, email, pass,
+      btn("Войти", run(async () => {
+        const target = authForAccount(email.value.trim());
+        const credential = await signInWithEmailAndPassword(target, email.value.trim(), pass.value);
+        const key = accountAppName(email.value.trim());
+        saveAccount(key, email.value.trim(), credential.user.displayName || name.value.trim());
+        dlg.close();
+        activateAccount(target, key);
+      })),
+      btn("Зарегистрировать", run(async () => {
+        if (!name.value.trim()) return alert("Введите имя персонажа");
+        const target = authForAccount(email.value.trim());
+        const credential = await createUserWithEmailAndPassword(target, email.value.trim(), pass.value);
+        await setDoc(doc(getFirestore(target.app), "users", credential.user.uid),
+          { name: name.value.trim(), lastSeen: serverTimestamp() });
+        const key = accountAppName(email.value.trim());
+        saveAccount(key, email.value.trim(), name.value.trim());
+        dlg.close();
+        activateAccount(target, key);
+      })));
+  }, "account-add");
+  accountDropdown = h("div", { className: "account-dropdown" },
+    h("div", { className: "account-dropdown-title" }, "Сменить персонажа"),
+    ...(rows.length ? rows : [h("div", { className: "account-empty" }, "Нет сохранённых аккаунтов")]),
+    add);
+  const anchor = $("profileMenu");
+  anchor?.parentElement?.append(accountDropdown);
+  document.addEventListener("pointerdown", onAccountOutside, true);
 }
+function onAccountOutside(event) {
+  if (accountDropdown && !accountDropdown.contains(event.target) && !event.target.closest("#profileMenu")) {
+    closeAccountDropdown();
+    document.removeEventListener("pointerdown", onAccountOutside, true);
+  }
+}
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && accountDropdown) {
+    closeAccountDropdown();
+    document.removeEventListener("pointerdown", onAccountOutside, true);
+  }
+});
 
 function ping(online) {
   if (!me || !users[me.uid]) return Promise.resolve();
