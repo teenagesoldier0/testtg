@@ -66,6 +66,31 @@ const millis = value => value?.toMillis?.() ?? (value?.seconds ? value.seconds *
 const readBy = (c, uid) => millis(c.readBy?.[uid]);
 const legacyChatPreview = new Map();
 const legacyPreviewChecked = new Set();
+const unreadCounts = new Map();
+const unreadCountRequests = new Map();
+function ensureUnreadCount(c) {
+  const readAt = readBy(c, me.uid);
+  const lastAt = millis(c.lastMessageAt);
+  const key = `${me.uid}:${readAt}:${lastAt}`;
+  if (!lastAt || (c.lastMessageSender === me.uid) || readAt >= lastAt) {
+    unreadCounts.set(c.id, 0);
+    return;
+  }
+  if (unreadCountRequests.get(c.id) === key) return;
+  unreadCountRequests.set(c.id, key);
+  const since = Timestamp.fromMillis(readAt || 0);
+  getDocs(query(collection(db, "chats", c.id, "messages"),
+    where("sentAt", ">", since), orderBy("sentAt"), limitToLast(300)))
+    .then(snap => {
+      if (unreadCountRequests.get(c.id) !== key) return;
+      unreadCounts.set(c.id, snap.docs.filter(d => d.data().uid !== me.uid).length);
+      render();
+    })
+    .catch(error => {
+      if (unreadCountRequests.get(c.id) === key) unreadCountRequests.delete(c.id);
+      if (error.code !== "permission-denied") console.warn("Не удалось посчитать непрочитанные сообщения", error);
+    });
+}
 function ensureLegacyPreview(c) {
   if (c.lastMessageAt || c.lastMessage || legacyPreviewChecked.has(c.id)) return;
   legacyPreviewChecked.add(c.id);
@@ -344,11 +369,13 @@ function render() {
 
   const archived = c => c.archivedBy?.[me.uid] === true;
   const addChatItem = (c, target, isArchived = false) => {
+    ensureUnreadCount(c);
+    const unread = unreadCounts.get(c.id) || 0;
     const main = h("div", { className: "chat-item-main" },
       h("div", { className: "chat-item-title" }, h("b", {}, chatName(c)), h("time", {}, chatClock(c))),
       h("div", { className: "chat-item-preview" },
         h("span", { className: "chat-item-preview-text" }, listMessageText(c)),
-        isUnread(c) && h("span", { className: "unread-mark" }, "Новое")));
+        unread > 0 && h("span", { className: "unread-count", title: `Непрочитанных сообщений: ${unread}` }, unread > 99 ? "99+" : String(unread))));
     const li = h("li", { onclick: () => openChat(c.id), className: (c.id === current ? "active " : "") + "chat-list-item" },
       avatar(chatAvatar(c), chatName(c)), main);
     li.append(btn(isArchived ? "↩" : "⋯", e => {
