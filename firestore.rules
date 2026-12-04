@@ -156,6 +156,12 @@ service cloud.firestore {
           && request.resource.data.get('archivedBy', {}).diff(resource.data.get('archivedBy', {}))
             .affectedKeys().hasOnly([request.auth.uid]))
         ||
+        // Участник скрывает диалог только в своём аккаунте.
+        (request.auth.uid in resource.data.members
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deletedBy'])
+          && request.resource.data.get('deletedBy', {}).diff(resource.data.get('deletedBy', {}))
+            .affectedKeys().hasOnly([request.auth.uid]))
+        ||
         // Вступление в открытую группу или канал.
         (resource.data.type in ['group', 'channel']
           && !(request.auth.uid in resource.data.members)
