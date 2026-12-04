@@ -739,13 +739,15 @@ function channelComposer(c) {
   const photo=btn("▧  Фото",()=>{asPhoto=true;$("file").accept="image/*";$("file").click();},"channel-tool");
   const file=btn("♧  Файл",()=>{asPhoto=false;$("file").accept="";$("file").click();},"channel-tool");
   const poll=btn("▥  Опрос",pollForm,"channel-tool");
+  const dateTime=btn("🕒 Дата и время",openCustomMessageTimePicker,"channel-tool");
+  dateTime.dataset.channelTime = "1";
   const publish=btn("Опубликовать  ➤",run(async()=>{
     const text=area.value.trim();if(!text)return alert("Напишите текст публикации");
     area.value="";await sendMessage(c.id,{text});
   }),"channel-publish");
   return h("div",{className:"channel-create-card"},
     h("div",{className:"channel-create-title"},h("b",{},"Новая публикация"),h("span",{},"редактор")),
-    area,h("div",{className:"channel-create-tools"},photo,file,poll),publish);
+    area,h("div",{className:"channel-create-tools"},photo,file,poll,dateTime),publish);
 }
 
 function renderMessages() {
@@ -888,22 +890,37 @@ function resetContext() {
 $("context").lastElementChild.onclick = resetContext;
 
 let customMessageTime = null;
-$("timeBtn").onclick = () => {
+function updateCustomTimeLabels() {
+  const active = !!customMessageTime;
+  $("timeBtn").textContent = active ? "🎤✓" : "🎤";
+  $("timeBtn").title = active
+    ? "Для следующего сообщения задано время: " + customMessageTime.toLocaleString("ru-RU")
+    : "Изменить дату и время";
+  document.querySelectorAll("[data-channel-time]").forEach(button => {
+    button.textContent = active ? "🕒 " + customMessageTime.toLocaleString("ru-RU") : "🕒 Дата и время";
+    button.classList.toggle("is-active", active);
+  });
+}
+function openCustomMessageTimePicker() {
   const now = customMessageTime || new Date();
   const date = h("input", { type: "date", value: new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0,10) });
   const time = h("input", { type: "time", value: now.toTimeString().slice(0,5) });
-  modal("Дата и время сообщения",
-    h("p", {}, "По умолчанию сообщения отправляются с текущим временем. Здесь можно задать время только для следующего сообщения."),
+  modal("Дата и время публикации",
+    h("p", {}, "Можно указать прошлую дату и время. Публикация будет отображаться в ленте согласно выбранной дате."),
     h("div", { className: "time-editor" }, h("label", {}, "Дата", date), h("label", {}, "Время", time)),
     btn("Применить", () => {
       if (!date.value || !time.value) return alert("Выберите дату и время");
       customMessageTime = new Date(date.value + "T" + time.value);
       dlg.close();
-      $("timeBtn").textContent = "🎤✓";
-      $("timeBtn").title = "Для следующего сообщения задано время: " + date.value + " " + time.value;
+      updateCustomTimeLabels();
     }),
-    btn("Сбросить", () => { customMessageTime = null; $("timeBtn").textContent = "🎤"; dlg.close(); }, "ghost"));
-};
+    btn("Сбросить", () => {
+      customMessageTime = null;
+      dlg.close();
+      updateCustomTimeLabels();
+    }, "ghost"));
+}
+$("timeBtn").onclick = openCustomMessageTimePicker;
 
 async function sendMessage(chatId, data) {
   const selectedTime = customMessageTime ? Timestamp.fromDate(customMessageTime) : null;
@@ -912,8 +929,7 @@ async function sendMessage(chatId, data) {
     createdAt: data.createdAt || selectedTime || serverTimestamp(),
     sentAt: serverTimestamp() };
   customMessageTime = null;
-  $("timeBtn").textContent = "🎤";
-  $("timeBtn").title = "Изменить дату и время";
+  updateCustomTimeLabels();
   if (reply) message.replyTo = reply;
   resetContext();
   const added = await addDoc(collection(db, "chats", chatId, "messages"), message);
