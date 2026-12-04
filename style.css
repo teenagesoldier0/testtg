@@ -66,14 +66,18 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)}
   border-radius:18px;box-shadow:var(--shadow)
 }
 aside{
-  min-width:0;overflow:auto;background:var(--panel);border-right:1px solid var(--line);
+  display:grid;grid-template-columns:56px minmax(0,1fr);min-width:0;min-height:0;
+  overflow:hidden;background:var(--panel);border-right:1px solid var(--line)
+}
+#sidebarContent{
+  min-width:0;min-height:0;overflow:auto;background:var(--panel);
   scrollbar-width:thin;scrollbar-color:var(--line) transparent
 }
 header{
   display:flex;align-items:center;gap:7px;min-height:64px;padding:10px 14px;
   background:var(--panel);border-bottom:1px solid var(--line)
 }
-aside>header{min-height:72px;padding:12px 12px}
+#sidebarContent>header{min-height:72px;padding:12px 12px}
 .profile-menu{
   display:flex;align-items:center;gap:9px;flex:1;min-width:0;padding:7px 9px;
   border:1px solid transparent;border-radius:10px;background:transparent;color:var(--text);
@@ -94,21 +98,19 @@ nav button{min-height:37px;padding:8px 10px;font-size:12px}
 #newGroup,#newChannel{background:var(--bg);color:var(--text);border-color:var(--line)}
 #newGroup:hover,#newChannel:hover{background:var(--select);border-color:var(--select);color:var(--accent)}
 #chatFilters{
-  display:flex;flex-direction:column;gap:3px;padding:9px 11px 12px;
-  border-bottom:1px solid var(--line)
+  display:flex;flex-direction:column;align-items:center;gap:7px;padding:13px 6px;
+  border-right:1px solid var(--line);background:var(--bg)
 }
 #chatFilters button{
-  display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;
-  min-height:35px;padding:7px 11px;border-radius:8px;background:transparent;
-  color:var(--muted);font-size:13px;font-weight:550;text-align:left;box-shadow:none
+  display:grid;place-items:center;width:42px;height:42px;min-height:42px;padding:0;
+  border-radius:12px;background:transparent;color:var(--muted);
+  font-size:20px;font-weight:500;line-height:1;box-shadow:none
 }
-#chatFilters button:hover{background:var(--bg);color:var(--text)}
-#chatFilters button.selected{background:var(--select);color:var(--accent);font-weight:750}
-#chatFilters button[data-filter]::before{display:inline-block;width:17px;font-size:14px;text-align:center}
-#chatFilters button[data-filter="all"]::before{content:"▦"}
-#chatFilters button[data-filter="direct"]::before{content:"◉"}
-#chatFilters button[data-filter="group"]::before{content:"♧"}
-#chatFilters button[data-filter="channel"]::before{content:"▤"}
+#chatFilters button:hover{background:var(--panel);color:var(--text)}
+#chatFilters button.selected{
+  background:var(--select);color:var(--accent);font-weight:750;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 12%,transparent)
+}
 h2{
   padding:16px 15px 6px;color:var(--muted);font-size:10px;font-weight:800;
   letter-spacing:.12em;text-transform:uppercase;opacity:1
@@ -228,15 +230,16 @@ dialog.comments-dialog{width:min(560px,96vw);min-height:min(60vh,560px)}
   #app{display:grid;grid-template-columns:100%;height:100%;border:0;border-radius:0}
   #app:not(.open) section,#app.open aside{display:none}
   aside,section{min-width:0;min-height:0}
-  aside{height:100%;padding-bottom:env(safe-area-inset-bottom)}
-  aside>header{min-height:62px;padding:8px 7px;gap:3px}
+  aside{height:100%;padding-bottom:env(safe-area-inset-bottom);grid-template-columns:52px minmax(0,1fr)}
+  #chatFilters{gap:6px;padding:10px 4px}
+  #chatFilters button{width:40px;height:40px;min-height:40px;font-size:19px}
+  #sidebarContent{height:100%;padding-bottom:env(safe-area-inset-bottom)}
+  #sidebarContent>header{min-height:62px;padding:8px 7px;gap:3px}
   .profile-menu{gap:5px;padding:6px}
   .profile-heading b{font-size:12px}
   #look,#logout,#statusBtn{width:32px;height:34px;padding:4px;font-size:11px}
   nav{padding:9px 10px 7px;gap:6px}
   nav button{min-height:34px;font-size:11px}
-  #chatFilters{padding:6px 9px 9px}
-  #chatFilters button{min-height:32px;padding:6px 9px;font-size:12px}
   h2{padding:12px 13px 5px}
   li{padding:8px}
   .ava{width:39px;height:39px;border-radius:12px}
@@ -260,7 +263,7 @@ dialog.comments-dialog{width:min(560px,96vw);min-height:min(60vh,560px)}
 
 
 /* Выпадающий список аккаунтов рядом с профилем */
-aside>header{position:relative;z-index:5}
+#sidebarContent>header{position:relative;z-index:5}
 .account-dropdown{
   position:absolute;z-index:30;top:calc(100% - 3px);left:12px;
   width:min(310px,calc(100vw - 24px));max-height:min(65vh,420px);overflow:auto;
