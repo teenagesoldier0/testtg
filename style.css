@@ -127,3 +127,8 @@ li.chat-list-item{gap:9px;padding:9px 8px}
 .chat-item-preview{justify-content:space-between;gap:8px}
 .chat-item-preview-text{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .unread-mark{flex:none;padding:2px 7px;border-radius:10px;background:var(--accent);color:#fff;font-size:10px;opacity:1;font-weight:700}
+
+/* Счётчик непрочитанных сообщений в списке диалогов */
+.chat-item-preview{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.chat-item-preview-text{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.unread-count{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--accent);color:#fff;font-size:11px;font-weight:700;line-height:20px;opacity:1}
