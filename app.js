@@ -1,4 +1,4 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut }
   from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc, deleteField, onSnapshot, query, where, orderBy, limitToLast, serverTimestamp }
@@ -13,6 +13,22 @@ const EMOJI = ["👍", "❤️", "😂", "😮", "😢", "🔥"];
 const STATUS = { online: "в сети", recent: "был(а) в сети недавно", long: "был(а) в сети давно" };
 
 let me, users = {}, chars = {}, mine = [], open = [], current = null, messages = [];
+let activeAuth = auth, activeAuthStop = null, activeAccountKey = "default";
+const ACCOUNT_STORE = "characterMessenger.accounts.v1";
+const ACTIVE_ACCOUNT_STORE = "characterMessenger.activeAccount.v1";
+const readAccounts = () => { try { return JSON.parse(localStorage.getItem(ACCOUNT_STORE) || "[]"); } catch { return []; } };
+const accountAppName = email => "persona-" + btoa(email.trim().toLowerCase()).replace(/[^a-z0-9]/gi, "").slice(0, 24);
+function authForAccount(email) {
+  const name = accountAppName(email);
+  const existing = getApps().find(a => a.name === name);
+  return getAuth(existing || initializeApp(firebaseConfig, name));
+}
+function saveAccount(key, email, name = "") {
+  const list = readAccounts().filter(a => a.key !== key);
+  list.push({ key, email, name });
+  try { localStorage.setItem(ACCOUNT_STORE, JSON.stringify(list)); } catch {}
+}
+function accountLabel(a) { return a.name || a.email || "Аккаунт"; }
 let subs = [], stopMessages, subscribedTo, heartbeat, reply = null, editing = null;
 
 // ---------- помощники ----------
@@ -87,14 +103,57 @@ $("auth").onsubmit = async e => {
       if (!name) throw new Error("Введите имя");
       const { user } = await createUserWithEmailAndPassword(auth, email, pass);
       await setDoc(doc(db, "users", user.uid), { name, lastSeen: serverTimestamp() });
-    } else await signInWithEmailAndPassword(auth, email, pass);
+      saveAccount("default", email, name);
+    } else {
+      const known = readAccounts().find(a => a.email.toLowerCase() === email.toLowerCase());
+      const target = known?.key === "default" || !known ? auth : authForAccount(email);
+      const credential = await signInWithEmailAndPassword(target, email, pass);
+      const key = known?.key || (target === auth ? "default" : accountAppName(email));
+      saveAccount(key, email, credential.user.displayName || "");
+      activateAccount(target, key);
+    }
   } catch (err) { $("authError").textContent = err.code || err.message; }
 };
 $("logout").onclick = async () => {
   await ping(false).catch(() => {});
-  await signOut(auth);
-  location.reload();
+  await signOut(activeAuth);
+  const others = readAccounts().filter(a => a.key !== activeAccountKey);
+  if (others.length) {
+    const next = others[0], target = next.key === "default" ? auth : authForAccount(next.email);
+    activateAccount(target, next.key);
+  } else location.reload();
 };
+$("accounts").onclick = showAccounts;
+function activateAccount(target, key) {
+  activeAuthStop?.();
+  activeAuthStop = null;
+  activeAuth = target;
+  activeAccountKey = key;
+  try { localStorage.setItem(ACTIVE_ACCOUNT_STORE, key); } catch {}
+  activeAuthStop = onAuthStateChanged(activeAuth, startUser);
+}
+function showAccounts() {
+  const entries = readAccounts();
+  const rows = entries.map(a => h("div", { className: "account-entry", onclick: () => {
+    dlg.close();
+    const target = a.key === "default" ? auth : authForAccount(a.email);
+    activateAccount(target, a.key);
+  } }, avatar(null, accountLabel(a)), h("span", {}, accountLabel(a), h("small", {}, a.email || "")),
+  h("small", {}, a.key === activeAccountKey ? "● Сейчас" : "Переключить")));
+  modal("Аккаунты персонажей", rows,
+    btn("+ Добавить аккаунт", () => {
+      const email = h("input", { type: "email", placeholder: "Почта аккаунта" });
+      const pass = h("input", { type: "password", placeholder: "Пароль" });
+      modal("Добавить аккаунт", email, pass, btn("Войти", run(async () => {
+        const target = authForAccount(email.value.trim());
+        const credential = await signInWithEmailAndPassword(target, email.value.trim(), pass.value);
+        const key = accountAppName(email.value.trim());
+        saveAccount(key, email.value.trim(), credential.user.displayName || "");
+        dlg.close();
+        activateAccount(target, key);
+      })));
+    }));
+}
 
 function ping(online) {
   if (!me || !users[me.uid]) return Promise.resolve();
@@ -105,7 +164,7 @@ document.addEventListener("visibilitychange", () => ping(!document.hidden).catch
 const docsOf = snap => snap.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }));
 const byId = snap => Object.fromEntries(snap.docs.map(d => [d.id, d.data()]));
 
-onAuthStateChanged(auth, user => {
+function startUser(user) {
   me = user;
   $("auth").hidden = !!user;
   $("app").hidden = !user;
@@ -113,7 +172,9 @@ onAuthStateChanged(auth, user => {
   subs = [];
   users = {};
   clearInterval(heartbeat);
-  if (!user) return;
+  if (!user) { $("auth").hidden = false; $("app").hidden = true; return; }
+  const known = readAccounts().find(a => a.key === activeAccountKey);
+  saveAccount(activeAccountKey, user.email || known?.email || "", users[user.uid]?.name || "");
 
   subs.push(onSnapshot(collection(db, "users"), snap => {
     const had = !!users[me.uid];
@@ -129,6 +190,16 @@ onAuthStateChanged(auth, user => {
   subs.push(onSnapshot(query(collection(db, "chats"), where("type", "in", ["group", "channel"])), snap => { open = docsOf(snap); render(); }, fail));
   heartbeat = setInterval(() => { ping(true).catch(console.error); render(); }, 30000);
 });
+const saved = readAccounts();
+const preferredKey = (() => { try { return localStorage.getItem(ACTIVE_ACCOUNT_STORE); } catch { return null; } })();
+const defaultEntry = saved.find(a => a.key === "default");
+activateAccount(auth, preferredKey === "default" || !preferredKey ? "default" : "default");
+for (const entry of saved.filter(a => a.key !== "default")) {
+  const secondary = authForAccount(entry.email);
+  onAuthStateChanged(secondary, user => {
+    if (user && !me && (!preferredKey || preferredKey === entry.key)) activateAccount(secondary, entry.key);
+  });
+}
 
 // ---------- списки и шапка ----------
 function item(src, name, note, onclick, active) {
@@ -285,7 +356,7 @@ function bubble(c, m) {
     content(m),
     h("div", { className: "row" }, [...new Set(reactions)].map(r => btn(`${r} ${reactions.filter(x => x === r).length}`, e => { e.stopPropagation(); react(m, r); }))),
     c.type === "channel" && btn("💬 Комментарии", e => { e.stopPropagation(); comments(m.id); }),
-    h("small", {}, (m.edited ? "изменено · " : "") + (m.createdAt?.toDate().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }) || "")));
+    h("small", {}, (m.edited ? "изменено · " : "") + (m.createdAt?.toDate().toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) || "")));
   div.dataset.id = m.id;
   return div;
 }
@@ -319,8 +390,30 @@ function resetContext() {
 }
 $("context").lastElementChild.onclick = resetContext;
 
+let customMessageTime = null;
+$("timeBtn").onclick = () => {
+  const now = customMessageTime || new Date();
+  const date = h("input", { type: "date", value: new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0,10) });
+  const time = h("input", { type: "time", value: now.toTimeString().slice(0,5) });
+  modal("Дата и время сообщения",
+    h("p", {}, "По умолчанию сообщения отправляются с текущим временем. Здесь можно задать время только для следующего сообщения."),
+    h("div", { className: "time-editor" }, h("label", {}, "Дата", date), h("label", {}, "Время", time)),
+    btn("Применить", () => {
+      if (!date.value || !time.value) return alert("Выберите дату и время");
+      customMessageTime = new Date(date.value + "T" + time.value);
+      dlg.close();
+      $("timeBtn").textContent = "🕒✓";
+      $("timeBtn").title = "Для следующего сообщения задано время: " + date.value + " " + time.value;
+    }),
+    btn("Сбросить", () => { customMessageTime = null; $("timeBtn").textContent = "🕒"; dlg.close(); }, "ghost"));
+};
+
 async function sendMessage(chatId, data) {
-  const message = { uid: me.uid, persona: $("as").value, kind: "text", text: "", ...data, createdAt: serverTimestamp() };
+  const message = { uid: me.uid, persona: $("as").value, kind: "text", text: "", ...data,
+    createdAt: data.createdAt || (customMessageTime ? customMessageTime : serverTimestamp()) };
+  customMessageTime = null;
+  $("timeBtn").textContent = "🕒";
+  $("timeBtn").title = "Изменить дату и время";
   if (reply) message.replyTo = reply;
   resetContext();
   await addDoc(collection(db, "chats", chatId, "messages"), message);
