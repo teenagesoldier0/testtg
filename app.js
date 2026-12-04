@@ -29,7 +29,8 @@ function saveAccount(key, email, name = "") {
   try { localStorage.setItem(ACCOUNT_STORE, JSON.stringify(list)); } catch {}
 }
 function accountLabel(a) { return a.name || a.email || "Аккаунт"; }
-let subs = [], stopMessages, subscribedTo, heartbeat, reply = null, editing = null;
+let subs = [], stopMessages, stopSentMessages, subscribedTo, heartbeat, reply = null, editing = null;
+let latestMessages = [], recentSentMessages = [];
 let olderMessages = [], oldestMessageDoc = null, loadingOlder = false, hasMoreMessages = true;
 
 // ---------- помощники ----------
@@ -277,7 +278,10 @@ function render() {
 // ---------- открытие чата ----------
 function unsubscribe() {
   stopMessages?.();
-  stopMessages = subscribedTo = null;
+  stopSentMessages?.();
+  stopMessages = stopSentMessages = subscribedTo = null;
+  latestMessages = [];
+  recentSentMessages = [];
   messages = [];
   olderMessages = [];
   oldestMessageDoc = null;
@@ -286,20 +290,46 @@ function unsubscribe() {
   $("messages").replaceChildren();
   $("pinned").hidden = true;
 }
+function refreshVisibleMessages() {
+  const all = [...olderMessages, ...latestMessages, ...recentSentMessages];
+  const unique = new Map(all.map(m => [m.id, m]));
+  messages = [...unique.values()].sort((a, b) =>
+    (a.createdAt?.toMillis?.() ?? 0) - (b.createdAt?.toMillis?.() ?? 0));
+}
+
 function subscribe(id) {
   unsubscribe();
   subscribedTo = id;
-  const q = query(collection(db, "chats", id, "messages"), orderBy("createdAt"), limitToLast(300));
-  stopMessages = onSnapshot(q, snap => {
+  const ref = collection(db, "chats", id, "messages");
+
+  // Основная лента и подгрузка старых сообщений идут по отображаемой дате.
+  stopMessages = onSnapshot(query(ref, orderBy("createdAt"), limitToLast(300)), snap => {
     if (subscribedTo !== id) return;
     const box = $("messages");
     const bottom = !messages.length || box.scrollHeight - box.scrollTop - box.clientHeight < 80;
-    const latest = docsOf(snap);
+    latestMessages = docsOf(snap);
     if (!olderMessages.length) oldestMessageDoc = snap.docs[0] || oldestMessageDoc;
     hasMoreMessages = snap.docs.length === 300 || olderMessages.length > 0;
-    messages = [...olderMessages, ...latest.filter(m => !olderMessages.some(old => old.id === m.id))];
+    refreshVisibleMessages();
     renderMessages();
     if (bottom) scrollDown();
+  }, e => { if (subscribedTo === id) fail(e); });
+
+  // Эта подписка не даёт потерять новое сообщение, если ему задали старую дату:
+  // оно может оказаться за пределами последних 300 документов по createdAt.
+  stopSentMessages = onSnapshot(query(ref, orderBy("sentAt"), limitToLast(300)), snap => {
+    if (subscribedTo !== id) return;
+    const before = new Set(messages.map(m => m.id));
+    const previousLast = messages[messages.length - 1]?.createdAt?.toMillis?.() ?? Infinity;
+    const incoming = docsOf(snap);
+    const backdated = incoming.some(m => !before.has(m.id)
+      && (m.createdAt?.toMillis?.() ?? 0) < previousLast);
+    const box = $("messages");
+    const bottom = !messages.length || box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+    recentSentMessages = incoming;
+    refreshVisibleMessages();
+    renderMessages();
+    if (bottom && !backdated) scrollDown();
   }, e => { if (subscribedTo === id) fail(e); });
 }
 function openChat(id) {
@@ -347,6 +377,7 @@ $("messages").addEventListener("scroll", async () => {
     olderMessages = [...older, ...olderMessages.filter(m => !older.some(x => x.id === m.id))];
     oldestMessageDoc = page.docs[0];
     hasMoreMessages = page.docs.length === 100;
+    refreshVisibleMessages();
     renderMessages();
     box.scrollTop = box.scrollHeight - oldHeight + oldTop;
   } catch (e) { fail(e); }
