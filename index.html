@@ -14,8 +14,9 @@
     <input id="name" placeholder="Имя (для регистрации)" maxlength="40">
     <input id="email" type="email" placeholder="Почта" required>
     <input id="password" type="password" placeholder="Пароль (от 6 символов)" minlength="6" required>
-    <button value="login">Войти</button>
-    <button value="register" class="ghost">Зарегистрироваться</button>
+    <input id="authAction" type="hidden" value="login">
+    <button type="submit" value="login" onclick="document.getElementById('authAction').value='login'">Войти</button>
+    <button type="submit" value="register" class="ghost" onclick="document.getElementById('authAction').value='register'">Зарегистрироваться</button>
     <p id="authError" class="error"></p>
   </form>
 
@@ -76,6 +77,21 @@
   </main>
 
   <dialog id="dlg"></dialog>
-  <script type="module" src="app.js?v=20261204-fix-registration-1"></script>
+  <script>
+    // Не даём браузеру молча перезагрузить страницу, если основной модуль не запустился.
+    document.getElementById("auth").addEventListener("submit", function (event) {
+      event.preventDefault();
+    }, true);
+    window.addEventListener("error", function (event) {
+      const out = document.getElementById("authError");
+      if (out && !document.getElementById("app").hidden) return;
+      if (out) out.textContent = "Не удалось загрузить приложение: " + (event.message || "ошибка JavaScript");
+    });
+    window.addEventListener("unhandledrejection", function (event) {
+      const out = document.getElementById("authError");
+      if (out) out.textContent = "Ошибка запуска: " + (event.reason?.message || event.reason || "неизвестная ошибка");
+    });
+  </script>
+  <script type="module" src="app.js?v=20261204-auth-submit-2"></script>
 </body>
 </html>
