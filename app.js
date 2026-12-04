@@ -32,6 +32,7 @@ function accountLabel(a) { return a.name || a.email || "Аккаунт"; }
 let subs = [], stopMessages, stopSentMessages, subscribedTo, heartbeat, reply = null, editing = null;
 let latestMessages = [], recentSentMessages = [];
 let olderMessages = [], oldestMessageDoc = null, loadingOlder = false, hasMoreMessages = true;
+let historyLoadedFor = null, historyLoading = null;
 
 // ---------- помощники ----------
 // h() вставляет строки только как текст, поэтому чужой HTML не выполняется
@@ -287,6 +288,8 @@ function unsubscribe() {
   oldestMessageDoc = null;
   loadingOlder = false;
   hasMoreMessages = true;
+  historyLoadedFor = null;
+  historyLoading = null;
   $("messages").replaceChildren();
   $("pinned").hidden = true;
 }
@@ -295,6 +298,57 @@ function refreshVisibleMessages() {
   const unique = new Map(all.map(m => [m.id, m]));
   messages = [...unique.values()].sort((a, b) =>
     (a.createdAt?.toMillis?.() ?? 0) - (b.createdAt?.toMillis?.() ?? 0));
+}
+
+async function loadEntireHistory(chatId) {
+  if (historyLoadedFor === chatId) return;
+  if (historyLoading) return historyLoading;
+
+  historyLoading = (async () => {
+    const ref = collection(db, "chats", chatId, "messages");
+    let collected = [...olderMessages];
+    let cursor = oldestMessageDoc;
+
+    // Если подписка ещё не успела выставить курсор, начинаем с последних 300.
+    if (!cursor) {
+      const firstPage = await getDocs(query(ref, orderBy("createdAt"), limitToLast(300)));
+      const docs = docsOf(firstPage);
+      collected = [...docs, ...collected];
+      cursor = firstPage.docs[0] || null;
+      if (firstPage.docs.length < 300) {
+        if (subscribedTo === chatId) {
+          olderMessages = collected;
+          oldestMessageDoc = cursor;
+          hasMoreMessages = false;
+          historyLoadedFor = chatId;
+          refreshVisibleMessages();
+          renderMessages();
+        }
+        return;
+      }
+    }
+
+    while (cursor) {
+      const page = await getDocs(query(ref, orderBy("createdAt"), endBefore(cursor), limitToLast(300)));
+      if (subscribedTo !== chatId) return;
+      if (!page.docs.length) break;
+      const batch = docsOf(page);
+      collected = [...batch, ...collected];
+      cursor = page.docs[0];
+      if (page.docs.length < 300) break;
+    }
+
+    if (subscribedTo !== chatId) return;
+    olderMessages = collected;
+    oldestMessageDoc = cursor;
+    hasMoreMessages = false;
+    historyLoadedFor = chatId;
+    refreshVisibleMessages();
+    renderMessages();
+  })();
+
+  try { await historyLoading; }
+  finally { historyLoading = null; }
 }
 
 function subscribe(id) {
@@ -421,7 +475,23 @@ function jump(id) {
   setTimeout(() => node?.classList.remove("flash"), 1500);
 }
 $("searchBtn").onclick = () => { $("search").hidden = !$("search").hidden; $("search").value = ""; renderMessages(); $("search").focus(); };
-$("search").oninput = renderMessages;
+let searchRun = 0;
+$("search").oninput = async () => {
+  const runId = ++searchRun;
+  renderMessages();
+  if (!$("search").value.trim() || !current || historyLoadedFor === current) return;
+  try {
+    $("search").placeholder = "Загружаю историю для поиска…";
+    await loadEntireHistory(current);
+    if (runId === searchRun) {
+      $("search").placeholder = "Поиск по переписке";
+      renderMessages();
+    }
+  } catch (e) {
+    $("search").placeholder = "Не удалось загрузить историю";
+    fail(e);
+  }
+};
 
 function content(m) {
   const kind = kindOf(m), data = dataOf(m);
@@ -665,7 +735,8 @@ $("infoBtn").onclick = () => {
 };
 
 // ---------- медиаархив ----------
-$("mediaBtn").onclick = () => {
+$("mediaBtn").onclick = run(async () => {
+  if (current && historyLoadedFor !== current) await loadEntireHistory(current);
   const of = kind => messages.filter(m => kindOf(m) === kind).reverse();
   const links = messages.flatMap(m => (m.text || "").match(/https?:\/\/\S+/g) || []);
   const row = m => h("div", { className: "row" }, h("span", {}, content(m)), btn("→", () => { dlg.close(); jump(m.id); }, "ghost"));
@@ -674,7 +745,7 @@ $("mediaBtn").onclick = () => {
     h("b", {}, "Файлы"), of("file").map(row),
     h("b", {}, "Голосовые"), of("voice").map(row),
     h("b", {}, "Ссылки"), links.map(url => h("div", {}, h("a", { href: url, target: "_blank", rel: "noopener noreferrer" }, url))));
-};
+});
 
 // ---------- оформление (хранится на этом устройстве) ----------
 let chatLooks = {};
