@@ -196,8 +196,12 @@ $("auth").onsubmit = async e => {
     if (e.submitter?.value === "register") {
       if (!name) throw new Error("Введите имя");
       const { user } = await createUserWithEmailAndPassword(auth, email, pass);
-      await setDoc(doc(db, "users", user.uid), { name, lastSeen: serverTimestamp() });
+      // Регистрация всегда создаёт профиль в базе основного аккаунта,
+      // даже если до этого пользователь переключался на другой аккаунт.
+      const mainDb = getFirestore(auth.app);
+      await setDoc(doc(mainDb, "users", user.uid), { name, lastSeen: serverTimestamp() });
       saveAccount("default", email, name);
+      activateAccount(auth, "default");
     } else {
       const known = readAccounts().find(a => a.email.toLowerCase() === email.toLowerCase());
       const target = known?.key === "default" || !known ? auth : authForAccount(email);
