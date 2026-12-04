@@ -704,15 +704,16 @@ $("newChannel").onclick = () => newChat("channel");
 $("infoBtn").onclick = () => {
   const c = chat(), ref = doc(db, "chats", c.id);
   if (c.type === "direct") return modal(chatName(c), h("p", {}, $("subtitle").textContent));
-  const leave = btn("Выйти", run(async () => {
-    const members = c.members.filter(x => x !== me.uid);
-    let admins = adminsOf(c).filter(x => x !== me.uid);
-    if (isAdmin(c) && !admins.length && members.length) return alert("Сначала назначьте другого администратора");
-    if (!confirm("Выйти из чата?")) return;
-    dlg.close();
-    unsubscribe();
-    await updateDoc(ref, { members, admins });
-  }), "ghost");
+  const leave = c.creator === me.uid
+    ? h("p", { className: "muted" }, "Вы создатель этого чата. Передать владение и выйти пока нельзя.")
+    : btn("Выйти", run(async () => {
+        const members = c.members.filter(x => x !== me.uid);
+        const admins = adminsOf(c).filter(x => x !== me.uid);
+        if (!confirm("Выйти из чата?")) return;
+        dlg.close();
+        unsubscribe();
+        await updateDoc(ref, { members, admins });
+      }), "ghost");
 
   if (!isAdmin(c)) return modal(c.name,
     c.description && h("p", {}, c.description),
@@ -726,17 +727,25 @@ $("infoBtn").onclick = () => {
   const file = picker();
   const count = h("input", { type: "number", min: 0, value: c.subscribers ?? c.members.length });
   const people = peopleList(c.members), cast = charList(charsOf(c));
-  const admins = h("div", {}, c.members.filter(id => id !== me.uid).map(id => check(id, users[id]?.name || "…", adminsOf(c).includes(id))));
+  const canManageRoles = c.creator === me.uid;
+  const adminIds = adminsOf(c);
+  const admins = h("div", {}, c.members.filter(id => id !== c.creator).map(id =>
+    canManageRoles
+      ? check(id, users[id]?.name || "…", adminIds.includes(id))
+      : h("div", {}, (users[id]?.name || "…") + (adminIds.includes(id) ? " · администратор" : ""))));
   modal("Управление", avatar(c.avatar, c.name), name, description, h("label", {}, "Аватарка", file),
     c.type === "channel" && h("label", {}, "Подписчиков", count),
     h("b", {}, "Участники"), people, h("b", {}, "Персонажи"), cast,
-    admins.children.length && [h("b", {}, "Администраторы (кроме вас)"), admins],
+    h("b", {}, canManageRoles ? "Назначение администраторов" : "Администраторы"),
+    admins,
     btn("Сохранить", run(async () => {
-      const members = [me.uid, ...checked(people)];
+      const members = [...new Set([me.uid, ...checked(people)])];
       const data = {
         name: name.value.trim() || c.name, description: description.value.trim(), avatar: await avatarFrom(file) || c.avatar || "",
-        members, chars: checked(cast), admins: [...new Set([c.creator || c.members[0], ...checked(admins).filter(x => members.includes(x))])],
+        members, chars: checked(cast),
       };
+      if (canManageRoles) data.admins = [...new Set([c.creator, ...checked(admins).filter(x => members.includes(x))])];
+      else data.admins = adminIds.filter(x => members.includes(x));
       if (c.type === "channel") data.subscribers = Math.max(0, Math.floor(Number(count.value)) || 0);
       dlg.close();
       await updateDoc(ref, data);
