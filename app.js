@@ -256,8 +256,8 @@ function render() {
   $("title").textContent = chatName(c);
   const ch = chars[charsOf(c)[0]];
   $("subtitle").textContent =
-    c.type === "channel" ? `подписчиков: ${c.subscribers ?? c.members.length}` :
-    c.type === "group" ? `участников: ${c.members.length + charsOf(c).length}, в сети: ${c.members.filter(isOnline).length + charsOf(c).filter(id => chars[id]?.status === "online").length}` :
+    c.type === "channel" ? `подписчиков: ${c.members.length}` :
+    c.type === "group" ? `участников: ${c.members.length}, в сети: ${c.members.filter(isOnline).length}` :
     charsOf(c).length ? STATUS[ch?.status] || "" : isOnline(otherId(c)) ? "в сети" : "не в сети";
 
   for (const id of ["searchBtn", "mediaBtn", "infoBtn"]) $(id).hidden = !member;
@@ -615,7 +615,7 @@ $("attach").onclick = () => {
   const choose = photo => () => { asPhoto = photo; $("file").accept = photo ? "image/*" : ""; dlg.close(); $("file").click(); };
   modal("Прикрепить",
     btn("📷 Фото", choose(true)),
-    btn("📄 Файл или документ (до 700 КБ)", choose(false)),
+    btn("📄 Файл / 📹 Видео (до 700 КБ)", choose(false)),
     btn("🎤 Голосовое (имитация)", run(async () => { dlg.close(); await sendMessage(current, { kind: "voice", duration: 3 + Math.floor(Math.random() * 27) }); })),
     chat().type === "group" && btn("📊 Опрос", pollForm));
 };
@@ -728,7 +728,6 @@ $("infoBtn").onclick = () => {
   const name = h("input", { value: c.name, maxLength: 40 });
   const description = h("textarea", { value: c.description || "", placeholder: "Описание", maxLength: 500, rows: 3 });
   const file = picker();
-  const count = h("input", { type: "number", min: 0, value: c.subscribers ?? c.members.length });
   const people = peopleList(c.members), cast = charList(charsOf(c));
   const canManageRoles = c.creator === me.uid;
   const adminIds = adminsOf(c);
@@ -737,7 +736,6 @@ $("infoBtn").onclick = () => {
       ? check(id, users[id]?.name || "…", adminIds.includes(id))
       : h("div", {}, (users[id]?.name || "…") + (adminIds.includes(id) ? " · администратор" : ""))));
   modal("Управление", avatar(c.avatar, c.name), name, description, h("label", {}, "Аватарка", file),
-    c.type === "channel" && h("label", {}, "Подписчиков", count),
     h("b", {}, "Участники"), people, h("b", {}, "Персонажи"), cast,
     h("b", {}, canManageRoles ? "Назначение администраторов" : "Администраторы"),
     admins,
@@ -752,7 +750,6 @@ $("infoBtn").onclick = () => {
       };
       if (canManageRoles) data.admins = [...new Set([c.creator, ...checked(admins).filter(x => members.includes(x))])];
       else data.admins = adminIds.filter(x => members.includes(x));
-      if (c.type === "channel") data.subscribers = Math.max(0, Math.floor(Number(count.value)) || 0);
       dlg.close();
       await updateDoc(ref, data);
     })),
