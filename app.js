@@ -1,7 +1,7 @@
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut }
   from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import { getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc, deleteField, onSnapshot, query, where, orderBy, limitToLast, endBefore, getDocs, getCountFromServer, Timestamp, serverTimestamp }
+import { getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc, deleteField, onSnapshot, query, where, orderBy, limitToLast, endBefore, getDocs, Timestamp, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
@@ -79,11 +79,11 @@ function ensureUnreadCount(c) {
   if (unreadCountRequests.get(c.id) === key) return;
   unreadCountRequests.set(c.id, key);
   const since = Timestamp.fromMillis(readAt || 0);
-  getCountFromServer(query(collection(db, "chats", c.id, "messages"),
-    where("sentAt", ">", since)))
+  getDocs(query(collection(db, "chats", c.id, "messages"),
+    where("sentAt", ">", since), orderBy("sentAt")))
     .then(snap => {
       if (unreadCountRequests.get(c.id) !== key) return;
-      unreadCounts.set(c.id, snap.data().count);
+      unreadCounts.set(c.id, snap.docs.filter(d => d.data().uid !== me.uid).length);
       render();
     })
     .catch(error => {
