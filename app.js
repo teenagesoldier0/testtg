@@ -463,6 +463,8 @@ function render() {
   if (!c) return;
   const member = isMember(c);
   $("title").textContent = chatName(c);
+  $("headAvatar").hidden = c.type !== "channel";
+  $("headAvatar").replaceChildren(avatar(c.avatar, chatName(c)));
   const ch = chars[charsOf(c)[0]];
   $("subtitle").textContent =
     c.type === "channel" ? `подписчиков: ${c.members.length}` :
