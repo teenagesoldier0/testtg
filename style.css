@@ -303,3 +303,10 @@ dialog.comments-dialog{width:min(560px,96vw);min-height:min(60vh,560px)}
 /* Деструктивные действия */
 button.danger{color:#c34b55!important;border:1px solid rgba(195,75,85,.28)}
 button.danger:hover{background:#fff0f0!important;color:#a52e3a!important}
+
+
+/* Compact chat header menu */
+.more-wrap{position:relative;flex:none}
+.more-menu{position:absolute;right:0;top:calc(100% + 7px);z-index:30;min-width:170px;padding:5px;background:var(--panel,#fff);border:1px solid var(--line);border-radius:11px;box-shadow:0 8px 28px rgba(20,30,50,.16)}
+.more-menu[hidden]{display:none}
+.more-menu button{display:block;width:100%;height:auto!important;padding:10px 12px!important;text-align:left;white-space:nowrap;border-radius:7px;font-size:13px}
