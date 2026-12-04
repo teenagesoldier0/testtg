@@ -50,7 +50,7 @@ service cloud.firestore {
         // Regular members may update last activity and pinned messages.
         (request.auth.uid in resource.data.members
           && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['updatedAt', 'pinned']))
+            .hasOnly(['updatedAt', 'pinned', 'description']))
         ||
         // A user may join a discoverable group/channel without changing existing members.
         (resource.data.type in ['group', 'channel']
@@ -73,7 +73,8 @@ service cloud.firestore {
         allow read: if isMember(chatId);
         allow create: if isMember(chatId)
           && request.resource.data.uid == request.auth.uid
-          && request.resource.data.createdAt is timestamp;
+          && request.resource.data.createdAt is timestamp
+          && request.resource.data.sentAt == request.time;
         allow update: if isMember(chatId) && (
           resource.data.uid == request.auth.uid
           || isChatAdmin(chatData(chatId))
