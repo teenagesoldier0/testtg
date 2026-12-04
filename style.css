@@ -1,0 +1,38 @@
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+body{font:15px system-ui,sans-serif;background:#e7ebf0;color:#111;height:100vh;height:100dvh}
+input{font:inherit;padding:10px;border:1px solid #ccd;border-radius:10px;width:100%}
+button{font:inherit;padding:10px 14px;border:0;border-radius:10px;background:#3390ec;color:#fff;cursor:pointer}
+button.ghost{background:none;color:#3390ec}
+.card{display:flex;flex-direction:column;gap:10px;max-width:340px;margin:10vh auto;background:#fff;padding:24px;border-radius:16px}
+.error{color:#c33}
+#app{display:grid;grid-template-columns:300px 1fr;grid-template-rows:100%;height:100%}
+aside{background:#fff;border-right:1px solid #dde;overflow:auto}
+header{display:flex;align-items:center;gap:6px;padding:10px;background:#fff;border-bottom:1px solid #eee;min-height:60px}
+header b{flex:1}
+h2{font-size:12px;color:#789;padding:12px 12px 4px}
+ul{list-style:none;padding:0}
+li{padding:10px 12px;cursor:pointer}
+li:hover{background:#f1f3f5}
+li.active{background:#3390ec;color:#fff}
+li.online::after{content:" ●";color:#3c3}
+section{display:flex;flex-direction:column;min-width:0;min-height:0}
+section small{display:block;color:#789}
+#messages{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:6px}
+.msg{align-self:flex-start;max-width:min(75%,420px);background:#fff;padding:8px 12px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.mine{align-self:flex-end;background:#effdde}
+.msg img{display:block;max-width:100%;border-radius:8px}
+.msg small{font-size:11px;text-align:right}
+.msg strong{display:block;color:#3390ec;font-size:13px}
+#send{display:flex;gap:8px;padding:10px;background:#fff}
+.attach{cursor:pointer;font-size:22px;align-self:center}
+dialog{margin:auto;border:0;border-radius:14px;padding:20px;width:min(320px,90vw)}
+dialog form{display:flex;flex-direction:column;gap:8px}
+dialog label{display:flex;gap:8px}
+dialog label input{width:auto}
+#back{display:none}
+@media(max-width:700px){
+  #app{grid-template-columns:100%}
+  #back{display:block}
+  #app:not(.open) section,#app.open aside{display:none}
+}
