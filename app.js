@@ -280,7 +280,7 @@ function subscribe(id) {
     const box = $("messages");
     const bottom = !messages.length || box.scrollHeight - box.scrollTop - box.clientHeight < 80;
     const latest = docsOf(snap);
-    oldestMessageDoc = snap.docs[0] || oldestMessageDoc;
+    if (!olderMessages.length) oldestMessageDoc = snap.docs[0] || oldestMessageDoc;
     hasMoreMessages = snap.docs.length === 300 || olderMessages.length > 0;
     messages = [...olderMessages, ...latest.filter(m => !olderMessages.some(old => old.id === m.id))];
     renderMessages();
