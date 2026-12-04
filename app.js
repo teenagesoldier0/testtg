@@ -230,7 +230,10 @@ function ping(online) {
   if (!me || !users[me.uid]) return Promise.resolve();
   return updateDoc(doc(db, "users", me.uid), { lastSeen: online ? serverTimestamp() : null });
 }
-document.addEventListener("visibilitychange", () => ping(!document.hidden).catch(console.error));
+document.addEventListener("visibilitychange", () => {
+  ping(!document.hidden).catch(console.error);
+  if (!document.hidden && current) markChatRead(current);
+});
 
 const docsOf = snap => snap.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }));
 const byId = snap => Object.fromEntries(snap.docs.map(d => [d.id, d.data()]));
@@ -483,6 +486,7 @@ function subscribe(id) {
     recentSentMessages = incoming;
     refreshVisibleMessages();
     renderMessages();
+    markChatRead(id);
     if (bottom && !backdated) scrollDown();
   }, e => { if (subscribedTo === id) fail(e); });
 }
