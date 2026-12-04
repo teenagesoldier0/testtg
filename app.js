@@ -398,10 +398,13 @@ function startUser(user) {
       if (!users[me.uid]) setDoc(doc(db, "users", me.uid), { name: me.email.split("@")[0], lastSeen: serverTimestamp() }).catch(fail);
     }, 3000);
     if (!had) ping(true).catch(console.error);
+    render(); renderMessages();
+  }, fail));
+  subs.push(onSnapshot(collection(db, "chars"), snap => {
+    chars = byId(snap);
     if (activePersonaId && !myChars().some(([id]) => id === activePersonaId)) setActivePersona("");
     render(); renderMessages();
   }, fail));
-  subs.push(onSnapshot(collection(db, "chars"), snap => { chars = byId(snap); render(); renderMessages(); }, fail));
   subs.push(onSnapshot(query(collection(db, "chats"), where("members", "array-contains", user.uid)), snap => { mine = docsOf(snap); render(); renderMessages(); }, fail));
   subs.push(onSnapshot(query(collection(db, "chats"), where("type", "in", ["group", "channel"])), snap => { open = docsOf(snap); render(); }, fail));
   heartbeat = setInterval(() => { ping(true).catch(console.error); render(); }, 30000);
