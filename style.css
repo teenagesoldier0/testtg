@@ -310,3 +310,33 @@ button.danger:hover{background:#fff0f0!important;color:#a52e3a!important}
 .more-menu{position:absolute;right:0;top:calc(100% + 7px);z-index:30;min-width:170px;padding:5px;background:var(--panel,#fff);border:1px solid var(--line);border-radius:11px;box-shadow:0 8px 28px rgba(20,30,50,.16)}
 .more-menu[hidden]{display:none}
 .more-menu button{display:block;width:100%;height:auto!important;padding:10px 12px!important;text-align:left;white-space:nowrap;border-radius:7px;font-size:13px}
+
+
+/* Лента публикаций канала */
+.channel-post{
+  align-self:stretch!important;max-width:820px!important;width:100%;margin:0 auto;
+  padding:18px 20px!important;border-radius:15px!important;background:var(--panel)!important;
+  border:1px solid var(--line)!important;box-shadow:0 3px 14px rgba(30,35,55,.035);
+  cursor:default!important;
+}
+.channel-post .post-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+.channel-post .post-meta-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}
+.channel-post .post-reactions{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.channel-post .post-reactions button{margin:0;padding:5px 9px;border:1px solid var(--line);border-radius:18px;background:var(--chatbg);font-size:12px}
+.channel-post .post-views{flex:none;color:var(--muted);font-size:12px;white-space:nowrap}
+.channel-comments{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.comments-heading{margin-bottom:8px;color:var(--muted);font-size:12px;font-weight:700}
+.channel-comments .comments-list{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto;padding:0 0 8px}
+.comment-item{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;font-size:12px;line-height:1.45}
+.comment-item>span{min-width:0;overflow-wrap:anywhere}
+.comment-item b{color:var(--accent);font-weight:700}
+.comment-delete{flex:none;padding:0 5px!important;font-size:14px!important}
+.comments-empty{color:var(--muted);font-size:12px}
+.comment-compose{display:flex;align-items:center;gap:6px}
+.comment-compose select{width:auto;max-width:130px;padding:7px 8px;font-size:11px}
+.comment-compose input{flex:1;padding:8px 10px;font-size:13px}
+.comment-compose .comment-send{flex:none;width:34px;height:34px;padding:5px;border-radius:9px}
+@media(max-width:700px){
+ .channel-post{max-width:100%!important;padding:13px!important}
+ .comment-compose select{max-width:100px}
+}
