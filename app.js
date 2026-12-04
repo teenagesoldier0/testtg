@@ -256,15 +256,15 @@ function render() {
   const icon = { group: "👥", channel: "📢", direct: "" };
   const time = c => c.updatedAt?.seconds ?? 1e12;
 
-  const archived = c => (c.archivedBy || []).includes(me.uid);
+  const archived = c => c.archivedBy?.[me.uid] === true;
   const addChatItem = (c, target, isArchived = false) => {
     const li = item(chatAvatar(c), chatName(c), icon[c.type], () => openChat(c.id), c.id === current);
     li.append(btn(isArchived ? "↩" : "⋯", e => {
       e.stopPropagation();
       if (!confirm(isArchived ? "Вернуть чат из архива?" : "Переместить чат в архив?")) return;
-      const archivedBy = new Set(c.archivedBy || []);
-      if (isArchived) archivedBy.delete(me.uid); else archivedBy.add(me.uid);
-      updateDoc(doc(db, "chats", c.id), { archivedBy: [...archivedBy] }).catch(fail);
+      updateDoc(doc(db, "chats", c.id), {
+        [`archivedBy.${me.uid}`]: isArchived ? deleteField() : true
+      }).catch(fail);
     }, "ghost"));
     target.push(li);
   };
