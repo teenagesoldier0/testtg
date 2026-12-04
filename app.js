@@ -62,6 +62,32 @@ const isOnline = uid => { const t = users[uid]?.lastSeen?.toMillis?.(); return !
 const otherId = c => charsOf(c)[0] || c.members.find(id => id !== me.uid);
 const chatName = c => c.type !== "direct" ? c.name : chars[charsOf(c)[0]]?.name || (charsOf(c).length ? "Удалённый персонаж" : users[otherId(c)]?.name || "…");
 const chatAvatar = c => c.type === "direct" ? chars[charsOf(c)[0]]?.avatar : c.avatar;
+const millis = value => value?.toMillis?.() ?? (value?.seconds ? value.seconds * 1000 : 0);
+const readBy = (c, uid) => millis(c.readBy?.[uid]);
+function messageReceipt(c, m) {
+  if (m.uid !== me.uid) return "";
+  const sent = millis(m.sentAt) || millis(m.createdAt);
+  const readers = c.members.filter(uid => uid !== me.uid && readBy(c, uid) >= sent);
+  if (c.type === "direct") return readers.length ? "✓✓" : "✓";
+  return readers.length ? ` · прочитали ${readers.length}/${Math.max(1, c.members.length - 1)}` : " · отправлено";
+}
+function markChatRead(chatId) {
+  if (!me || document.hidden || current !== chatId) return;
+  updateDoc(doc(db, "chats", chatId), { [`readBy.${me.uid}`]: serverTimestamp() }).catch(e => {
+    if (e.code !== "permission-denied") console.error(e);
+  });
+}
+function listMessageText(c) {
+  if (!c.lastMessageAt && !c.lastMessage) return "Нет сообщений";
+  const prefix = c.lastMessageSender === me.uid ? "Вы: " : "";
+  const text = c.lastMessage || ({ photo: "📷 Фото", video: "📹 Видео", file: "📄 Файл", voice: "🎤 Голосовое", poll: "📊 Опрос" }[c.lastMessageKind] || "");
+  const receipt = c.lastMessageSender === me.uid && c.type === "direct"
+    ? (readBy(c, otherId(c)) >= millis(c.lastMessageAt) ? " ✓✓" : " ✓") : "";
+  return prefix + text + receipt;
+}
+function chatClock(c) {
+  return c.lastMessageAt?.toDate?.().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }) || "";
+}
 
 // ---------- окно ----------
 const dlg = $("dlg");
@@ -254,6 +280,14 @@ if (preferredEntry && preferredEntry.key !== "default") {
 }
 
 // ---------- списки и шапка ----------
+let chatFilter = "all";
+$("chatFilters").addEventListener("click", e => {
+  const button = e.target.closest("button[data-filter]");
+  if (!button) return;
+  chatFilter = button.dataset.filter;
+  $("chatFilters").querySelectorAll("button").forEach(b => b.classList.toggle("selected", b === button));
+  render();
+});
 function item(src, name, note, onclick, active) {
   return h("li", { onclick, className: active ? "active" : "" }, avatar(src, name), h("span", {}, name), h("small", {}, note));
 }
@@ -267,7 +301,11 @@ function render() {
 
   const archived = c => c.archivedBy?.[me.uid] === true;
   const addChatItem = (c, target, isArchived = false) => {
-    const li = item(chatAvatar(c), chatName(c), icon[c.type], () => openChat(c.id), c.id === current);
+    const main = h("div", { className: "chat-item-main" },
+      h("div", { className: "chat-item-title" }, h("b", {}, chatName(c)), h("time", {}, chatClock(c))),
+      h("div", { className: "chat-item-preview" }, listMessageText(c)));
+    const li = h("li", { onclick: () => openChat(c.id), className: (c.id === current ? "active " : "") + "chat-list-item" },
+      avatar(chatAvatar(c), chatName(c)), main);
     li.append(btn(isArchived ? "↩" : "⋯", e => {
       e.stopPropagation();
       if (!confirm(isArchived ? "Вернуть чат из архива?" : "Переместить чат в архив?")) return;
@@ -278,8 +316,10 @@ function render() {
     target.push(li);
   };
   const chatItems = [], archiveItems = [];
-  mine.filter(isMember).sort((a, b) => time(b) - time(a)).forEach(c =>
-    addChatItem(c, archived(c) ? archiveItems : chatItems, archived(c)));
+  mine.filter(isMember).sort((a, b) => (millis(b.lastMessageAt) || time(b)) - (millis(a.lastMessageAt) || time(a))).forEach(c => {
+    if (archived(c)) addChatItem(c, archiveItems, true);
+    else if (chatFilter === "all" || c.type === chatFilter) addChatItem(c, chatItems, false);
+  });
   $("chats").replaceChildren(...chatItems);
   $("archive").replaceChildren(...archiveItems);
   $("public").replaceChildren(...open.filter(c => !isMember(c))
@@ -425,6 +465,7 @@ function subscribe(id) {
     hasMoreMessages = snap.docs.length === 300 || olderMessages.length > 0;
     refreshVisibleMessages();
     renderMessages();
+    markChatRead(id);
     if (bottom && !backdated) scrollDown();
   }, e => { if (subscribedTo === id) fail(e); });
 
@@ -508,12 +549,35 @@ $("join").onclick = run(() => updateDoc(doc(db, "chats", current), { members: [.
 // ---------- сообщения ----------
 const msgRef = id => doc(db, "chats", current, "messages", id);
 
+function dayLabel(date) {
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const day = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+  const diff = Math.round((today - day) / 86400000);
+  if (diff === 0) return "Сегодня";
+  if (diff === 1) return "Вчера";
+  return date.toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: date.getFullYear() === now.getFullYear() ? undefined : "numeric" });
+}
+
 function renderMessages() {
   const c = me && chat();
   if (!c || subscribedTo !== c.id) return;
   const q = $("search").hidden ? "" : $("search").value.trim().toLowerCase();
   const list = q ? messages.filter(m => [m.text, m.fileName, authorName(m), ...(m.options || [])].join(" ").toLowerCase().includes(q)) : messages;
-  $("messages").replaceChildren(...list.map(m => bubble(c, m)));
+  const rendered = [];
+  let previousDay = "";
+  for (const m of list) {
+    const date = (m.displayAt || m.createdAt)?.toDate?.();
+    if (date) {
+      const key = [date.getFullYear(), date.getMonth(), date.getDate()].join("-");
+      if (key !== previousDay) {
+        rendered.push(h("div", { className: "date-divider" }, h("span", {}, dayLabel(date))));
+        previousDay = key;
+      }
+    }
+    rendered.push(bubble(c, m));
+  }
+  $("messages").replaceChildren(...rendered);
   if (q && !list.length) $("messages").append(h("p", {}, "Ничего не найдено"));
 
   const pins = (c.pinned || []).map(id => messages.find(m => m.id === id)).filter(Boolean);
@@ -575,7 +639,7 @@ function bubble(c, m) {
     content(m),
     h("div", { className: "row" }, [...new Set(reactions)].map(r => btn(`${r} ${reactions.filter(x => x === r).length}`, e => { e.stopPropagation(); react(m, r); }))),
     c.type === "channel" && btn("💬 Комментарии", e => { e.stopPropagation(); comments(m.id); }),
-    h("small", {}, (m.edited ? "изменено · " : "") + ((m.displayAt || m.createdAt)?.toDate?.().toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) || "")));
+    h("small", {}, (m.edited ? "изменено · " : "") + ((m.displayAt || m.createdAt)?.toDate?.().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }) || "") + messageReceipt(c, m)));
   div.dataset.id = m.id;
   return div;
 }
@@ -638,8 +702,18 @@ async function sendMessage(chatId, data) {
   $("timeBtn").title = "Изменить дату и время";
   if (reply) message.replyTo = reply;
   resetContext();
-  await addDoc(collection(db, "chats", chatId, "messages"), message);
-  await updateDoc(doc(db, "chats", chatId), { updatedAt: serverTimestamp() });
+  const added = await addDoc(collection(db, "chats", chatId, "messages"), message);
+  const lastText = preview({ ...message, kind: message.kind || "text" }).slice(0, 180);
+  await updateDoc(doc(db, "chats", chatId), {
+    updatedAt: serverTimestamp(),
+    lastMessage: lastText,
+    lastMessageKind: message.kind || "text",
+    lastMessageAt: serverTimestamp(),
+    lastMessageSender: me.uid,
+    lastMessagePersona: message.persona || "",
+    lastMessageId: added.id,
+    [`readBy.${me.uid}`]: serverTimestamp()
+  });
 }
 $("send").onsubmit = run(async e => {
   e.preventDefault();
