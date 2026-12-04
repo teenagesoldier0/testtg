@@ -408,17 +408,28 @@ function render() {
         unread > 0 && h("span", { className: "unread-count", title: `Непрочитанных сообщений: ${unread}` }, unread > 99 ? "99+" : String(unread))));
     const li = h("li", { onclick: () => openChat(c.id), className: (c.id === current ? "active " : "") + "chat-list-item" },
       avatar(chatAvatar(c), chatName(c)), main);
-    li.append(btn(isArchived ? "↩" : "⋯", e => {
-      e.stopPropagation();
-      if (!confirm(isArchived ? "Вернуть чат из архива?" : "Переместить чат в архив?")) return;
-      updateDoc(doc(db, "chats", c.id), {
-        [`archivedBy.${me.uid}`]: isArchived ? deleteField() : true
-      }).catch(fail);
-    }, "ghost"));
+    li.append(
+      btn(isArchived ? "↩" : "⋯", e => {
+        e.stopPropagation();
+        if (!confirm(isArchived ? "Вернуть чат из архива?" : "Переместить чат в архив?")) return;
+        updateDoc(doc(db, "chats", c.id), {
+          [`archivedBy.${me.uid}`]: isArchived ? deleteField() : true
+        }).catch(fail);
+      }, "ghost"),
+      btn("🗑", e => {
+        e.stopPropagation();
+        if (!confirm(`Удалить диалог «${chatName(c)}» из вашего списка? Переписка у остальных участников сохранится.`)) return;
+        updateDoc(doc(db, "chats", c.id), {
+          [`deletedBy.${me.uid}`]: serverTimestamp()
+        }).then(() => {
+          if (current === c.id) closeChat();
+        }).catch(fail);
+      }, "ghost chat-delete")
+    );
     target.push(li);
   };
   const chatItems = [], archiveItems = [];
-  mine.filter(isMember).sort((a, b) =>
+  mine.filter(isMember).filter(c => !c.deletedBy?.[me.uid] || millis(c.lastMessageAt) > millis(c.deletedBy[me.uid])).sort((a, b) =>
     (millis(b.lastMessageAt || legacyChatPreview.get(b.id)?.time) || time(b))
       - (millis(a.lastMessageAt || legacyChatPreview.get(a.id)?.time) || time(a))).forEach(c => {
     ensureLegacyPreview(c);
@@ -626,6 +637,8 @@ async function openDirect(otherKey, isChar) {
       admins: [], updatedAt: serverTimestamp()
     }, { merge: true });
   }
+  // Если пользователь сам открыл удалённый ранее диалог, снова показываем его в списке.
+  await updateDoc(doc(db, "chats", id), { [`deletedBy.${me.uid}`]: deleteField() }).catch(() => {});
   openChat(id);
 }
 const scrollDown = () => $("messages").scrollTop = $("messages").scrollHeight;
