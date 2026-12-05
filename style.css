@@ -660,3 +660,7 @@ section.author-mode>#messages,section.author-mode>#join,section.author-mode>#com
 .story-scene-nav-row{padding:2px 0}
 
 .story-scene-nav .story-scene-jump{min-width:0}
+
+.story-rich-editor:focus{outline:none}
+.story-rich-editor [data-story-block],.story-rich-editor [data-scene-block]{cursor:pointer}
+.story-rich-editor [data-story-block]:focus,.story-rich-editor [data-scene-block]:focus{outline:2px solid var(--accent,#8b7cf6);outline-offset:3px}
