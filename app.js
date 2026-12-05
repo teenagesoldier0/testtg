@@ -1219,21 +1219,49 @@ function renderStoryConversationCard(card,block){
  }
  card.title="Нажми, чтобы изменить этот блок";
 }
-function editStoryConversationBlock(block,card,active,onChange){
+function buildStoryMessageComposer(initialText,kind,people){
+ const root=h("div",{className:"story-message-composer"});
+ let rows=[];
+ const parsed=String(initialText||"").split(/\r?\n/).filter(x=>x.trim()).map(line=>{const m=line.match(/^([^:\n]{1,60}):\s*(.*)$/);return {name:m?m[1].trim():"",text:m?m[2]:line};});
+ const makeRow=(name,value)=>{
+  const row=h("div",{className:"story-compose-row"});
+  const character=h("select",{},new Option("Выбрать персонажа",""),...people.map(x=>new Option(x.title,x.title)));
+  const custom=h("input",{value:name||"",placeholder:"Имя отправителя",maxLength:60});
+  const message=h("textarea",{value:value||"",placeholder:kind==="channel"?"Текст публикации…":"Текст сообщения…",rows:2,maxLength:5000});
+  if(people.some(x=>x.title===name))character.value=name;
+  character.addEventListener("change",()=>{if(character.value)custom.value=character.value;});
+  row.append(h("div",{className:"story-compose-author"},character,custom),message);
+  const entry={row,character,custom,message};
+  row.append(btn("×",()=>{rows=rows.filter(x=>x!==entry);row.remove();},"ghost story-compose-remove"));
+  rows.push(entry);return entry;
+ };
+ root.replaceChildren();
+ if(kind==="channel"){
+  const entry=makeRow(parsed[0]?.name||"",parsed.map(x=>x.text).join("\n"));
+  root.append(h("div",{className:"story-compose-heading"},"Автор и текст публикации"),entry.row);
+ }else{
+  (parsed.length?parsed:[{name:"",text:""}]).forEach(x=>root.append(makeRow(x.name,x.text).row));
+  root.append(btn("＋ Добавить сообщение",()=>{const entry=makeRow("","");root.insertBefore(entry.row,root.lastChild);entry.message.focus();},"ghost story-compose-add"));
+ }
+ return {element:root,getText:()=>rows.map(x=>kind==="channel"?x.message.value.trim():((x.custom.value.trim()||x.character.value||"Участник")+": "+x.message.value.trim())).filter(Boolean).join("\n"),getAuthors:()=>[...new Set(rows.map(x=>x.custom.value.trim()||x.character.value).filter(Boolean))]};
+}
+function editStoryConversationBlock(block,card,active,onChange,people=[]){
  const kind=h("select",{},new Option("Личная переписка","direct"),new Option("Групповая переписка","group"),new Option("Пост в канале","channel"));
  kind.value=block.kind||"direct";
  const participants=h("input",{value:block.participants||"",placeholder:"Участники / автор",maxLength:300});
  const date=h("input",{value:block.date||"",placeholder:"Дата и время",maxLength:80});
  const heading=h("input",{value:block.title||"",placeholder:"Название блока",maxLength:100});
- const transcript=h("textarea",{value:block.text||"",rows:10,maxLength:12000});
+ let composer=buildStoryMessageComposer(block.text||"",kind.value,people);
+ const host=h("div",{className:"story-message-composer-host"},composer.element);
+ kind.addEventListener("change",()=>{const value=composer.getText();composer=buildStoryMessageComposer(value,kind.value,people);host.replaceChildren(composer.element);});
  modal("Изменить встроенный блок",
   h("label",{},"Тип",kind),h("label",{},"Участники / автор",participants),
   h("label",{},"Дата и время",date),h("label",{},"Заголовок",heading),
-  h("label",{},"Сообщения / публикация",transcript),
+  h("label",{},"Сообщения / публикация",host),
   btn("Сохранить изменения",run(()=>{
-   Object.assign(block,{kind:kind.value,participants:participants.value.trim(),date:date.value.trim(),title:heading.value.trim(),text:transcript.value.trim()});
-   renderStoryConversationCard(card,block);
-   onChange();dlg.close();
+   const text=composer.getText();if(!text.trim())return alert("Добавь хотя бы одно сообщение или текст публикации");
+   Object.assign(block,{kind:kind.value,participants:participants.value.trim()||composer.getAuthors().join(", "),date:date.value.trim(),title:heading.value.trim(),text});
+   renderStoryConversationCard(card,block);onChange();dlg.close();
   }))
  );
 }
@@ -1330,7 +1358,7 @@ function renderAuthorPage(){
     const block=(active.storyBlocks||[]).find(x=>x.id===card.dataset.storyBlock);
     if(!block)return;
     renderStoryConversationCard(card,block);
-    card.addEventListener("click",()=>editStoryConversationBlock(block,card,active,scheduleChapterSave));
+    card.addEventListener("click",()=>editStoryConversationBlock(block,card,active,scheduleChapterSave,pItems("Персонаж")));
    });
    const notes=h("textarea",{className:"story-textarea story-notes",value:active.description||"",placeholder:"Заметки к этой главе…",hidden:true});
    const format=h("div",{className:"story-toolbar"});
@@ -1399,31 +1427,24 @@ function renderAuthorPage(){
 
    const addStoryConversation=()=>{
     const kind=h("select",{},new Option("Личная переписка","direct"),new Option("Групповая переписка","group"),new Option("Пост в канале","channel"));
-    const participants=h("input",{placeholder:"Участники / автор поста",maxLength:300});
+    const participants=h("input",{placeholder:"Участники (необязательно)",maxLength:300});
     const date=h("input",{type:"text",placeholder:"Дата и время (необязательно)",maxLength:80});
     const heading=h("input",{placeholder:"Название блока (необязательно)",maxLength:100});
-    const transcript=h("textarea",{placeholder:"Вводи сообщения по одному на строку. Например:\\nАлиса: Ты уже дома?\\nМарк: Почти. Буду через десять минут.",rows:9,maxLength:12000});
-    const hint=h("small",{className:"project-form-hint"},"Для поста в канале укажи автора и напиши текст публикации. Для переписки используй формат «Имя: сообщение».");
-    const preview=h("div",{className:"story-block-preview"},"Заполненный блок появится прямо в тексте главы.");
-    const updatePreview=()=>{preview.textContent=transcript.value.trim().slice(0,260)||"Здесь будет отображаться текст блока.";};
-    transcript.addEventListener("input",updatePreview);
+    let composer=buildStoryMessageComposer("",kind.value,pItems("Персонаж"));
+    const host=h("div",{className:"story-message-composer-host"},composer.element);
+    kind.addEventListener("change",()=>{composer=buildStoryMessageComposer("",kind.value,pItems("Персонаж"));host.replaceChildren(composer.element);});
+    const hint=h("small",{className:"project-form-hint"},"Выбирай персонажа для каждого сообщения или введи имя вручную. Для канала укажи автора и текст публикации.");
     modal("Вставить в главу · переписка или пост",
-      h("label",{},"Тип блока",kind),
-      h("label",{},"Участники / автор",participants),
-      h("label",{},"Дата и время",date),
-      h("label",{},"Заголовок",heading),
-      h("label",{},kind.value==="channel"?"Текст публикации":"Сообщения",transcript),hint,preview,
+      h("label",{},"Тип блока",kind),h("label",{},"Участники",participants),
+      h("label",{},"Дата и время",date),h("label",{},"Заголовок",heading),
+      h("label",{},"Сообщения / публикация",host),hint,
       btn("Вставить в текст главы",run(async()=>{
-       if(!transcript.value.trim())return alert("Заполни текст переписки или публикации");
+       const text=composer.getText();if(!text.trim())return alert("Добавь хотя бы одно сообщение или текст публикации");
        const blockId="story-"+Date.now()+"-"+Math.random().toString(36).slice(2,7);
-       const labels={direct:"ЛИЧНАЯ ПЕРЕПИСКА",group:"ГРУППОВАЯ ПЕРЕПИСКА",channel:"ПОСТ В КАНАЛЕ"};
-       const block={id:blockId,kind:kind.value,participants:participants.value.trim(),date:date.value.trim(),title:heading.value.trim(),text:transcript.value.trim()};
-       const card=document.createElement("div");
-       card.dataset.storyBlock=blockId;
-       renderStoryConversationCard(card,block);
-       card.addEventListener("click",()=>editStoryConversationBlock(block,card,active,scheduleChapterSave));
-       insertAtEditorCursor(card);
-       active.storyBlocks=[...(active.storyBlocks||[]),block];
+       const block={id:blockId,kind:kind.value,participants:participants.value.trim()||composer.getAuthors().join(", "),date:date.value.trim(),title:heading.value.trim(),text};
+       const card=document.createElement("div");card.dataset.storyBlock=blockId;renderStoryConversationCard(card,block);
+       card.addEventListener("click",()=>editStoryConversationBlock(block,card,active,scheduleChapterSave,pItems("Персонаж")));
+       insertAtEditorCursor(card);active.storyBlocks=[...(active.storyBlocks||[]),block];
        dlg.close();scheduleChapterSave();
       }))
     );
