@@ -1850,7 +1850,7 @@ function viewCharProfile(id) {
   const visualKeys=[["hairColor","Волосы"],["hairStyle","Причёска"],["eyeColor","Глаза"],["skinTone","Тон кожи"],["bodyType","Телосложение"],["distinctiveFeatures","Особые приметы"],["clothingStyle","Одежда"],["visualNotes","Общее впечатление"]];
   const colorKeys=["hairColor","eyeColor","skinTone"];
   const visualRows=visualKeys.filter(([key])=>profileValue(c,key).trim()).map(([key,label])=>{
-    const value=profileValue(c,key),swatch=colorKeys.includes(key)&&/^#[0-9a-f]{6}$/i.test(value)?h("i",{className:"char-visual-swatch",style:{backgroundColor:value}}):null;
+    const value=profileValue(c,key),swatch=colorKeys.includes(key)&&/^#[0-9a-f]{6}$/i.test(value)?h("i",{className:"char-visual-swatch",style:"background-color:"+value}):null;
     return h("div",{className:"char-visual-fact"},h("b",{},label),h("span",{},swatch,value));
   });
   const rows=CHAR_PROFILE_FIELDS.filter(([key])=>!visualKeys.some(([visualKey])=>visualKey===key)&&profileValue(c,key).trim()).map(([key,label])=>
