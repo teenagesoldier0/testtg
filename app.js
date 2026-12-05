@@ -1246,16 +1246,23 @@ function renderStorySceneCard(card,scene){
  card.append(eyebrow,title);if(details.textContent)card.append(details);
  card.title="Нажми, чтобы изменить параметры сцены";
 }
-function editStorySceneBlock(scene,card,active,onChange,onRefresh=()=>{}){
+function editStorySceneBlock(scene,card,active,onChange,onRefresh=()=>{},projectLocations=[],projectCharacters=[]){
  const title=h("input",{value:scene.title||"",placeholder:"Например: Встреча на вокзале",maxLength:100});
- const location=h("input",{value:scene.location||"",placeholder:"Место действия",maxLength:120});
+ const location=h("select",{},new Option("Не выбрана локация",""),...projectLocations.map(x=>new Option(x.title,x.id)));
+ const pov=h("select",{},new Option("Не выбран персонаж",""),...projectCharacters.map(x=>new Option(x.title,x.id)));
+ if(scene.locationId&&projectLocations.some(x=>x.id===scene.locationId))location.value=scene.locationId;
+ else if(scene.location){const match=projectLocations.find(x=>x.title===scene.location);if(match)location.value=match.id;else{location.add(new Option(scene.location,"legacy-location"),1);location.value="legacy-location";}}
+ if(scene.povCharacterId&&projectCharacters.some(x=>x.id===scene.povCharacterId))pov.value=scene.povCharacterId;
+ else if(scene.pov){const match=projectCharacters.find(x=>x.title===scene.pov);if(match)pov.value=match.id;else{pov.add(new Option(scene.pov,"legacy-character"),1);pov.value="legacy-character";}}
  const time=h("input",{value:scene.time||"",placeholder:"Время / дата",maxLength:100});
- const pov=h("input",{value:scene.pov||"",placeholder:"Персонаж / точка зрения",maxLength:100});
  modal("Параметры сцены",
-  h("label",{},"Название сцены",title),h("label",{},"Место действия",location),
-  h("label",{},"Время",time),h("label",{},"От чьего лица / POV",pov),
+  h("label",{},"Название сцены",title),h("label",{},"Локация проекта",location),
+  h("label",{},"Время",time),h("label",{},"Персонаж / точка зрения",pov),
+  h("small",{className:"project-form-hint"},"Списки берутся из разделов «Локации» и «Персонажи» этого проекта."),
   btn("Сохранить сцену",run(()=>{
-   Object.assign(scene,{title:title.value.trim(),location:location.value.trim(),time:time.value.trim(),pov:pov.value.trim()});
+   const selectedLocation=projectLocations.find(x=>x.id===location.value);
+   const selectedCharacter=projectCharacters.find(x=>x.id===pov.value);
+   Object.assign(scene,{title:title.value.trim(),location:selectedLocation?.title||(location.value==="legacy-location"?location.options[location.selectedIndex]?.text:"")||"",locationId:selectedLocation?.id||"",time:time.value.trim(),pov:selectedCharacter?.title||(pov.value==="legacy-character"?pov.options[pov.selectedIndex]?.text:"")||"",povCharacterId:selectedCharacter?.id||""});
    renderStorySceneCard(card,scene);onChange();onRefresh();dlg.close();
   }))
  );
@@ -1317,7 +1324,7 @@ function renderAuthorPage(){
    editor.querySelectorAll("[data-scene-block]").forEach(card=>{
     const scene=(active.sceneBlocks||[]).find(x=>x.id===card.dataset.sceneBlock);
     if(!scene)return;renderStorySceneCard(card,scene);
-    card.addEventListener("click",()=>editStorySceneBlock(scene,card,active,scheduleChapterSave,renderSceneNav));
+    card.addEventListener("click",()=>editStorySceneBlock(scene,card,active,scheduleChapterSave,renderSceneNav,pItems("Локация"),pItems("Персонаж")));
    });
    editor.querySelectorAll("[data-story-block]").forEach(card=>{
     const block=(active.storyBlocks||[]).find(x=>x.id===card.dataset.storyBlock);
@@ -1340,7 +1347,7 @@ function renderAuthorPage(){
      const jump=btn((index+1)+". "+(scene.title||"Новая сцена"),()=>{card?.scrollIntoView({behavior:"smooth",block:"center"});card?.classList.add("story-scene-focus");setTimeout(()=>card?.classList.remove("story-scene-focus"),1200);},"ghost story-scene-jump");
      const up=btn("↑",()=>moveScene(index,-1),"ghost story-scene-move");
      const down=btn("↓",()=>moveScene(index,1),"ghost story-scene-move");
-     const edit=btn("✎",()=>card&&editStorySceneBlock(scene,card,active,scheduleChapterSave,renderSceneNav),"ghost story-scene-move");
+     const edit=btn("✎",()=>card&&editStorySceneBlock(scene,card,active,scheduleChapterSave,renderSceneNav,pItems("Локация"),pItems("Персонаж")),"ghost story-scene-move");
      const remove=btn("×",()=>{
       if(!confirm("Удалить разделитель этой сцены? Текст и переписки останутся в главе."))return;
       card?.remove();active.sceneBlocks=(active.sceneBlocks||[]).filter(x=>x.id!==scene.id);
@@ -1402,11 +1409,11 @@ function renderAuthorPage(){
    const addStoryScene=()=>{
     const scene={id:"scene-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),title:"Новая сцена",location:"",time:"",pov:""};
     const card=document.createElement("div");renderStorySceneCard(card,scene);
-    card.addEventListener("click",()=>editStorySceneBlock(scene,card,active,scheduleChapterSave));
+    card.addEventListener("click",()=>editStorySceneBlock(scene,card,active,scheduleChapterSave,renderSceneNav,pItems("Локация"),pItems("Персонаж")));
     const spacer=document.createElement("p");spacer.innerHTML="<br>";
     editor.focus();const selection=window.getSelection();
     if(selection&&selection.rangeCount){const range=selection.getRangeAt(0);range.deleteContents();range.insertNode(card);range.setStartAfter(card);range.insertNode(spacer);range.setStartAfter(spacer);selection.removeAllRanges();selection.addRange(range);}else editor.append(card,spacer);
-    active.sceneBlocks=[...(active.sceneBlocks||[]),scene];scheduleChapterSave();renderSceneNav();editStorySceneBlock(scene,card,active,scheduleChapterSave,renderSceneNav);
+    active.sceneBlocks=[...(active.sceneBlocks||[]),scene];scheduleChapterSave();renderSceneNav();editStorySceneBlock(scene,card,active,scheduleChapterSave,renderSceneNav,pItems("Локация"),pItems("Персонаж"));
    };
    format.append(btn("＋ Сцена",addStoryScene,"ghost story-insert-block"));
    format.append(btn("＋ Переписка / пост",addStoryConversation,"ghost story-insert-block"));
