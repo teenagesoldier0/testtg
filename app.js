@@ -1106,6 +1106,15 @@ function pollForm() {
 // Комментарии отображаются непосредственно под публикацией в ленте канала.
 
 // ---------- авторский уголок: вселенные, персонажи, переписки и произведения ----------
+function leaveAuthorPage() {
+  authorMode = false;
+  $("section").classList.remove("author-mode");
+  $("authorPage").hidden = true;
+  $("app").classList.remove("open");
+  chatFilter = "all";
+  $("chatFilters").querySelectorAll("button").forEach(b => b.classList.toggle("selected", b.dataset.filter === "all"));
+  render();
+}
 function showAuthorPage() {
   authorMode = true;
   $("section").classList.add("author-mode");
@@ -1138,7 +1147,7 @@ function renderAuthorPage() {
       h("span",{className:"universe-card-meta"},(u.categories || []).length+" раздела · открыть")
     ));
     page.replaceChildren(
-      h("div",{className:"author-topbar"},h("div",{},h("small",{},"ТВОЁ ТВОРЧЕСКОЕ ПРОСТРАНСТВО"),h("h1",{},"Авторский уголок"),h("p",{},"Собирай вселенные, храни информацию о персонажах и пиши свои истории.")),h("div",{className:"author-top-actions"},btn("← К чатам",()=>{$("app").classList.remove("open");},"ghost"),btn("+ Новая вселенная",()=>editUniverse(),"author-primary"))),
+      h("div",{className:"author-topbar"},h("div",{},h("small",{},"ТВОЁ ТВОРЧЕСКОЕ ПРОСТРАНСТВО"),h("h1",{},"Авторский уголок"),h("p",{},"Собирай вселенные, храни информацию о персонажах и пиши свои истории.")),h("div",{className:"author-top-actions"},btn("← К чатам",()=>leaveAuthorPage(),"ghost"),btn("+ Новая вселенная",()=>editUniverse(),"author-primary"))),
       h("div",{className:"author-intro"},h("span",{},"✍️"),h("div",{},h("b",{},"Твоя личная библиотека"),h("p",{},"Создай вселенную для каждой работы. Внутри можно собрать персонажей, связанные переписки, заметки и полноценные тексты."))),
       cards.length ? h("div",{className:"universe-grid"},...cards) : h("div",{className:"author-empty"},h("div",{},"🌙"),h("b",{},"Здесь пока пусто"),h("p",{},"Создай первую вселенную — например, по названию своей истории."),btn("Создать первую вселенную",()=>editUniverse(),"author-primary"))
     );
@@ -1159,7 +1168,7 @@ function renderAuthorPage() {
       item.description ? h("p",{className:"universe-entry-description"},item.description) : null,
       item.content ? h("p",{className:"universe-entry-preview"},item.content.slice(0,240)+(item.content.length>240?"…":"")) : null,
       h("div",{className:"universe-entry-actions"},
-        item.type==="chat" && item.chatId ? btn("Открыть переписку",()=>{authorMode=false;$("section").classList.remove("author-mode");$("chatFilters").querySelectorAll("button").forEach(b=>b.classList.toggle("selected",b.dataset.filter==="all"));openChat(item.chatId);},"ghost") : null,
+        item.type==="chat" && item.chatId ? btn("Открыть переписку",()=>{leaveAuthorPage();openChat(item.chatId);},"ghost") : null,
         btn("Открыть / изменить",()=>editUniverseItem(item),"ghost"),
         btn("Удалить",run(async()=>{if(confirm("Удалить эту запись из вселенной?"))await deleteDoc(doc(db,"universeItems",item.id));}),"ghost")
       )
@@ -1204,10 +1213,12 @@ function editUniverseItem(item=null, universe=universes.find(u=>u.id===selectedU
   const content=h("textarea",{value:item?.content||"",placeholder:"Текст произведения или подробная информация…",rows:12,maxLength:50000});
   const character=h("select",{},new Option("Выбрать персонажа",""),...myChars().map(([id,c])=>new Option(c.name,id)));
   character.value=item?.characterId||"";
+  character.onchange=()=>{if(character.value&&!title.value.trim())title.value=chars[character.value]?.name||"";};
   const chatSelect=h("select",{},new Option("Выбрать переписку",""),...chats().map(c=>new Option(chatName(c),c.id)));
   chatSelect.value=item?.chatId||"";
+  chatSelect.onchange=()=>{if(chatSelect.value&&!title.value.trim())title.value=chatName(chats().find(c=>c.id===chatSelect.value)||{type:"group",name:"Переписка"});};
   const typeSpecific=h("div",{className:"author-type-fields"});
-  function updateTypeFields(){typeSpecific.replaceChildren();if(type.value==="character")typeSpecific.append(h("label",{},"Персонаж из твоего списка",character));if(type.value==="chat")typeSpecific.append(h("label",{},"Существующая переписка",chatSelect));if(type.value==="work")typeSpecific.append(h("label",{},"Текст работы",content));}
+  function updateTypeFields(){typeSpecific.replaceChildren();if(type.value==="character"){typeSpecific.append(h("label",{},"Персонаж из твоего списка",character));if(!item&&categories.includes("Персонажи"))category.value="Персонажи";}if(type.value==="chat"){typeSpecific.append(h("label",{},"Существующая переписка",chatSelect));if(!item&&categories.includes("Переписки"))category.value="Переписки";}if(type.value==="work"){typeSpecific.append(h("label",{},"Текст работы",content));if(!item&&categories.includes("Работы"))category.value="Работы";}}
   type.onchange=updateTypeFields;updateTypeFields();
   modal(item?"Редактировать запись":"Добавить в «"+universe.title+"»",
     h("label",{},"Тип записи",type),h("label",{},"Раздел",category),h("label",{},"Название",title),
