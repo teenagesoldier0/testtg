@@ -1232,8 +1232,8 @@ function renderAuthorPage(){
   page.replaceChildren(head,hero,top,h("div",{className:"project-section-actions"},search,btn("＋ Персонаж",()=>editPItem(null,"Персонаж")),btn("＋ Связь",()=>editPItem(null,"Связь"))),grid,relations);return;
  }
  const cat=selectedUniverseCategory==="Локации"?"Локация":selectedUniverseCategory==="Заметки"?"Заметка":"Переписка";
- const items=pItems(cat);
- page.replaceChildren(head,hero,top,h("div",{className:"project-section-actions"},btn("＋ Добавить",()=>editPItem(null,cat))),items.length?h("div",{className:"universe-entry-list"},...items.map(x=>h("article",{className:"universe-entry"},h("b",{},x.title),h("p",{},x.description||""),h("p",{},(x.content||"").slice(0,400)),btn("Изменить",()=>editPItem(x,cat),"ghost"),btn("Удалить",()=>pDelete(x),"ghost")))):h("div",{className:"author-empty"},h("b",{},"Пока пусто"),h("p",{},"Добавь первый материал.")));
+ const items=cat==="Переписка"?[...pItems("Переписка"),...pItems("Переписки")]:pItems(cat);
+ page.replaceChildren(head,hero,top,h("div",{className:"project-section-actions"},btn("＋ Добавить",()=>cat==="Переписка"?editUniverseItem(null,universe):editPItem(null,cat))),items.length?h("div",{className:"universe-entry-list"},...items.map(x=>h("article",{className:"universe-entry"},h("b",{},x.title),h("p",{},x.description||""),h("p",{},(x.content||"").slice(0,400)),btn("Изменить",()=>editPItem(x,cat),"ghost"),btn("Удалить",()=>pDelete(x),"ghost")))):h("div",{className:"author-empty"},h("b",{},"Пока пусто"),h("p",{},"Добавь первый материал.")));
 }
 function editUniverse(universe=null,coverOnly=false){
   const title=h("input",{value:universe?.title||"",placeholder:"Название проекта",maxLength:70}),description=h("textarea",{value:universe?.description||"",placeholder:"Описание проекта...",rows:3,maxLength:1500}),status=h("select",{},new Option("В работе","В работе"),new Option("Черновик","Черновик"));status.value=universe?.status||"В работе";
