@@ -869,3 +869,15 @@ section.author-mode>#messages,section.author-mode>#join,section.author-mode>#com
 .project-character-socials h4{margin-top:0}
 .project-character-actions{display:flex;gap:8px;flex-wrap:wrap}
 @media(max-width:640px){.project-person-card-pdf{align-items:flex-start}.project-person-card-actions{width:100%}.project-character-strip-item{flex-basis:88px}.project-person-relation-list{grid-template-columns:1fr}}
+
+
+/* Interactive relationship map */
+.project-character-network{position:relative;width:100%;min-height:420px;aspect-ratio:1000/640;overflow:hidden;border:1px solid var(--line,#e5e7eb);border-radius:16px;background:radial-gradient(circle at center,rgba(120,140,160,.08),transparent 62%)}
+.project-character-network-lines{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.project-character-network-edge{stroke:var(--accent,#8aa7bd);stroke-width:3;stroke-linecap:round;opacity:.72}
+.project-character-network-label{font-size:15px;text-anchor:middle;fill:var(--text,#263442);paint-order:stroke;stroke:var(--panel,#fff);stroke-width:5px;stroke-linejoin:round}
+.project-character-network-node{position:absolute;z-index:2;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:5px;min-width:76px;max-width:118px;padding:8px 10px;border:1px solid var(--line,#d9e0e6);border-radius:14px;background:var(--panel,#fff);color:var(--text,#263442);box-shadow:0 3px 12px rgba(20,35,50,.09);cursor:pointer}
+.project-character-network-node img,.project-character-network-node>span{width:42px;height:42px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:var(--soft,#f2f4f7);font-size:22px}
+.project-character-network-node b{font-size:11px;line-height:1.2;text-align:center;max-width:100%;overflow-wrap:anywhere}
+.project-character-network-node:focus-visible{outline:2px solid var(--accent,#6c91ad);outline-offset:3px}
+@media(max-width:640px){.project-character-network{min-height:340px}.project-character-network-label{font-size:11px}.project-character-network-node{min-width:60px;max-width:88px;padding:5px}.project-character-network-node img,.project-character-network-node>span{width:32px;height:32px;font-size:18px}.project-character-network-node b{font-size:9px}}
