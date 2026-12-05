@@ -701,3 +701,16 @@ section.author-mode>#messages,section.author-mode>#join,section.author-mode>#com
 .project-timeline-event{display:flex;align-items:flex-start;gap:10px}
 .project-event-generator-prompt{padding:12px;border-radius:12px;background:#f3f0f7;border:1px solid #e5dfed}
 .project-event-generator-prompt p{margin:6px 0 0;font-size:13px;line-height:1.45}
+
+/* Сравнение роста персонажей */
+.project-height-chart{display:flex;flex-direction:column;gap:12px;margin:14px 0;min-width:min(100%,420px)}
+.project-height-row{display:flex;flex-direction:column;gap:5px}
+.project-height-label{display:flex;justify-content:space-between;gap:10px;font-size:13px}
+.project-height-label small{color:#817b8e}
+.project-height-track{height:13px;background:#eeeaf3;border-radius:20px;overflow:hidden}
+.project-height-track span{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#9b8ac4,#c5b7df)}
+.project-item-history{display:flex;flex-direction:column;gap:7px;margin-top:10px;padding-top:9px;border-top:1px solid #ece8f0}
+.project-item-history>b{font-size:12px}
+.project-item-history-row{display:grid;grid-template-columns:90px minmax(0,1fr);gap:4px 8px;padding:7px;border-radius:9px;background:#f7f5f9;font-size:12px}
+.project-item-history-row small{color:#827b90}
+.project-item-history-row p{grid-column:1/-1;margin:0;color:#625c6d;white-space:pre-wrap}
