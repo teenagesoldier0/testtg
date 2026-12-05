@@ -2069,7 +2069,7 @@ function viewCharProfile(id) {
   });
   const rows=CHAR_PROFILE_FIELDS.filter(([key])=>!visualKeys.some(([visualKey])=>visualKey===key)&&profileValue(c,key).trim()).map(([key,label])=>{
     let value=profileValue(c,key);
-    if(key==="socials"){try{const data=JSON.parse(value);if(data&&typeof data==="object"){const owned=(data.channelIds||[]).map(id=>chats().find(ch=>ch.id===id)?.name).filter(Boolean);value=["Юзернейм: "+(data.username||"не указан"),"Владеет каналами: "+(owned.length?owned.join(", "):"нет"),data.other||""].filter(Boolean).join("\n");}}catch{}}
+    if(key==="socials"){try{const data=JSON.parse(value);if(data&&typeof data==="object"){const owned=(data.channelIds||[]).map(id=>chats().find(ch=>ch.id===id)).filter(Boolean);value=["Юзернейм: "+(data.username||"не указан"),"Владеет каналами: "+(owned.length?owned.map(ch=>ch.name).join(", "):"нет"),data.other||""].filter(Boolean).join("\n");return h("section",{className:"char-profile-section"},h("b",{},label),h("p",{},value),owned.length?h("div",{className:"char-social-channel-links"},...owned.map(ch=>btn("Открыть · "+ch.name,()=>{dlg.close();openChat(ch.id);},"ghost"))):null);}}catch{}}
     return h("section",{className:"char-profile-section"},h("b",{},label),h("p",{},value));
   });
   modal("Анкета · "+c.name,
