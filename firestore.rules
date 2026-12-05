@@ -73,6 +73,60 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.owner == request.auth.uid;
     }
 
+    // Личное пространство автора: вселенные и материалы доступны только владельцу.
+    match /universes/{universeId} {
+      allow read: if signedIn() && resource.data.owner == request.auth.uid;
+      allow create: if signedIn()
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 70
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 1500
+        && request.resource.data.categories is list;
+      allow update: if signedIn()
+        && resource.data.owner == request.auth.uid
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 70
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 1500
+        && request.resource.data.categories is list;
+      allow delete: if signedIn() && resource.data.owner == request.auth.uid;
+    }
+
+    match /universeItems/{itemId} {
+      allow read: if signedIn() && resource.data.owner == request.auth.uid;
+      allow create: if signedIn()
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.universeId is string
+        && exists(/databases/$(database)/documents/universes/$(request.resource.data.universeId))
+        && get(/databases/$(database)/documents/universes/$(request.resource.data.universeId)).data.owner == request.auth.uid
+        && request.resource.data.type in ['work', 'character', 'chat']
+        && request.resource.data.category is string
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 90
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 3000
+        && request.resource.data.content is string
+        && request.resource.data.content.size() <= 50000;
+      allow update: if signedIn()
+        && resource.data.owner == request.auth.uid
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.universeId == resource.data.universeId
+        && request.resource.data.type in ['work', 'character', 'chat']
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 90
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 3000
+        && request.resource.data.content is string
+        && request.resource.data.content.size() <= 50000;
+      allow delete: if signedIn() && resource.data.owner == request.auth.uid;
+    }
+
     match /chats/{chatId} {
       // Участники читают свои чаты; группы и каналы можно находить до вступления.
       allow get, list: if signedIn()
