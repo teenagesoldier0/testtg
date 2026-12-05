@@ -1512,7 +1512,7 @@ function openProjectCharacter(item){
  groups.forEach(([heading,fields])=>{const values=fields.map(([key,label])=>[label,profileValue(linked,key)]).filter(x=>x[1]);if(values.length)profile.append(h("section",{className:"char-profile-section"},h("h4",{},heading),...values.map(([label,value])=>h("div",{className:"character-profile-value"},h("b",{},label),h("p",{},value)))));});
  const relations=pItems("Персонаж").filter(p=>p.id!==item.id).map(person=>({person,relation:characterRelationBetween(item.id,person.id)})).filter(x=>x.relation);
  const relationBox=h("section",{className:"project-character-relations"},h("h4",{},"Друзья и знакомые"));
- relations.forEach(({person,relation})=>{const isFirst=relation.firstCharacter===item.id,other=person.characterId?chars[person.characterId]:null;relationBox.append(h("article",{className:"project-character-relation"},h("div",{className:"character-relation-form-person"},avatar(other?.avatar,other?.name||person.title),h("div",{},h("b",{},other?.name||person.title),h("small",{},isFirst?relation.firstType:relation.secondType))),h("p",{},isFirst?relation.firstNotes||"":relation.secondNotes||""),relation.description?h("small",{},relation.description):null,btn("Изменить связь",()=>openCharacterRelationEditor(item.id,person.id),"ghost")));});
+ relations.forEach(({person,relation})=>{const isFirst=relation.firstCharacter===item.id,other=person.characterId?chars[person.characterId]:null;const history=relation.history||[];relationBox.append(h("article",{className:"project-character-relation"},h("div",{className:"character-relation-form-person"},avatar(other?.avatar,other?.name||person.title),h("div",{},h("b",{},other?.name||person.title),h("small",{},isFirst?relation.firstType:relation.secondType))),h("p",{},isFirst?relation.firstNotes||"":relation.secondNotes||""),relation.description?h("small",{},relation.description):null,history.length?h("small",{},history.length+" этапов истории отношений · "+(history[history.length-1].date||"")):null,btn("Изменить связь и историю",()=>openCharacterRelationEditor(item.id,person.id),"ghost")));});
  if(!relations.length)relationBox.append(h("p",{}, "Связей пока нет."));
  const social={username:"",channelIds:[],other:""};try{Object.assign(social,JSON.parse(linked?.socials||"{}"));}catch{social.other=linked?.socials||"";}
  const socialsBox=h("section",{className:"project-character-socials"},h("h4",{},"Соцсети"),h("p",{},social.username||"Юзернейм не указан"));
@@ -1558,10 +1558,13 @@ async function deleteProjectCharacter(person){
  const linked=person.characterId?chars[person.characterId]:null;
  const relations=pItems("Связь").filter(r=>r.firstCharacter===person.id||r.secondCharacter===person.id);
  const legacy=pItems("Персонаж").filter(p=>(p.characterRelations||[]).some(r=>r.characterId===person.id));
- const storyRefs=pItems("Глава").reduce((n,ch)=>n+(ch.storyBlocks||[]).filter(b=>(b.participants||"").includes(person.title)).length,0);
+ const storyRefs=pItems("Глава").reduce((n,ch)=>n+(ch.storyBlocks||[]).filter(b=>String(b.participants||"").toLocaleLowerCase("ru").includes(String(person.title||"").toLocaleLowerCase("ru"))).length,0);
  const channelRefs=linked?chats().filter(ch=>charsOf(ch).includes(person.characterId)).length:0;
- if(!confirm("Удалить персонажа «"+person.title+"» из проекта?\n\nСвязанные данные:\n"+storyRefs+" упоминаний в сюжетных переписках\n"+relations.length+" общих связей\n"+channelRefs+" чатов/каналов\n\nСам профиль аккаунта и переписки не удаляются."))return;
+ const locationRefs=pItems("Локация").filter(location=>(location.locationCharacters||[]).some(entry=>entry.characterId===person.id)).length;
+ const linkedNotes=pItems("Заметка").filter(note=>note.characterId===person.id||note.linkedCharacterId===person.id).length;
+ if(!confirm("Удалить персонажа «"+person.title+"» из проекта?\n\nСвязанные данные:\n"+storyRefs+" упоминаний в сюжетных переписках\n"+relations.length+" общих связей\n"+channelRefs+" чатов/каналов\n"+locationRefs+" локаций\n"+linkedNotes+" заметок\n\nПереписки, заметки и глобальный профиль не удаляются. Ссылки на персонажа в локациях будут очищены."))return;
  for(const relation of relations)await deleteDoc(doc(db,"universeItems",relation.id));
+ for(const location of pItems("Локация").filter(location=>(location.locationCharacters||[]).some(entry=>entry.characterId===person.id)))await updateDoc(doc(db,"universeItems",location.id),{locationCharacters:(location.locationCharacters||[]).filter(entry=>entry.characterId!==person.id),updatedAt:serverTimestamp()});
  await deleteDoc(doc(db,"universeItems",person.id));
  for(const owner of legacy)await updateDoc(doc(db,"universeItems",owner.id),{characterRelations:(owner.characterRelations||[]).filter(r=>r.characterId!==person.id),updatedAt:serverTimestamp()});
  renderAuthorPage();
