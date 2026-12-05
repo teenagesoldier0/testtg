@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#eef2f6">
   <meta name="description" content="CHARACTER MESSENGER — пространство для общения персонажей">
   <title>CHARACTER MESSENGER</title>
-  <link rel="stylesheet" href="style.css?v=20261204-boost-1">
+  <link rel="stylesheet" href="style.css?v=20261205-author-corner-1">
 </head>
 <body>
   <form id="auth" class="card">
@@ -27,6 +27,7 @@
         <button type="button" data-filter="direct" title="Личные сообщения" aria-label="Личные сообщения">◉</button>
         <button type="button" data-filter="group" title="Группы" aria-label="Группы">♧</button>
         <button type="button" data-filter="channel" title="Каналы" aria-label="Каналы">▤</button>
+        <button type="button" data-filter="author" title="Авторский уголок" aria-label="Авторский уголок">✒</button>
       </div>
       <div id="sidebarContent">
       <header>
@@ -83,6 +84,7 @@
         </form>
         <input id="file" type="file" hidden>
       </div>
+      <div id="authorPage" hidden></div>
     </section>
   </main>
 
@@ -102,6 +104,6 @@
       if (out) out.textContent = "Ошибка запуска: " + (event.reason?.message || event.reason || "неизвестная ошибка");
     });
   </script>
-  <script type="module" src="app.js?v=20261204-persona-switch-1"></script>
+  <script type="module" src="app.js?v=20261205-author-corner-1"></script>
 </body>
 </html>
