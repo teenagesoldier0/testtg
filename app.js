@@ -1338,7 +1338,31 @@ function renderAuthorPage(){
  }
  const cat=selectedUniverseCategory==="Локации"?"Локация":"Переписка";
  const items=cat==="Переписка"?[...pItems("Переписка"),...pItems("Переписки")]:pItems(cat);
- page.replaceChildren(head,hero,top,h("div",{className:"project-section-actions"},btn("＋ Добавить",()=>cat==="Переписка"?editUniverseItem(null,universe):editPItem(null,cat))),items.length?h("div",{className:"universe-entry-list"},...items.map(x=>h("article",{className:"universe-entry"},h("b",{},x.title),h("p",{},x.description||""),h("p",{},(x.content||"").slice(0,400)),btn("Изменить",()=>editPItem(x,cat),"ghost"),btn("Удалить",()=>pDelete(x),"ghost")))):h("div",{className:"author-empty"},h("b",{},"Пока пусто"),h("p",{},"Добавь первый материал.")));
+ page.replaceChildren(head,hero,top,h("div",{className:"project-section-actions"},btn("＋ Добавить",()=>cat==="Переписка"?editUniverseItem(null,universe):editPItem(null,cat))),items.length?h("div",{className:"universe-entry-list"},...items.map(x=>h("article",{className:"universe-entry"},h("b",{},x.title),h("p",{},x.description||""),h("p",{},(x.content||"").slice(0,400)),btn("Изменить",()=>editPItem(x,cat),"ghost"),x.chatId?btn("Открыть архив",()=>viewProjectConversation(x),"ghost"):null,btn("Удалить",()=>pDelete(x),"ghost")))):h("div",{className:"author-empty"},h("b",{},"Пока пусто"),h("p",{},"Добавь первый материал.")));
+}
+async function viewProjectConversation(item){
+ const chatId=item?.chatId;
+ const source=chats().find(c=>c.id===chatId);
+ if(!chatId||!source)return alert("Связанная переписка больше недоступна в этом аккаунте.");
+ const wrap=h("div",{className:"project-chat-archive"});
+ wrap.append(h("p",{className:"project-chat-archive-info"},"Архив связан с исходной перепиской. Сообщения здесь только для чтения; изменения в этом окне не создают копий."));
+ modal("Архив · "+(item.title||chatName(source)),wrap);
+ try{
+  const snap=await getDocs(query(collection(db,"chats",chatId,"messages"),orderBy("createdAt","asc")));
+  const docs=docsOf(snap);
+  if(!docs.length){wrap.append(h("p",{},"В этой переписке пока нет сообщений."));return;}
+  docs.forEach(message=>{
+   const persona=message.persona&&chars[message.persona]?chars[message.persona].name:(users[message.uid]?.name||"Участник");
+   const time=message.createdAt?.toDate?message.createdAt.toDate().toLocaleString("ru-RU"):"";
+   const bubble=h("article",{className:"project-chat-archive-message"},h("div",{className:"project-chat-archive-meta"},h("b",{},persona),h("small",{},time)));
+   if(message.text)bubble.append(h("p",{},message.text));
+   if(message.kind==="photo"&&message.data?.startsWith("data:image/"))bubble.append(h("img",{src:message.data,alt:"Изображение сообщения"}));
+   if(message.kind==="video"&&message.data?.startsWith("data:video/"))bubble.append(h("video",{src:message.data,controls:true}));
+   if(message.kind==="file")bubble.append(h("small",{},message.fileName||"Файл"));
+   if(message.kind==="poll")bubble.append(h("small",{},"Опрос: "+(message.pollQuestion||message.text||"")));
+   wrap.append(bubble);
+  });
+ }catch(e){wrap.append(h("p",{},"Не удалось загрузить архив. Проверь доступ к исходной переписке."));fail(e);}
 }
 function editProjectToolItem(item,cat){
  const title=h("input",{value:item?.title||"",placeholder:cat==="Вдохновение"?"Название референса":cat==="Событие"?"Название события":cat==="Термин"?"Термин / имя":"Название предмета",maxLength:90});
