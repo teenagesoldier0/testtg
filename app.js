@@ -1357,9 +1357,12 @@ function editPItem(item,cat){
 function openProjectCharacter(item){
  const linked=item.characterId?chars[item.characterId]:null,rows=CHAR_PROFILE_FIELDS.filter(([key])=>profileValue(linked,key).trim()).map(([key,label])=>h("section",{className:"char-profile-section"},h("b",{},label),h("p",{},profileValue(linked,key))));
  const gallery=pItems("Галерея").filter(x=>x.characterId===item.id),galleryBox=h("div",{className:"project-character-gallery"},h("h4",{},"Галерея персонажа"));
+ const linkedPeople=pItems("Персонаж"),relationshipBox=h("section",{className:"project-character-relations"},h("h4",{},"Друзья и знакомые"));
+ (item.characterRelations||[]).forEach(rel=>{const target=linkedPeople.find(p=>p.id===rel.characterId),targetChar=target?.characterId?chars[target.characterId]:null;if(target)relationshipBox.append(h("article",{className:"project-character-relation"},h("b",{},targetChar?.name||target.title),h("small",{},rel.type||"Знакомые"),rel.notes?h("p",{},rel.notes):null));});
+ const personalNotes=item.characterNotes||"";
  gallery.forEach(pic=>galleryBox.append(h("figure",{className:"project-gallery-item"},pic.content?h("img",{src:pic.content,alt:pic.title||""}):null,h("figcaption",{},pic.title||"Изображение"),btn("Удалить",()=>pDelete(pic),"ghost"))));
  const upload=picker(),caption=h("input",{placeholder:"Подпись к изображению",maxLength:90});
- const body=h("div",{className:"project-character-detail"},linked?.avatar?h("img",{className:"project-character-avatar",src:linked.avatar,alt:linked.name}):h("div",{className:"project-character-avatar"},"♙"),h("h3",{},linked?.name||item.title),linked?h("small",{},"Связанный профиль аккаунта · анкета общая для проектов"):h("p",{},"Основной профиль не привязан."),h("div",{className:"project-character-profile"},...(rows.length?rows:[h("p",{},"Анкета пока не заполнена.")])),galleryBox,h("label",{},"Добавить изображение",upload),caption,btn("＋ Загрузить в галерею",run(async()=>{if(!upload.files[0])return alert("Выбери изображение");const image=await compress(upload.files[0],1000,44000);await addDoc(collection(db,"universeItems"),{owner:me.uid,universeId:selectedUniverseId,type:"work",category:"Галерея",title:caption.value.trim()||"Изображение",description:"",content:image,characterId:item.id,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});dlg.close();openProjectCharacter(item);})));
+ const body=h("div",{className:"project-character-detail"},linked?.avatar?h("img",{className:"project-character-avatar",src:linked.avatar,alt:linked.name}):h("div",{className:"project-character-avatar"},"♙"),h("h3",{},linked?.name||item.title),linked?h("small",{},"Связанный профиль аккаунта · анкета общая для проектов"):h("p",{},"Основной профиль не привязан."),h("div",{className:"project-character-profile"},...(rows.length?rows:[h("p",{},"Анкета пока не заполнена.")])),relationshipBox,h("section",{className:"project-character-notes"},h("h4",{},"Заметки по персонажу"),h("p",{},personalNotes||"Заметок пока нет.")),galleryBox,h("label",{},"Добавить изображение",upload),caption,btn("＋ Загрузить в галерею",run(async()=>{if(!upload.files[0])return alert("Выбери изображение");const image=await compress(upload.files[0],1000,44000);await addDoc(collection(db,"universeItems"),{owner:me.uid,universeId:selectedUniverseId,type:"work",category:"Галерея",title:caption.value.trim()||"Изображение",description:"",content:image,characterId:item.id,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});dlg.close();openProjectCharacter(item);})));
  modal("Персонаж проекта · "+item.title,body,btn("Открыть основной профиль",()=>linked?viewCharProfile(item.characterId):editPItem(item,"Персонаж"),"ghost"),btn("Редактировать связь с профилем",()=>editPItem(item,"Персонаж"),"ghost"));
 }
 function openRelationHistory(relation){
@@ -2136,9 +2139,10 @@ function editChar(id) {
       dlg.close();
     })),
     id && btn("Удалить персонажа", run(async () => {
-      const projectRefs=universeItems.filter(item=>item.characterId===id||item.characterRelations?.some(rel=>rel.characterId===id));
+      const allItems=await getDocs(query(collection(db,"universeItems"),where("owner","==",me.uid)));
+      const projectRefs=allItems.docs.map(d=>({id:d.id,...d.data()})).filter(item=>item.characterId===id||item.characterRelations?.some(rel=>rel.characterId===id));
       const chatRefs=chats().filter(ch=>charsOf(ch).includes(id));
-      if(!confirm("Удалить персонажа «"+c.name+"»?\n\nБудут затронуты:\n"+projectRefs.length+" материалов и отношений в проектах\n"+chatRefs.length+" чатов / групп / каналов\n\nСами переписки и проектные записи останутся, но связь с общим профилем будет снята. Продолжить?"))return;
+      if(!confirm("Удалить персонажа «"+c.name+"»?\n\nБудут затронуты:\n"+projectRefs.length+" материалов и отношений во всех проектах\n"+chatRefs.length+" чатов / групп / каналов\n\nСами переписки и проектные записи останутся, но связь с общим профилем будет снята. Продолжить?"))return;
       await Promise.all(projectRefs.map(item=>updateDoc(doc(db,"universeItems",item.id),item.characterId===id?{characterId:"",updatedAt:serverTimestamp()}:{characterRelations:item.characterRelations.filter(rel=>rel.characterId!==id),updatedAt:serverTimestamp()})));
       dlg.close();await deleteDoc(doc(db,"chars",id));
     }), "ghost"));
