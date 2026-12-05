@@ -1197,6 +1197,29 @@ function openRelationHistory(relation){
 }
 
 function pDelete(item){if(confirm("Удалить материал?"))deleteDoc(doc(db,"universeItems",item.id)).catch(fail);}
+function editStoryConversationBlock(block,card,active,onChange){
+ const kind=h("select",{},new Option("Личная переписка","direct"),new Option("Групповая переписка","group"),new Option("Пост в канале","channel"));
+ kind.value=block.kind||"direct";
+ const participants=h("input",{value:block.participants||"",placeholder:"Участники / автор",maxLength:300});
+ const date=h("input",{value:block.date||"",placeholder:"Дата и время",maxLength:80});
+ const heading=h("input",{value:block.title||"",placeholder:"Название блока",maxLength:100});
+ const transcript=h("textarea",{value:block.text||"",rows:10,maxLength:12000});
+ modal("Изменить встроенный блок",
+  h("label",{},"Тип",kind),h("label",{},"Участники / автор",participants),
+  h("label",{},"Дата и время",date),h("label",{},"Заголовок",heading),
+  h("label",{},"Сообщения / публикация",transcript),
+  btn("Сохранить изменения",run(()=>{
+   Object.assign(block,{kind:kind.value,participants:participants.value.trim(),date:date.value.trim(),title:heading.value.trim(),text:transcript.value.trim()});
+   card.dataset.storyKind=block.kind;
+   card.replaceChildren();
+   const top=document.createElement("div");top.textContent=({direct:"ЛИЧНАЯ ПЕРЕПИСКА",group:"ГРУППОВАЯ ПЕРЕПИСКА",channel:"ПОСТ В КАНАЛЕ"}[block.kind])+(block.title?" · "+block.title:"");
+   const meta=document.createElement("div");meta.textContent=[block.participants,block.date].filter(Boolean).join(" · ");
+   const body=document.createElement("div");body.textContent=block.text;
+   card.append(top,meta,body);card.title="Нажми, чтобы изменить этот блок";
+   onChange();dlg.close();
+  }))
+ );
+}
 function storyWordCount(text){return (String(text||"").trim().match(/\S+/g)||[]).length;}
 function sanitizeStoryHtml(raw){
  const parsed=new DOMParser().parseFromString(String(raw||""),"text/html");
@@ -1255,8 +1278,9 @@ function renderAuthorPage(){
     const top=document.createElement("div");top.className="story-embedded-chat-top";top.textContent=({direct:"ЛИЧНАЯ ПЕРЕПИСКА",group:"ГРУППОВАЯ ПЕРЕПИСКА",channel:"ПОСТ В КАНАЛЕ"}[block.kind]||"ВСТРОЕННЫЙ БЛОК")+(block.title?" · "+block.title:"");
     const meta=document.createElement("div");meta.className="story-embedded-chat-meta";meta.textContent=[block.participants,block.date].filter(Boolean).join(" · ");
     const body=document.createElement("div");body.className="story-embedded-chat-body";body.textContent=block.text||"";
-    const edit=document.createElement("button");edit.type="button";edit.className="story-embedded-chat-edit";edit.textContent="Изменить блок";edit.addEventListener("click",()=>editStoryConversationBlock(block,card,active,scheduleChapterSave));
-    card.append(top,meta,body,edit);
+    card.append(top,meta,body);
+    card.title="Нажми, чтобы изменить этот блок";
+    card.addEventListener("click",()=>editStoryConversationBlock(block,card,active,scheduleChapterSave));
    });
    const notes=h("textarea",{className:"story-textarea story-notes",value:active.description||"",placeholder:"Заметки к этой главе…",hidden:true});
    const format=h("div",{className:"story-toolbar"});
