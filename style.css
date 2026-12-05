@@ -658,3 +658,5 @@ section.author-mode>#messages,section.author-mode>#join,section.author-mode>#com
 .story-scene-remove{flex:0 0 30px;min-width:30px;padding:4px;color:var(--danger,#b45b67)}
 .story-scene-remove:hover{background:rgba(190,75,90,.12)}
 .story-scene-nav-row{padding:2px 0}
+
+.story-scene-nav .story-scene-jump{min-width:0}
