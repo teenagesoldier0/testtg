@@ -1188,8 +1188,8 @@ function sanitizeStoryHtml(raw){
 }
 function storyContentHtml(value){
  const raw=String(value||"");
- if(/<\\/?[a-z][^>]*>/i.test(raw))return sanitizeStoryHtml(raw);
- const box=document.createElement("div");box.textContent=raw;return box.innerHTML.replace(/\\n/g,"<br>");
+ if(/<\/?[a-z][^>]*>/i.test(raw))return sanitizeStoryHtml(raw);
+ const box=document.createElement("div");box.textContent=raw;return box.innerHTML.replace(/\n/g,"<br>");
 }
 function renderAuthorPage(){
  const page=$("authorPage");if(!page||!me||!authorMode)return;
