@@ -1530,16 +1530,23 @@ function renderAuthorPage(){
     body.append(cards,activity,progress,recentBox);return;
    }
    const cat=toolMap[activeTool],items=pItems(cat);
-   body.append(h("div",{className:"project-section-actions"},h("p",{},activeTool==="Мудборд"?"Собирай визуальные референсы и атмосферу истории.":activeTool==="Хронология"?"Расположи события истории по датам.":activeTool==="Глоссарий"?"Храни термины, имена, названия и правила мира.":"Каталог важных предметов, их владельцев и истории."),btn("＋ Добавить",()=>editProjectToolItem(null,cat))));
+   const actions=h("div",{className:"project-section-actions"},h("p",{},activeTool==="Мудборд"?"Собирай визуальные референсы и атмосферу истории.":activeTool==="Хронология"?"Генерируй сюжетные зацепки и объединяй события в последовательности.":activeTool==="Глоссарий"?"Храни термины, имена, названия и правила мира.":"Каталог важных предметов, их владельцев и истории."));
+   if(activeTool==="Хронология")actions.append(btn("✦ Генератор событий",()=>openProjectEventGenerator()));
+   actions.append(btn("＋ Добавить",()=>editProjectToolItem(null,cat)));body.append(actions);
    if(!items.length){body.append(h("div",{className:"author-empty"},h("b",{},"Пока пусто"),h("p",{},"Добавь первую запись — она сохранится в этом проекте.")));return;}
    if(activeTool==="Мудборд"){
     const grid=h("div",{className:"project-moodboard"});
     items.forEach(item=>grid.append(h("article",{className:"project-mood-card"},item.content&&item.content.startsWith("data:image/")?h("img",{src:item.content,alt:item.title}):h("div",{className:"project-mood-placeholder"},"▧"),h("b",{},item.title),h("p",{},item.description||""),h("div",{className:"project-card-actions"},btn("Изменить",()=>editProjectToolItem(item,cat),"ghost"),btn("Удалить",()=>pDelete(item),"ghost")))));
     body.append(grid);
    }else if(activeTool==="Хронология"){
-    const sorted=[...items].sort((a,b)=>(a.eventDate||"").localeCompare(b.eventDate||""));
-    const timeline=h("div",{className:"project-timeline"});
-    sorted.forEach(item=>timeline.append(h("article",{className:"project-timeline-event"},h("time",{},item.eventDate?new Date(item.eventDate+"T00:00:00").toLocaleDateString("ru-RU"):"Дата не указана"),h("div",{},h("b",{},item.title),h("p",{},item.description||item.content||""),item.chapterName?h("small",{},"Глава: "+item.chapterName):null,btn("Изменить",()=>editProjectToolItem(item,cat),"ghost"),btn("Удалить",()=>pDelete(item),"ghost")))));
+    const sorted=[...items].sort((a,b)=>(a.eventDate||"").localeCompare(b.eventDate||"")||(Number(a.chainOrder||0)-Number(b.chainOrder||0)));
+    const timeline=h("div",{className:"project-timeline"}),chains=new Map();
+    sorted.forEach(item=>{const key=item.chainName||"Отдельные события";if(!chains.has(key))chains.set(key,[]);chains.get(key).push(item);});
+    [...chains.entries()].forEach(([name,events])=>{
+     const group=h("section",{className:"project-event-chain"},h("div",{className:"project-event-chain-heading"},h("b",{},name),h("small",{},events.length+" событий")));
+     events.forEach((item,index)=>group.append(h("article",{className:"project-timeline-event"},h("span",{className:"project-event-order"},item.chainName?String(item.chainOrder||index+1):"•"),h("time",{},item.eventDate?new Date(item.eventDate+"T00:00:00").toLocaleDateString("ru-RU"):"Дата не указана"),h("div",{},h("b",{},item.title),h("p",{},item.description||item.content||""),item.chapterName?h("small",{},"Глава: "+item.chapterName):null,btn("Изменить",()=>editProjectToolItem(item,cat),"ghost"),btn("Удалить",()=>pDelete(item),"ghost")))));
+     timeline.append(group);
+    });
     body.append(timeline);
    }else{
     const list=h("div",{className:"project-tool-list"});
@@ -1674,11 +1681,37 @@ async function viewProjectConversation(item){
   });
  }catch(e){wrap.append(h("p",{},"Не удалось загрузить архив. Проверь доступ к исходной переписке."));fail(e);}
 }
+function openProjectEventGenerator(){
+ const modes=[
+  ["Конфликт","Кто-то требует от героя невозможного. Что он готов потерять, если откажется?"],
+  ["Открытие","Герой находит улику, которая противоречит всему, что он знал. Кто пытался её скрыть?"],
+  ["Отношения","Два персонажа вынуждены провести время вместе после неприятного происшествия. Что меняется между ними?"],
+  ["Тайна","В привычном месте обнаруживается деталь, которой раньше не было. Кто знает о ней больше остальных?"],
+  ["Поворот","Союзник совершает поступок, который выглядит предательством. Какова настоящая причина?"],
+  ["Последствие","Старое решение героя неожиданно возвращается. Кто теперь расплачивается за него?"],
+  ["Передышка","После напряжённого периода персонажи получают редкий спокойный момент. Что нарушает его?"],
+  ["Выбор","Герою предлагают два пути, и оба имеют цену. Какой выбор изменит дальнейший сюжет?"]
+ ];
+ const mode=h("select",{},...modes.map((m,i)=>new Option(m[0],String(i))));
+ const seed=h("div",{className:"project-event-generator-prompt"});
+ const title=h("input",{placeholder:"Название события",maxLength:90});
+ const description=h("textarea",{rows:4,maxLength:3000,placeholder:"Разверни идею: участники, причина, конфликт и последствия…"});
+ const reroll=()=>{const m=modes[Number(mode.value)]||modes[0];seed.replaceChildren(h("b",{},m[0]),h("p",{},m[1]));};
+ mode.onchange=reroll;reroll();
+ modal("Генератор сюжетных событий",h("p",{className:"project-form-hint"},"Генератор предлагает зацепку, а не пишет сюжет за тебя. Можно перегенерировать идею и изменить её перед сохранением."),h("label",{},"Тип события",mode),seed,btn("↻ Другая идея",()=>{mode.value=String((Number(mode.value)+1+Math.floor(Math.random()*(modes.length-1)))%modes.length);reroll();},"ghost"),h("label",{},"Название",title),h("label",{},"Твоя версия события",description),btn("Добавить в хронологию",run(async()=>{
+  const prompt=modes[Number(mode.value)]||modes[0];if(!title.value.trim())title.value=prompt[0]+": новая зацепка";
+  await addDoc(collection(db,"universeItems"),{owner:me.uid,universeId:selectedUniverseId,type:"work",category:"Событие",title:title.value.trim(),description:description.value.trim()||prompt[1],content:"",eventDate:"",chapterName:"",chainName:"",chainOrder:1,generatorType:prompt[0],createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+  dlg.close();renderAuthorPage();
+ })));
+}
 function editProjectToolItem(item,cat){
  const title=h("input",{value:item?.title||"",placeholder:cat==="Вдохновение"?"Название референса":cat==="Событие"?"Название события":cat==="Термин"?"Термин / имя":"Название предмета",maxLength:90});
  const description=h("textarea",{value:item?.description||"",placeholder:cat==="Вдохновение"?"Почему этот образ важен?":cat==="Событие"?"Что произошло?":cat==="Термин"?"Определение и значение":"Описание предмета",rows:4,maxLength:3000});
  const content=h("textarea",{value:cat==="Вдохновение"?"":item?.content||"",placeholder:cat==="Термин"?"Подробности, варианты написания…":cat==="Предмет"?"История, свойства, особенности…":"Дополнительные сведения…",rows:4,maxLength:12000});
  const date=h("input",{type:"date",value:item?.eventDate||""});
+ const chainName=h("input",{value:item?.chainName||"",placeholder:"Например: Тайна исчезновения",maxLength:100});
+ const chainOrder=h("input",{type:"number",min:1,max:999,value:item?.chainOrder||1});
+
  const owner=h("input",{value:item?.ownerName||"",placeholder:"Кто владеет предметом"});
  const chapter=h("select",{},new Option("Не привязывать к главе",""),...pItems("Глава").map(ch=>new Option(ch.title,ch.title)));
  chapter.value=item?.chapterName||"";
@@ -1688,13 +1721,13 @@ function editProjectToolItem(item,cat){
  file.onchange=async()=>{if(!file.files[0])return;try{image=await compress(file.files[0],1000,44000);preview.replaceChildren(h("img",{src:image,alt:"Предпросмотр"}));}catch(e){fail(e);}};
  let fields=[h("label",{},"Название",title),h("label",{},"Описание",description)];
  if(cat==="Вдохновение")fields.push(h("label",{},"Изображение (до 44 КБ после сжатия)",file),preview);
- if(cat==="Событие")fields.push(h("label",{},"Дата события",date),h("label",{},"Связанная глава",chapter),h("label",{},"Подробности",content));
+ if(cat==="Событие")fields.push(h("label",{},"Дата события",date),h("label",{},"Связанная глава",chapter),h("label",{},"Цепочка событий (общее название)",chainName),h("label",{},"Порядок в цепочке",chainOrder),h("label",{},"Подробности",content));
  if(cat==="Термин")fields.push(h("label",{},"Расшифровка / подробности",content));
  if(cat==="Предмет")fields.push(h("label",{},"Владелец",owner),h("label",{},"Глава появления",chapter),h("label",{},"История и свойства",content));
  modal(item?"Изменить запись":"Добавить · "+({Вдохновение:"мудборд",Событие:"событие",Термин:"термин",Предмет:"предмет"}[cat]||cat),...fields,btn("Сохранить",run(async()=>{
   if(!title.value.trim())return alert("Добавь название");
   const data={owner:me.uid,universeId:selectedUniverseId,type:"work",category:cat,title:title.value.trim(),description:description.value.trim(),content:cat==="Вдохновение"?image:content.value.trim(),updatedAt:serverTimestamp()};
-  if(cat==="Событие"){data.eventDate=date.value;data.chapterName=chapter.value;}
+  if(cat==="Событие"){data.eventDate=date.value;data.chapterName=chapter.value;data.chainName=chainName.value.trim();data.chainOrder=Math.max(1,Number(chainOrder.value)||1);}
   if(cat==="Предмет"){data.ownerName=owner.value.trim();data.chapterName=chapter.value;}
   if(item)await updateDoc(doc(db,"universeItems",item.id),data);else await addDoc(collection(db,"universeItems"),{...data,createdAt:serverTimestamp()});
   dlg.close();
