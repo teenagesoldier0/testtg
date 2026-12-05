@@ -615,3 +615,24 @@ section.author-mode>#messages,section.author-mode>#join,section.author-mode>#com
 .project-legacy-conversations h3{margin:0 0 6px}
 .project-legacy-conversations .project-conversation-card{padding:12px 0;border-bottom:1px solid #edf0f2}
 @media(max-width:680px){.project-conversation-search{max-width:none}.project-conversation-index{grid-template-columns:1fr}.project-embedded-index-card{padding:13px}}
+
+/* Мессенджерный вид встроенных переписок в тексте главы */
+.story-embedded-chat{display:block;max-width:760px;margin:18px auto;padding:14px;border:1px solid #dce5eb;border-radius:16px;background:#f7fafc;box-shadow:0 2px 8px rgba(38,52,66,.05);cursor:pointer;user-select:none}
+.story-embedded-chat-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:10px;font-weight:800;letter-spacing:.07em;color:#627786;margin-bottom:8px}
+.story-embedded-chat-meta{font-size:11px;color:#7a8994;margin-bottom:10px}
+.story-message-list{display:flex;flex-direction:column;gap:9px;padding:4px 0}
+.story-message-row{display:flex;align-items:flex-end;gap:7px;max-width:92%}
+.story-message-row.right{align-self:flex-end;flex-direction:row}
+.story-message-row.left{align-self:flex-start}
+.story-message-avatar{width:28px;height:28px;flex:0 0 28px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#dceaf4;color:#36536a;font-size:12px;font-weight:700}
+.story-message-row.right .story-message-avatar{background:#d5f0dc;color:#315b3b}
+.story-message-bubble{min-width:0;padding:8px 11px;border-radius:13px 13px 13px 4px;background:#fff;border:1px solid #e6edf1;box-shadow:0 1px 2px rgba(38,52,66,.04)}
+.story-message-row.right .story-message-bubble{border-radius:13px 13px 4px 13px;background:#e8f5eb;border-color:#d6eadd}
+.story-message-name{display:block;margin-bottom:3px;font-size:11px;color:#617887}
+.story-message-text,.story-channel-text{font-size:13px;line-height:1.5;color:#263442;white-space:pre-wrap;overflow-wrap:anywhere}
+.story-message-empty{padding:12px;text-align:center;color:#83919a;font-size:12px}
+.story-channel-post{padding:12px;border:1px solid #e3eaf0;border-radius:12px;background:#fff}
+.story-channel-author{display:flex;align-items:center;gap:8px;margin-bottom:9px;color:#334b5c;font-size:13px}
+.story-channel-author .story-message-avatar{width:32px;height:32px;flex-basis:32px}
+.story-channel-text{font-size:14px}
+@media(max-width:600px){.story-embedded-chat{margin:14px 0;padding:11px}.story-message-row{max-width:100%}.story-message-bubble{padding:7px 9px}}
