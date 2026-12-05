@@ -538,3 +538,25 @@ section.author-mode>#messages,section.author-mode>#join,section.author-mode>#com
 .project-activity-day b{font-size:11px;color:#6e687d}.project-activity-day small{font-size:10px;color:#9893a2}
 .project-progress-track{height:10px;border-radius:20px;background:#f0edf4;overflow:hidden}.project-progress-track span{display:block;height:100%;border-radius:20px;background:#b9d8c6}
 .project-recent-row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #f0eef3;font-size:12px}.project-recent-row small{color:#9994a3}
+
+/* Инструменты автора: мудборд, хронология, глоссарий и каталог */
+.project-tool-tabs{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px}
+.project-tool-tabs button{white-space:nowrap;flex:none;padding:8px 11px;border-radius:20px;background:#fff;color:#777187;box-shadow:none;font-size:12px}
+.project-tool-tabs button.selected{background:#e4e0ed;color:#514b64}
+.project-tool-body{display:flex;flex-direction:column;gap:12px;min-width:0}
+.project-moodboard{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.project-mood-card,.project-tool-card{display:flex;flex-direction:column;gap:8px;padding:11px;border:1px solid #e9e6ef;border-radius:14px;background:#fff;min-width:0}
+.project-mood-card img{width:100%;height:160px;object-fit:cover;border-radius:10px}
+.project-mood-placeholder,.project-mood-preview{display:grid;place-items:center;min-height:130px;border-radius:10px;background:#f0edf5;color:#8b849b}
+.project-mood-card p,.project-tool-card p{margin:0;color:#6d6879;font-size:12px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.project-mood-preview img{max-width:100%;max-height:230px;object-fit:contain}
+.project-card-actions{display:flex;gap:5px;flex-wrap:wrap;margin-top:auto}
+.project-card-actions button{padding:6px 9px;background:#f7f6f9;color:#6d6879;box-shadow:none;font-size:11px}
+.project-timeline{display:flex;flex-direction:column;gap:0;border-left:2px solid #e4dfec;margin-left:10px;padding-left:17px}
+.project-timeline-event{position:relative;display:flex;flex-direction:column;gap:5px;padding:0 0 18px}
+.project-timeline-event:before{content:"";position:absolute;left:-24px;top:3px;width:10px;height:10px;border-radius:50%;background:#b9aecf;border:2px solid #f1f0f5}
+.project-timeline-event time{font-size:11px;color:#918b9d}.project-timeline-event p{margin:5px 0;color:#6d6879;font-size:13px;white-space:pre-wrap}
+.project-tool-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:9px}
+.project-tool-card{flex-direction:row;align-items:flex-start;justify-content:space-between}
+.project-tool-card>div:first-child{min-width:0;display:flex;flex-direction:column;gap:6px}.project-tool-card small{font-size:11px;color:#918b9d}.project-tool-detail{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:600px){.project-moodboard{grid-template-columns:repeat(2,minmax(0,1fr))}.project-tool-card{flex-direction:column}}
