@@ -746,3 +746,39 @@ section.author-mode>#messages,section.author-mode>#join,section.author-mode>#com
 .project-event-chain-picker{display:grid;gap:5px}
 .project-event-chain-choice{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:9px;padding:7px;border-radius:8px;background:var(--panel,#fff)}
 .project-event-chain-choice small{color:var(--muted,#888);font-size:11px}
+
+
+/* Полноценная анкета локации по визуальному эталону */
+.project-location-editor{min-width:min(100%,680px);max-width:820px}
+.project-location-editor-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:4px 0 16px}
+.project-location-editor-head>div{display:grid;gap:4px}
+.project-location-editor-head small,.project-location-draft{font-size:12px;color:var(--muted,#888)}
+.project-location-draft{padding:5px 9px;border-radius:20px;background:#e8f5eb;color:#39734b}
+.project-location-tabs{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0 18px;border-bottom:1px solid var(--border,#e5e5e5);padding-bottom:10px}
+.project-location-tabs button{border-radius:22px;padding:8px 13px}
+.project-location-tabs button.selected{background:#242424;color:#fff}
+.project-location-editor-body{max-height:min(65vh,680px);overflow:auto;padding:2px 3px 12px}
+.project-location-tab-panel{display:flex;flex-direction:column;gap:12px}
+.project-location-tab-panel h4{margin:8px 0 0}
+.project-location-tab-panel label{display:flex;flex-direction:column;gap:6px}
+.project-location-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.project-location-editor-footer{display:flex;justify-content:space-between;gap:10px;padding-top:14px;border-top:1px solid var(--border,#e5e5e5);margin-top:8px}
+.project-location-people{display:flex;flex-direction:column;gap:7px}
+.project-location-person-row{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(130px,.7fr);align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--border,#e6e6e6);border-radius:10px}
+.project-location-person-row select{min-width:0}
+.project-location-system-tag{padding:13px;border-radius:12px;background:var(--surface-2,#f4f2f7);border:1px solid var(--border,#e7e2ec)}
+.project-location-system-tag small{display:block;font-size:10px;letter-spacing:.08em;opacity:.65}
+.project-location-system-tag b{display:block;font-size:18px;margin:6px 0}
+.project-location-system-tag p{font-size:12px;margin:0;opacity:.7}
+.project-location-mentions{display:flex;flex-direction:column;gap:8px;margin:5px 0}
+.project-location-mentions-head{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.project-location-mentions-head small,.project-location-mention small{font-size:11px;color:var(--muted,#888)}
+.project-location-mention{padding:11px;border:1px solid var(--border,#e6e6e6);border-radius:11px}
+.project-location-mention p{font-size:12px;line-height:1.45;margin:7px 0;opacity:.8}
+.project-location-upload{display:flex;flex-direction:column;gap:9px;padding:13px;border:1px solid var(--border,#e5e5e5);border-radius:12px}
+.project-location-cover-preview img{display:block;max-width:100%;max-height:180px;object-fit:cover;border-radius:10px}
+.project-location-gallery{display:flex;flex-wrap:wrap;gap:8px}
+.project-location-gallery img{width:90px;height:90px;object-fit:cover;border-radius:9px}
+.project-location-gallery-item{position:relative;margin:0}
+.project-location-gallery-item button{position:absolute;right:3px;top:3px;min-width:24px;padding:2px}
+@media(max-width:600px){.project-location-two{grid-template-columns:1fr}.project-location-person-row{grid-template-columns:auto 1fr}.project-location-person-row select{grid-column:2}.project-location-editor{min-width:0}.project-location-editor-body{max-height:62vh}}
