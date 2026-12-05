@@ -1369,7 +1369,7 @@ function renderAuthorPage(){
  }
  if(selectedUniverseCategory==="Инструменты"){
   const chapters=pItems("Глава"),people=pItems("Персонаж"),locations=pItems("Локация");
-  const conversations=[...pItems("Переписка"),...pItems("Переписки")];
+  const conversations=chapters.reduce((sum,ch)=>sum+(ch.storyBlocks||[]).length,0);
   const plain=value=>{const box=document.createElement("div");box.innerHTML=String(value||"");return box.textContent||"";};
   const words=chapters.reduce((sum,ch)=>sum+storyWordCount(plain(ch.content)),0);
   const completed=chapters.filter(ch=>storyWordCount(plain(ch.content))>0).length;
@@ -1447,26 +1447,50 @@ function renderAuthorPage(){
   search.oninput=draw;draw();
   page.replaceChildren(head,hero,top,h("div",{className:"project-section-actions"},search,btn("＋ Новая локация",()=>editPItem(null,"Локация"))),map,grid);return;
  }
- const cat="Переписка",items=[...pItems("Переписка"),...pItems("Переписки")];
- const actions=h("div",{className:"project-conversation-actions"},
-  btn("＋ Привязать существующий чат",()=>editPItem(null,cat)),
-  btn("＋ Создать группу проекта",()=>newChat("group",universe.id),"ghost"),
-  btn("＋ Создать канал проекта",()=>newChat("channel",universe.id),"ghost"));
- const cards=items.length?h("div",{className:"universe-entry-list"},...items.map(x=>{
-  const source=chats().find(c=>c.id===x.chatId);
-  const chapters=(x.chapterIds||[]).map(id=>pItems("Глава").find(ch=>ch.id===id)?.title).filter(Boolean);
-  return h("article",{className:"universe-entry project-conversation-card"},
-   h("div",{className:"project-conversation-heading"},h("b",{},x.title),h("span",{className:"project-conversation-type"},({direct:"Личное сообщение",group:"Группа",channel:"Канал"}[x.chatType||source?.type]||"Переписка"))),
-   h("p",{},x.description||"Авторские заметки не добавлены."),
-   chapters.length?h("small",{className:"project-form-hint"},"Главы: "+chapters.join(", ")):h("small",{className:"project-form-hint"},"Не привязана к главам"),
-   h("div",{className:"project-conversation-buttons"},
-    x.chatId?btn("Открыть архив",()=>viewProjectConversation(x)):null,
-    x.chatId&&source?btn("Перейти в чат",()=>openChat(x.chatId),"ghost"):null,
-    btn("Настроить",()=>editPItem(x,cat),"ghost"),
-    btn("Убрать из проекта",()=>pDelete(x),"ghost"))
-  );
- })):h("div",{className:"author-empty"},h("b",{},"Пока нет переписок"),h("p",{},"Привяжи существующий личный чат или создай отдельную группу / канал проекта."));
- page.replaceChildren(head,hero,top,actions,cards);
+ const chapters=pItems("Глава").sort((a,b)=>(Number(a.order??999999)-Number(b.order??999999)) || ((a.createdAt?.seconds||0)-(b.createdAt?.seconds||0)));
+ const embedded=chapters.flatMap(ch=>(ch.storyBlocks||[]).map(block=>({chapter:ch,block})));
+ const typeNames={direct:"Личная переписка",group:"Групповая переписка",channel:"Пост в канале"};
+ const search=h("input",{className:"project-conversation-search",placeholder:"Поиск по перепискам, участникам и главам…"});
+ let filter="Все";
+ const filters=["Все","Личные","Групповые","Каналы"];
+ const list=h("div",{className:"project-conversation-index"});
+ const draw=()=>{
+  const q=search.value.trim().toLocaleLowerCase("ru");
+  const visible=embedded.filter(({chapter,block})=>{
+   const typeOk=filter==="Все"||(filter==="Личные"&&block.kind==="direct")||(filter==="Групповые"&&block.kind==="group")||(filter==="Каналы"&&block.kind==="channel");
+   const text=[chapter.title,block.title,block.participants,block.text,typeNames[block.kind]].join(" ").toLocaleLowerCase("ru");
+   return typeOk&&(!q||text.includes(q));
+  });
+  list.replaceChildren();
+  if(!visible.length){list.append(h("div",{className:"author-empty"},h("b",{},"Пока нет встроенных переписок"),h("p",{},"Создай личную или групповую переписку либо пост прямо в редакторе нужной главы — здесь они появятся автоматически.")));return;}
+  visible.forEach(({chapter,block})=>{
+   const fullText=String(block.text||"");
+   list.append(h("article",{className:"project-conversation-card project-embedded-index-card"},
+    h("div",{className:"project-conversation-heading"},h("b",{},block.title||typeNames[block.kind]||"Переписка"),h("span",{className:"project-conversation-type"},typeNames[block.kind]||"Переписка")),
+    h("small",{className:"project-form-hint"},"Глава: "+chapter.title),
+    block.participants?h("small",{className:"project-conversation-participants"},block.participants):null,
+    block.date?h("small",{className:"project-conversation-date"},block.date):null,
+    h("p",{className:"project-conversation-preview"},fullText.slice(0,240)+(fullText.length>240?"…":"")),
+    h("div",{className:"project-conversation-buttons"},btn("Открыть и изменить",()=>{
+     selectedUniverseCategory="Сюжет";selectedChapterId=chapter.id;renderAuthorPage();
+     setTimeout(()=>{const card=[...$("authorPage").querySelectorAll("[data-story-block]")].find(node=>node.dataset.storyBlock===block.id);if(card){card.scrollIntoView({behavior:"smooth",block:"center"});card.click();}},120);
+    }))
+   ));
+  });
+ };
+ const filterBar=h("div",{className:"project-notes-filters"});
+ filters.forEach(name=>filterBar.append(btn(name,()=>{filter=name;filterBar.querySelectorAll("button").forEach(b=>b.classList.toggle("selected",b.textContent===name));draw();},name==="Все"?"selected":"ghost")));
+ search.oninput=draw;draw();
+ const legacyItems=[...pItems("Переписка"),...pItems("Переписки")];
+ const legacyBox=h("section",{className:"project-legacy-conversations"},h("h3",{},"Архивы ранее привязанных чатов"),h("p",{className:"project-form-hint"},"Это старые ссылки на обычные чаты приложения. Новые авторские переписки создаются внутри глав."));
+ legacyItems.forEach(item=>{
+  const source=chats().find(c=>c.id===item.chatId);
+  legacyBox.append(h("article",{className:"project-conversation-card"},
+   h("div",{className:"project-conversation-heading"},h("b",{},item.title),h("span",{className:"project-conversation-type"},({direct:"Личный чат",group:"Группа",channel:"Канал"}[item.chatType||source?.type]||"Архив"))),
+   h("div",{className:"project-conversation-buttons"},item.chatId?btn("Открыть архив",()=>viewProjectConversation(item)):null,btn("Убрать из проекта",()=>pDelete(item),"ghost"))
+  ));
+ });
+ page.replaceChildren(head,hero,top,h("div",{className:"project-section-actions"},search),filterBar,list,legacyItems.length?legacyBox:null);
 }
 async function viewProjectConversation(item){
  const chatId=item?.chatId;
