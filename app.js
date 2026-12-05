@@ -1237,15 +1237,41 @@ function editStoryConversationBlock(block,card,active,onChange){
   }))
  );
 }
+function renderStorySceneCard(card,scene){
+ card.className="story-scene-divider";card.contentEditable="false";card.dataset.sceneBlock=scene.id;card.replaceChildren();
+ const eyebrow=document.createElement("span");eyebrow.className="story-scene-eyebrow";eyebrow.textContent="СЦЕНА";
+ const title=document.createElement("strong");title.className="story-scene-title";title.textContent=scene.title||"Новая сцена";
+ const details=document.createElement("div");details.className="story-scene-details";
+ details.textContent=[scene.location,scene.time,scene.pov].filter(Boolean).join(" · ");
+ card.append(eyebrow,title);if(details.textContent)card.append(details);
+ card.title="Нажми, чтобы изменить параметры сцены";
+}
+function editStorySceneBlock(scene,card,active,onChange){
+ const title=h("input",{value:scene.title||"",placeholder:"Например: Встреча на вокзале",maxLength:100});
+ const location=h("input",{value:scene.location||"",placeholder:"Место действия",maxLength:120});
+ const time=h("input",{value:scene.time||"",placeholder:"Время / дата",maxLength:100});
+ const pov=h("input",{value:scene.pov||"",placeholder:"Персонаж / точка зрения",maxLength:100});
+ modal("Параметры сцены",
+  h("label",{},"Название сцены",title),h("label",{},"Место действия",location),
+  h("label",{},"Время",time),h("label",{},"От чьего лица / POV",pov),
+  btn("Сохранить сцену",run(()=>{
+   Object.assign(scene,{title:title.value.trim(),location:location.value.trim(),time:time.value.trim(),pov:pov.value.trim()});
+   renderStorySceneCard(card,scene);onChange();dlg.close();
+  }))
+ );
+}
 function storyWordCount(text){return (String(text||"").trim().match(/\S+/g)||[]).length;}
 function sanitizeStoryHtml(raw){
  const parsed=new DOMParser().parseFromString(String(raw||""),"text/html");
  const allowed=new Set(["P","DIV","BR","STRONG","B","EM","I","U","H1","H2","H3","UL","OL","LI","BLOCKQUOTE"]);
  const walk=node=>{[...node.childNodes].forEach(child=>{if(child.nodeType===1){if(!allowed.has(child.tagName)){child.replaceWith(...child.childNodes);return;}const isStoryBlock=child.tagName==="DIV"&&child.hasAttribute("data-story-block");
+    const isSceneBlock=child.tagName==="DIV"&&child.hasAttribute("data-scene-block");
     const blockId=isStoryBlock?child.getAttribute("data-story-block"):"";
     const blockKind=isStoryBlock?child.getAttribute("data-story-kind"):"";
+    const sceneId=isSceneBlock?child.getAttribute("data-scene-block"):"";
     [...child.attributes].forEach(attr=>child.removeAttribute(attr.name));
     if(isStoryBlock&&blockId){child.setAttribute("class","story-embedded-chat");child.setAttribute("data-story-block",blockId);if(["direct","group","channel"].includes(blockKind))child.setAttribute("data-story-kind",blockKind);child.setAttribute("contenteditable","false");}
+    if(isSceneBlock&&sceneId){child.setAttribute("class","story-scene-divider");child.setAttribute("data-scene-block",sceneId);child.setAttribute("contenteditable","false");}
     walk(child);}else if(child.nodeType!==3)child.remove();});};
  walk(parsed.body);return parsed.body.innerHTML;
 }
@@ -1288,6 +1314,11 @@ function renderAuthorPage(){
    const title=h("input",{className:"story-title-input",value:active.title,placeholder:"Название главы",maxLength:90});
    const editor=h("div",{className:"story-rich-editor",contentEditable:"true",spellcheck:"true",role:"textbox","aria-label":"Текст главы"});
    editor.innerHTML=storyContentHtml(active.content||"");
+   editor.querySelectorAll("[data-scene-block]").forEach(card=>{
+    const scene=(active.sceneBlocks||[]).find(x=>x.id===card.dataset.sceneBlock);
+    if(!scene)return;renderStorySceneCard(card,scene);
+    card.addEventListener("click",()=>editStorySceneBlock(scene,card,active,scheduleChapterSave));
+   });
    editor.querySelectorAll("[data-story-block]").forEach(card=>{
     const block=(active.storyBlocks||[]).find(x=>x.id===card.dataset.storyBlock);
     if(!block)return;
@@ -1330,6 +1361,16 @@ function renderAuthorPage(){
       }))
     );
    };
+   const addStoryScene=()=>{
+    const scene={id:"scene-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),title:"Новая сцена",location:"",time:"",pov:""};
+    const card=document.createElement("div");renderStorySceneCard(card,scene);
+    card.addEventListener("click",()=>editStorySceneBlock(scene,card,active,scheduleChapterSave));
+    const spacer=document.createElement("p");spacer.innerHTML="<br>";
+    editor.focus();const selection=window.getSelection();
+    if(selection&&selection.rangeCount){const range=selection.getRangeAt(0);range.deleteContents();range.insertNode(card);range.setStartAfter(card);range.insertNode(spacer);range.setStartAfter(spacer);selection.removeAllRanges();selection.addRange(range);}else editor.append(card,spacer);
+    active.sceneBlocks=[...(active.sceneBlocks||[]),scene];scheduleChapterSave();editStorySceneBlock(scene,card,active,scheduleChapterSave);
+   };
+   format.append(btn("＋ Сцена",addStoryScene,"ghost story-insert-block"));
    format.append(btn("＋ Переписка / пост",addStoryConversation,"ghost story-insert-block"));
    [["Ж","bold"],["К","italic"],["П","underline"],["H1","formatBlock","h1"],["H2","formatBlock","h2"],["•","insertUnorderedList"],["1.","insertOrderedList"]].forEach(([label,cmd,arg])=>format.append(btn(label,()=>{editor.focus();document.execCommand(cmd,false,arg||null);scheduleChapterSave();},"ghost")));
    const tabs=h("div",{className:"story-tabs"});let mode="Текст";
@@ -1338,7 +1379,7 @@ function renderAuthorPage(){
    const updateCount=()=>count.textContent="Слов: "+storyWordCount(editor.innerText)+" · Символов: "+editor.innerText.length;
    const save=async()=>{
     clearTimeout(chapterSaveTimer);saveState.textContent="Сохранение…";
-    const data={title:title.value.trim()||"Без названия",content:sanitizeStoryHtml(editor.innerHTML),description:notes.value,storyBlocks:active.storyBlocks||[],updatedAt:serverTimestamp()};
+    const data={title:title.value.trim()||"Без названия",content:sanitizeStoryHtml(editor.innerHTML),description:notes.value,storyBlocks:active.storyBlocks||[],sceneBlocks:active.sceneBlocks||[],updatedAt:serverTimestamp()};
     try{
      suppressAuthorSnapshotRender=true;
      await updateDoc(doc(db,"universeItems",active.id),data);
