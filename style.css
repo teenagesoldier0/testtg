@@ -804,3 +804,27 @@ section.author-mode>#messages,section.author-mode>#join,section.author-mode>#com
 .project-location-connections{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--border,#e5e5e5);border-radius:10px}
 .project-location-connections>div{display:flex;justify-content:space-between;align-items:center;gap:8px}
 @media(max-width:600px){.project-location-space-board{min-height:460px}.project-location-space-card{width:min(155px,44%);padding:10px}.project-location-link-label{font-size:14px}}
+
+
+/* Анкеты персонажей: форма -> обычный текст */
+.character-questionnaire{display:flex;flex-direction:column;gap:12px;min-width:min(100%,650px)}
+.character-questionnaire-title{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.character-questionnaire-title>div:first-child{display:grid;gap:5px}
+.character-questionnaire-title small{font-size:12px;color:var(--muted,#888)}
+.project-character-form-avatar{width:88px;height:88px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--surface-2,#f1f1f1);border:1px solid var(--border,#ddd);flex:none}
+.project-character-form-avatar img{width:100%;height:100%;object-fit:cover}
+.project-character-form-avatar span{font-size:30px;opacity:.5}
+.character-questionnaire-tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--border,#ddd);padding-bottom:9px}
+.character-questionnaire-tabs button.selected{background:#242424;color:#fff}
+.character-questionnaire-body{max-height:52vh;overflow:auto;padding:2px}
+.character-questionnaire-section{display:flex;flex-direction:column;gap:12px}
+.character-questionnaire-section h4{margin:8px 0 0}
+.character-question{display:flex;flex-direction:column;gap:6px}
+.character-question textarea,.character-question input{width:100%}
+.character-relation-form-list{display:flex;flex-direction:column;gap:10px}
+.character-relation-form-row{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--border,#ddd);border-radius:12px}
+.character-relation-form-title{display:flex;align-items:center;justify-content:space-between}
+.character-channel-checks{display:flex;flex-direction:column;gap:7px;margin-top:8px}
+.character-channel-option{display:flex;align-items:center;gap:9px;padding:8px 10px;border:1px solid var(--border,#ddd);border-radius:9px}
+.character-generated-profile{max-height:65vh;overflow:auto;min-width:min(100%,600px)}
+.character-generated-profile pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.55;padding:14px;border:1px solid var(--border,#ddd);border-radius:12px;background:var(--surface-2,#f7f7f7)}
