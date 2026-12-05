@@ -636,3 +636,11 @@ section.author-mode>#messages,section.author-mode>#join,section.author-mode>#com
 .story-channel-author .story-message-avatar{width:32px;height:32px;flex-basis:32px}
 .story-channel-text{font-size:14px}
 @media(max-width:600px){.story-embedded-chat{margin:14px 0;padding:11px}.story-message-row{max-width:100%}.story-message-bubble{padding:7px 9px}}
+
+/* Structured scene separators inside chapter text */
+.story-scene-divider{display:flex;flex-direction:column;align-items:center;gap:6px;margin:26px auto;padding:18px 20px;max-width:620px;border:1px solid var(--border,#ddd);border-left:3px solid var(--accent,#8b78c8);border-radius:12px;background:var(--surface-2,rgba(130,110,170,.07));text-align:center;cursor:pointer;user-select:none}
+.story-scene-divider:hover{border-color:var(--accent,#8b78c8);background:var(--surface-3,rgba(130,110,170,.12))}
+.story-scene-eyebrow{font-size:10px;letter-spacing:.18em;font-weight:800;opacity:.65}
+.story-scene-title{font-size:16px;font-weight:700}
+.story-scene-details{font-size:12px;opacity:.72;line-height:1.5}
+.story-rich-editor .story-scene-divider{white-space:normal}
