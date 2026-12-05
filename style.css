@@ -692,3 +692,12 @@ section.author-mode>#messages,section.author-mode>#join,section.author-mode>#com
 .project-location-selected-heading code{font-size:11px;color:#657b88;background:#eef3f6;padding:4px 7px;border-radius:7px}
 .project-location-selected p{margin:0;font-size:13px;white-space:pre-wrap}
 .project-map-hint{margin:8px 0 0;color:#7e788c;font-size:12px;line-height:1.45}
+
+/* Генератор событий и цепочки */
+.project-event-chain{display:flex;flex-direction:column;gap:8px;margin:12px 0;padding:12px;border:1px solid #e8e4ed;border-radius:14px;background:#faf9fc}
+.project-event-chain-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:2px 3px 8px;border-bottom:1px solid #e9e5ee}
+.project-event-chain-heading small{color:#827b90;font-size:11px}
+.project-event-order{display:grid;place-items:center;flex:none;width:25px;height:25px;border-radius:50%;background:#eee9f5;color:#6d6381;font-size:11px;font-weight:700}
+.project-timeline-event{display:flex;align-items:flex-start;gap:10px}
+.project-event-generator-prompt{padding:12px;border-radius:12px;background:#f3f0f7;border:1px solid #e5dfed}
+.project-event-generator-prompt p{margin:6px 0 0;font-size:13px;line-height:1.45}
