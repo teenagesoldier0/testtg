@@ -600,3 +600,7 @@ section.author-mode>#messages,section.author-mode>#join,section.author-mode>#com
 
 /* Авторский уголок · переписки проекта */
 .project-conversation-actions,.project-conversation-buttons{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 16px}.project-conversation-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.project-conversation-type{font-size:12px;color:#607080;background:#edf3f7;border-radius:20px;padding:5px 9px}.project-conversation-card{display:flex;flex-direction:column;gap:8px}.project-conversation-buttons{margin:4px 0 0}.project-conversation-buttons button{font-size:13px}
+
+
+/* Встроенные сюжетные переписки и публикации в тексте главы */
+.story-insert-block{margin-left:auto!important}.story-embedded-chat{display:block;border:1px solid #cbd9e3;border-radius:12px;background:#f4f8fb;padding:12px 14px;margin:14px 0;white-space:pre-wrap;cursor:default}.story-embedded-chat-top{font-size:11px;font-weight:800;letter-spacing:.06em;color:#567084;margin-bottom:6px}.story-embedded-chat-meta{font-size:12px;color:#718391;margin-bottom:9px}.story-embedded-chat-body{font-size:14px;line-height:1.55;white-space:pre-wrap;color:#263442}.story-embedded-chat-edit{margin-top:10px;border:0;background:#e1ebf2;border-radius:8px;padding:6px 10px;color:#344b5c;cursor:pointer}.story-block-preview{border:1px dashed #cbd9e3;border-radius:9px;padding:10px;color:#607080;font-size:13px;white-space:pre-wrap}
