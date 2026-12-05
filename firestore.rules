@@ -93,7 +93,9 @@ service cloud.firestore {
         && request.resource.data.title.size() <= 70
         && request.resource.data.description is string
         && request.resource.data.description.size() <= 1500
-        && request.resource.data.categories is list;
+        && request.resource.data.categories is list
+        && (!("status" in request.resource.data) || request.resource.data.status in ["В работе", "Черновик"])
+        && (!("cover" in request.resource.data) || (request.resource.data.cover is string && request.resource.data.cover.size() <= 300000));
       allow update: if signedIn()
         && resource.data.owner == request.auth.uid
         && request.resource.data.owner == request.auth.uid
@@ -102,7 +104,9 @@ service cloud.firestore {
         && request.resource.data.title.size() <= 70
         && request.resource.data.description is string
         && request.resource.data.description.size() <= 1500
-        && request.resource.data.categories is list;
+        && request.resource.data.categories is list
+        && (!("status" in request.resource.data) || request.resource.data.status in ["В работе", "Черновик"])
+        && (!("cover" in request.resource.data) || (request.resource.data.cover is string && request.resource.data.cover.size() <= 300000));
       allow delete: if signedIn() && resource.data.owner == request.auth.uid;
     }
 
