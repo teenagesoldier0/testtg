@@ -1367,7 +1367,7 @@ function editProjectCharacterProfile(item){
  };
  renderRelations();relationsPanel.append(relationRows);
  const socialsRaw=profileValue(base,"socials");
- let socials={username:"",channelIds:[],other:""};
+ let socials={username:"",channelIds:[],channelsText:"",other:""};
  try{const parsed=JSON.parse(socialsRaw||"{}");if(parsed&&typeof parsed==="object")socials={...socials,...parsed};}catch{socials.other=socialsRaw||"";}
  const username=h("input",{value:socials.username||"",placeholder:"@username"});
  const channels=chats().filter(ch=>ch.type==="channel"&&(ch.creator===me.uid||ch.admins?.includes(me.uid)));
@@ -1376,8 +1376,9 @@ function editProjectCharacterProfile(item){
  const channelChecks=h("div",{className:"character-channel-checks"});
  channels.forEach(ch=>channelChecks.append(h("label",{className:"character-channel-option"},h("input",{type:"checkbox",value:ch.id,checked:(socials.channelIds||[]).includes(ch.id)}),h("span",{},ch.name||"Канал"))));
  channelChecks.hidden=ownsChannels.value!=="yes";ownsChannels.addEventListener("change",()=>{channelChecks.hidden=ownsChannels.value!=="yes";});
+ const channelsText=h("textarea",{rows:3,value:socials.channelsText||"",placeholder:"Названия каналов, ссылки или usernames…"});
  const otherSocials=h("textarea",{rows:3,value:socials.other||"",placeholder:"Другие соцсети, ссылки и примечания…"});
- const socialsPanel=h("section",{className:"character-questionnaire-section"},h("h4",{},"Соцсети"),h("label",{className:"character-question"},h("b",{},"Юзернейм"),username),h("label",{className:"character-question"},h("b",{},"Владеет каналами?"),ownsChannels),h("div",{className:"character-channel-checks-wrap"},channelChecks),h("label",{className:"character-question"},h("b",{},"Другие ссылки и соцсети"),otherSocials));
+ const socialsPanel=h("section",{className:"character-questionnaire-section"},h("h4",{},"Соцсети"),h("p",{className:"project-form-hint"},"Этот раздел связан с аккаунтами, чатами и каналами."),h("label",{className:"character-question"},h("b",{},"Username"),username),h("label",{className:"character-question"},h("b",{},"Владеет каналами?"),ownsChannels),h("div",{className:"character-channel-checks-wrap"},channelChecks),h("label",{className:"character-question"},h("b",{},"Какими каналами владеет?"),channelsText),h("label",{className:"character-question"},h("b",{},"Другие соцсети"),otherSocials));
  const notes=h("textarea",{rows:5,value:item?.characterNotes||"",placeholder:"Личные заметки об этом персонаже для текущего проекта…",maxLength:12000});
  const notesPanel=h("section",{className:"character-questionnaire-section"},h("h4",{},"Заметки по персонажу"),notes);
  const sections=[...formPanels,["Друзья и знакомые",relationsPanel],["Соцсети",socialsPanel],["Заметки",notesPanel]];
@@ -1392,6 +1393,7 @@ function editProjectCharacterProfile(item){
   lines.push("","СОЦСЕТИ","Юзернейм: "+(username.value.trim()||"не указан"));
   const owned=[...channelChecks.querySelectorAll("input:checked")].map(x=>channels.find(ch=>ch.id===x.value)?.name).filter(Boolean);
   lines.push("Владеет каналами: "+(ownsChannels.value==="yes"&&owned.length?owned.join(", "):"нет"));
+  if(channelsText.value.trim())lines.push("Каналы: "+channelsText.value.trim());
   if(otherSocials.value.trim())lines.push(otherSocials.value.trim());
   if(notes.value.trim())lines.push("","ЗАМЕТКИ АВТОРА",notes.value.trim());
   return lines.join("\n");
@@ -1408,7 +1410,7 @@ function editProjectCharacterProfile(item){
  const modeBar=h("div",{className:"character-profile-modebar"},modeSwitch);
  const save=run(async()=>{
   if(!name.value.trim())return alert("Введи имя персонажа");
-  const socialData={username:username.value.trim(),channelIds:ownsChannels.value==="yes"?[...channelChecks.querySelectorAll("input:checked")].map(x=>x.value):[],other:otherSocials.value.trim()};
+  const socialData={username:username.value.trim(),channelIds:ownsChannels.value==="yes"?[...channelChecks.querySelectorAll("input:checked")].map(x=>x.value):[],channelsText:channelsText.value.trim(),other:otherSocials.value.trim()};
   const profile={owner:me.uid,name:name.value.trim(),status:base.status||"online",avatar:avatarData,avatarEmoji,socials:JSON.stringify(socialData)};
   Object.entries(inputs).forEach(([key,input])=>profile[key]=input.value.trim());
   if(linked)await setDoc(doc(db,"chars",characterId),profile,{merge:true});
@@ -1467,7 +1469,7 @@ function openProjectCharacter(item){
  const social={username:"",channelIds:[],other:""};try{Object.assign(social,JSON.parse(linked?.socials||"{}"));}catch{social.other=linked?.socials||"";}
  const socialsBox=h("section",{className:"project-character-socials"},h("h4",{},"Соцсети"),h("p",{},social.username||"Юзернейм не указан"));
  (social.channelIds||[]).forEach(id=>{const ch=chats().find(c=>c.id===id);if(ch)socialsBox.append(btn("Открыть · "+ch.name,()=>{dlg.close();openChat(ch.id);},"ghost"));});
- if(social.other)socialsBox.append(h("p",{},social.other));
+ if(social.channelsText)socialsBox.append(h("p",{}, "Каналы: "+social.channelsText));if(social.other)socialsBox.append(h("p",{},social.other));
  const gallery=pItems("Галерея").filter(x=>x.characterId===item.id),galleryBox=h("div",{className:"project-character-gallery"},h("h4",{},"Галерея персонажа"));
  gallery.forEach(pic=>galleryBox.append(h("figure",{className:"project-gallery-item"},pic.content?h("img",{src:pic.content,alt:pic.title||""}):null,h("figcaption",{},pic.title||"Изображение"),btn("Удалить",()=>pDelete(pic),"ghost"))));
  const notes=h("section",{className:"project-character-notes"},h("h4",{},"Заметки по персонажу"),h("p",{},item.characterNotes||"Заметок пока нет."));
