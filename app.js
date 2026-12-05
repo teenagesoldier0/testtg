@@ -1405,9 +1405,19 @@ function editProjectCharacterProfile(item){
  const notesPanel=h("section",{className:"character-questionnaire-section"},h("h4",{},"Заметки по персонажу"),notes);
  const sections=[...formPanels,["Друзья и знакомые",relationsPanel],["Соцсети",socialsPanel],["Заметки",notesPanel]];
  const tabs=h("div",{className:"character-questionnaire-tabs"}),formBody=h("div",{className:"character-questionnaire-body"});
+ const progress=h("div",{className:"character-questionnaire-progress"},h("div",{className:"character-questionnaire-progress-top"},h("b",{},"Заполнение анкеты"),h("span",{className:"character-questionnaire-progress-count"},"0%")),h("div",{className:"character-questionnaire-progress-track"},h("span",{className:"character-questionnaire-progress-fill"})));
+ const progressFill=progress.querySelector(".character-questionnaire-progress-fill"),progressCount=progress.querySelector(".character-questionnaire-progress-count");
  formBody.replaceChildren(...sections.map(([label,panel])=>{panel.dataset.questionSection=label;return panel;}));
+ const sectionFields=label=>{const panel=sections.find(x=>x[0]===label)?.[1];return panel?[...panel.querySelectorAll("input:not([type=checkbox]),textarea,select")].filter(el=>el!==avatarFile):[];};
+ const updateQuestionnaireProgress=()=>{
+  const all=[name,...sections.flatMap(([label])=>sectionFields(label))],filled=all.filter(el=>String(el.value||"").trim()).length,total=all.length,pct=total?Math.round(filled/total*100):0;
+  progressFill.style.width=pct+"%";progressCount.textContent=pct+"% · "+filled+"/"+total+" полей";
+  tabs.querySelectorAll("[data-tab-count]").forEach(el=>{const fields=sectionFields(el.dataset.tab),done=fields.filter(input=>String(input.value||"").trim()).length;el.textContent=el.dataset.tab+" · "+done+"/"+fields.length;});
+ };
  const showSection=label=>{tabs.querySelectorAll("button").forEach(b=>b.classList.toggle("selected",b.dataset.tab===label));const target=sections.find(x=>x[0]===label)?.[1];if(target&&formBody.isConnected)target.scrollIntoView({behavior:"smooth",block:"start"});};
- sections.forEach(([label])=>{const b=btn(label,()=>showSection(label),label==="Основное"?"selected":"ghost");b.dataset.tab=label;tabs.append(b);});
+ sections.forEach(([label])=>{const b=btn(label,()=>showSection(label),label==="Основное"?"selected":"ghost");b.dataset.tab=label;b.dataset.tabCount="true";tabs.append(b);});
+ [name,...sections.flatMap(([label])=>sectionFields(label))].forEach(input=>input.addEventListener("input",updateQuestionnaireProgress));
+ updateQuestionnaireProgress();
  const plainText=()=>{
   const lines=["ПЕРСОНАЖ: "+name.value.trim()];
   groups.forEach(([heading,fields])=>{const values=fields.map(([key,label])=>[label,inputs[key].value.trim()]).filter(x=>x[1]);if(values.length){lines.push("",heading.toUpperCase());values.forEach(([label,value])=>lines.push(label+": "+value));}});
@@ -1443,7 +1453,7 @@ function editProjectCharacterProfile(item){
   flush();
   if(noteLines.length)notes.value=noteLines.join("\n").trim();
  };
- const form=h("div",{className:"character-questionnaire"},h("div",{className:"character-questionnaire-intro"},"Заполняй анкету в своём темпе. Подсказки помогут придумать детали, необязательные поля можно оставить пустыми."),h("div",{className:"character-questionnaire-title"},h("div",{},h("b",{},item?"Анкета персонажа":"Создание персонажа"),h("small",{}, "Аватар персонажа")),avatarPreview),h("div",{},h("b",{},"Выбери аватар"),emojiBar),h("label",{className:"character-question"},h("b",{},"Полное имя"),name),h("label",{className:"character-question"},h("b",{},"Фотография"),avatarFile,avatarActions),tabs,formBody);
+ const form=h("div",{className:"character-questionnaire"},h("div",{className:"character-questionnaire-intro"},"Заполняй анкету в своём темпе. Подсказки помогут придумать детали, необязательные поля можно оставить пустыми."),h("div",{className:"character-questionnaire-title"},h("div",{},h("b",{},item?"Анкета персонажа":"Создание персонажа"),h("small",{}, "Аватар персонажа")),avatarPreview),h("div",{},h("b",{},"Выбери аватар"),emojiBar),h("label",{className:"character-question"},h("b",{},"Полное имя"),name),h("label",{className:"character-question"},h("b",{},"Фотография"),avatarFile,avatarActions),progress,tabs,formBody);
  showSection("Основное");
  const textEditor=h("textarea",{className:"character-profile-text-editor",rows:24,value:item?.content||"",placeholder:"Здесь появится обычный текст анкеты. Его можно свободно редактировать…",maxLength:50000});
  const textPanel=h("div",{className:"character-generated-profile"},textEditor);
