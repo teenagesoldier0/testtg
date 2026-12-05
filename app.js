@@ -1521,7 +1521,24 @@ function openProjectCharacter(item){
  const gallery=pItems("Галерея").filter(x=>x.characterId===item.id),galleryBox=h("div",{className:"project-character-gallery"},h("h4",{},"Галерея персонажа"));
  gallery.forEach(pic=>galleryBox.append(h("figure",{className:"project-gallery-item"},pic.content?h("img",{src:pic.content,alt:pic.title||""}):null,h("figcaption",{},pic.title||"Изображение"),btn("Удалить",()=>pDelete(pic),"ghost"))));
  const notes=h("section",{className:"project-character-notes"},h("h4",{},"Заметки по персонажу"),h("p",{},item.characterNotes||"Заметок пока нет."));
- const body=h("div",{className:"project-character-detail"},linked?.avatar?h("img",{className:"project-character-avatar",src:linked.avatar,alt:linked.name}):h("div",{className:"project-character-avatar"},linked?.avatarEmoji||"♙"),h("h3",{},linked?.name||item.title),h("div",{className:"project-character-profile"},...(profile.childNodes.length?[...profile.childNodes]:[h("p",{},"Анкета пока не заполнена.")])),relationBox,socialsBox,notes,galleryBox);
+ const chapterEntries=pItems("Глава").flatMap(chapter=>(chapter.storyBlocks||[]).filter(block=>{
+  const names=String(block.participants||"").split(/[,;|]/).map(x=>x.trim().toLocaleLowerCase("ru"));
+  const targetNames=[item.title,linked?.name].filter(Boolean).map(x=>String(x).trim().toLocaleLowerCase("ru"));
+  return targetNames.some(target=>names.includes(target)||String(block.text||"").toLocaleLowerCase("ru").includes(target+":"));
+ }).map(block=>({chapter,block})));
+ const conversationsBox=h("section",{className:"project-character-linked-section"},h("h4",{},"Переписки и публикации"),h("small",{},chapterEntries.length+" упоминаний в главах"));
+ if(chapterEntries.length)chapterEntries.forEach(({chapter,block})=>{
+  const excerpt=String(block.text||"").replace(/\s+/g," ").slice(0,180);
+  conversationsBox.append(h("article",{className:"project-character-linked-card"},h("div",{},h("b",{},block.title||({direct:"Личная переписка",group:"Групповая переписка",channel:"Публикация в канале"}[block.kind]||"Встроенная переписка")),h("small",{},chapter.title+" · "+(block.date||"Дата не указана"))),excerpt?h("p",{},excerpt):null,btn("Открыть главу",()=>{selectedUniverseCategory="Сюжет";selectedChapterId=chapter.id;dlg.close();renderAuthorPage();},"ghost")));
+ });else conversationsBox.append(h("p",{},"Переписки с участием персонажа появятся здесь после добавления его в блоки переписок глав."));
+ const linkedLocations=pItems("Локация").filter(location=>(location.locationCharacters||[]).some(entry=>entry.characterId===item.id));
+ const locationsBox=h("section",{className:"project-character-linked-section"},h("h4",{},"Связанные локации"),h("small",{},linkedLocations.length+" мест"));
+ if(linkedLocations.length)linkedLocations.forEach(location=>locationsBox.append(h("article",{className:"project-character-linked-card"},h("b",{},location.title),h("small",{},[location.locationCategory,location.city,location.country].filter(Boolean).join(" · ")),location.hashtag?h("p",{},location.hashtag):null)));
+ else locationsBox.append(h("p",{},"Локации можно связать с персонажем в анкете соответствующего места."));
+ const noteEntries=pItems("Заметка").filter(note=>note.characterId===item.id||note.linkedCharacterId===item.id);
+ const notesArchive=h("section",{className:"project-character-linked-section"},h("h4",{},"Связанные заметки"),h("small",{},noteEntries.length+" заметок"));
+ noteEntries.forEach(note=>notesArchive.append(h("article",{className:"project-character-linked-card"},h("b",{},note.title),h("p",{},note.content||note.description||""))));
+ const body=h("div",{className:"project-character-detail"},linked?.avatar?h("img",{className:"project-character-avatar",src:linked.avatar,alt:linked.name}):h("div",{className:"project-character-avatar"},linked?.avatarEmoji||"♙"),h("h3",{},linked?.name||item.title),h("div",{className:"project-character-quick-facts"},...[["Возраст",profileValue(linked,"age")],["Дата рождения",profileValue(linked,"birthDate")],["Рост",profileValue(linked,"height")],["Роль",profileValue(linked,"occupation")||profileValue(linked,"work")]].filter(x=>x[1]).map(([label,value])=>h("span",{},h("small",{},label),h("b",{},value)))),h("div",{className:"project-character-profile"},...(profile.childNodes.length?[...profile.childNodes]:[h("p",{},"Анкета пока не заполнена.")])),relationBox,socialsBox,conversationsBox,locationsBox,notes,notesArchive,galleryBox);
  modal("Персонаж · "+(linked?.name||item.title),body,btn("Редактировать анкету",()=>editPItem(item,"Персонаж"),"primary"));
 }
 function openRelationHistory(relation){
