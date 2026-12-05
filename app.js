@@ -1223,6 +1223,7 @@ function editProjectLocation(item){
   const tag=hashtag.value.trim().replace(/^#/,"").replace(/[^\p{L}\p{N}_-]+/gu,"_").toLowerCase();
   if(!tag)return alert("Укажи уникальный хештег локации");
   if(pItems("Локация").some(x=>x.id!==item?.id&&(x.hashtag||"").replace(/^#/,"").toLowerCase()===tag))return alert("Такой хештег уже используется в этом проекте");
+  try{
   const roles=[...peopleBox.children].filter(row=>row.querySelector('input[type="checkbox"]').checked).map(row=>({characterId:row.querySelector("input").value||characters.find(p=>p.title===row.querySelector("b").textContent)?.id,role:row.querySelector("select").value})).filter(x=>x.characterId);
   const gallery=galleryItems.slice(0,10);
   const data={owner:me.uid,universeId:selectedUniverseId,type:"work",category:"Локация",title:title.value.trim(),description:short.value.trim(),content:details.value.trim(),locationCategory:category.value,locationType:type.value,country:country.value.trim(),city:city.value.trim(),address:address.value.trim(),parentLocationId:parent.value||"",hashtag:"#"+tag,alternativeNames:alternatives.value.split(",").map(x=>x.trim()).filter(Boolean),authorNotes:authorNotes.value.trim(),locationCharacters:roles,cover:coverPreview.dataset.newImage||item?.cover||"",gallery,references:refs.value.split(/\n/).map(x=>x.trim()).filter(Boolean),chapterIds:matches().map(x=>x.chapter.id),updatedAt:serverTimestamp()};
