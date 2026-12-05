@@ -1406,9 +1406,31 @@ function editProjectCharacterProfile(item){
   const owned=[...channelChecks.querySelectorAll("input:checked")].map(x=>channels.find(ch=>ch.id===x.value)?.name).filter(Boolean);
   lines.push("Владеет каналами: "+(ownsChannels.value==="yes"&&owned.length?owned.join(", "):"нет"));
   if(channelsText.value.trim())lines.push("Каналы: "+channelsText.value.trim());
-  if(otherSocials.value.trim())lines.push(otherSocials.value.trim());
+  if(otherSocials.value.trim())lines.push("Другие соцсети: "+otherSocials.value.trim());
   if(notes.value.trim())lines.push("","ЗАМЕТКИ АВТОРА",notes.value.trim());
   return lines.join("\n");
+ };
+ const applyPlainText=raw=>{
+  const labels=new Map();groups.forEach(([,fields])=>fields.forEach(([key,label])=>labels.set(label+":",key)));
+  const sectionNames=new Set([...groups.map(([heading])=>heading.toUpperCase()),"ДРУЗЬЯ И ЗНАКОМЫЕ","СОЦСЕТИ","ЗАМЕТКИ АВТОРА"]);
+  let activeKey="",buffer=[],area="",noteLines=[];
+  const flush=()=>{if(activeKey)inputs[activeKey].value=buffer.join("\n").trim();activeKey="";buffer=[];};
+  String(raw||"").split(/\r?\n/).forEach((line,index)=>{
+   const trimmed=line.trim();
+   if(index===0&&trimmed.startsWith("ПЕРСОНАЖ:")){name.value=trimmed.slice("ПЕРСОНАЖ:".length).trim();return;}
+   if(sectionNames.has(trimmed.toLocaleUpperCase("ru"))){flush();area=trimmed.toLocaleUpperCase("ru");return;}
+   if(area==="ЗАМЕТКИ АВТОРА"){noteLines.push(line);return;}
+   if(area==="СОЦСЕТИ"){
+    const match=line.match(/^(Юзернейм|Владеет каналами|Каналы|Другие соцсети):\s*(.*)$/i);
+    if(match){const value=match[2].trim();if(match[1].toLowerCase()==="юзернейм")username.value=value==="не указан"?"":value;else if(match[1].toLowerCase()==="владеет каналами"){ownsChannels.value=value.toLowerCase()==="нет"?"no":"yes";channelChecks.hidden=ownsChannels.value!=="yes";}else if(match[1].toLowerCase()==="каналы")channelsText.value=value;else otherSocials.value=value;return;}
+   }
+   const found=[...labels.entries()].find(([label])=>line.startsWith(label));
+   if(found){flush();activeKey=found[1];buffer=[line.slice(found[0].length).trim()];return;}
+   if(activeKey){buffer.push(line);return;}
+   if(area!=="ДРУЗЬЯ И ЗНАКОМЫЕ"&&area!=="СОЦСЕТИ"&&trimmed)noteLines.push(line);
+  });
+  flush();
+  if(noteLines.length)notes.value=noteLines.join("\n").trim();
  };
  const form=h("div",{className:"character-questionnaire"},h("div",{className:"character-questionnaire-intro"},"Заполняй анкету в своём темпе. Подсказки помогут придумать детали, необязательные поля можно оставить пустыми."),h("div",{className:"character-questionnaire-title"},h("div",{},h("b",{},item?"Анкета персонажа":"Создание персонажа"),h("small",{}, "Аватар персонажа")),avatarPreview),h("div",{},h("b",{},"Выбери аватар"),emojiBar),h("label",{className:"character-question"},h("b",{},"Полное имя"),name),h("label",{className:"character-question"},h("b",{},"Фотография"),avatarFile,avatarActions),tabs,formBody);
  showSection("Основное");
@@ -1417,10 +1439,11 @@ function editProjectCharacterProfile(item){
  let mode=item?.profileMode==="text"?"text":"form";
  const modeSwitch=btn(mode==="text"?"← Вернуться к анкете":"Создать обычный текст",()=>{
   if(mode==="form"){textEditor.value=plainText();mode="text";modeSwitch.textContent="← Вернуться к анкете";modal("Текстовая анкета · "+name.value,modeBar,textPanel,btn("Сохранить",save,"primary"));}
-  else{mode="form";modeSwitch.textContent="Создать обычный текст";modal(item?"Анкета персонажа":"Создать персонажа",form,modeBar,btn("Сохранить",save,"primary"));showSection("Основное");}
+  else{applyPlainText(textEditor.value);mode="form";modeSwitch.textContent="Создать обычный текст";modal(item?"Анкета персонажа":"Создать персонажа",form,modeBar,btn("Сохранить",save,"primary"));showSection("Основное");}
  });
  const modeBar=h("div",{className:"character-profile-modebar"},modeSwitch);
  const save=run(async()=>{
+  if(mode==="text")applyPlainText(textEditor.value);
   if(!name.value.trim())return alert("Введи имя персонажа");
   const socialData={username:username.value.trim(),channelIds:ownsChannels.value==="yes"?[...channelChecks.querySelectorAll("input:checked")].map(x=>x.value):[],channelsText:channelsText.value.trim(),other:otherSocials.value.trim()};
   const profile={owner:me.uid,name:name.value.trim(),status:base.status||"online",avatar:avatarData,avatarEmoji,socials:JSON.stringify(socialData)};
