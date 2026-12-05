@@ -1815,7 +1815,8 @@ function editUniverseItem(item=null, universe=universes.find(u=>u.id===selectedU
 const CHAR_PROFILE_FIELDS = [
   ["age","Возраст"],["birthDate","Дата рождения"],["height","Рост"],["gender","Пол / гендер"],["pronouns","Местоимения"],
   ["species","Вид / раса"],["occupation","Род занятий / роль"],
-  ["appearance","Внешность"],["personality","Характер"],
+  ["hairColor","Цвет волос"],["hairStyle","Причёска"],["eyeColor","Цвет глаз"],["skinTone","Тон кожи"],["bodyType","Телосложение"],["distinctiveFeatures","Особые приметы"],["clothingStyle","Стиль одежды"],["visualNotes","Общее визуальное впечатление"],
+  ["appearance","Внешность (свободное описание)"],["personality","Характер"],
   ["biography","Краткая биография"],["backstory","История / прошлое"],
   ["relationships","Отношения и связи"],["abilities","Навыки и способности"],
   ["likes","Нравится"],["dislikes","Не нравится"],["quote","Любимая цитата / фраза"],
@@ -1824,13 +1825,16 @@ const CHAR_PROFILE_FIELDS = [
 function profileValue(c,key){return typeof c?.[key]==="string"?c[key]:"";}
 function viewCharProfile(id) {
   const c=chars[id]; if(!c)return;
-  const rows=CHAR_PROFILE_FIELDS.filter(([key])=>profileValue(c,key).trim()).map(([key,label])=>
+  const visualKeys=[["hairColor","Волосы"],["hairStyle","Причёска"],["eyeColor","Глаза"],["skinTone","Тон кожи"],["bodyType","Телосложение"],["distinctiveFeatures","Особые приметы"],["clothingStyle","Одежда"],["visualNotes","Общее впечатление"]];
+  const visualRows=visualKeys.filter(([key])=>profileValue(c,key).trim()).map(([key,label])=>h("div",{className:"char-visual-fact"},h("b",{},label),h("span",{},profileValue(c,key))));
+  const rows=CHAR_PROFILE_FIELDS.filter(([key])=>!visualKeys.some(([visualKey])=>visualKey===key)&&profileValue(c,key).trim()).map(([key,label])=>
     h("section",{className:"char-profile-section"},h("b",{},label),h("p",{},profileValue(c,key))));
   modal("Анкета · "+c.name,
     h("div",{className:"char-profile-view"},
       c.avatar?h("img",{className:"char-profile-avatar",src:c.avatar,alt:c.name}):null,
       h("div",{className:"char-profile-heading"},h("h2",{},c.name),h("small",{},STATUS[c.status]||"персонаж"),h("div",{className:"char-profile-quick-facts"},...[["Возраст",profileValue(c,"age")],["Дата рождения",profileValue(c,"birthDate")],["Рост",profileValue(c,"height")]].filter(([,v])=>v).map(([label,value])=>h("span",{},h("b",{},label),value)))),
-      rows.length?rows:h("p",{className:"char-profile-empty"},"Анкета пока пустая. Нажми «Редактировать», чтобы заполнить её.")
+      h("section",{className:"char-visual-passport"},h("h3",{},"Визуальный паспорт"),visualRows.length?h("div",{className:"char-visual-grid"},...visualRows):h("p",{className:"char-profile-empty"},"Пока не заполнен. Добавь цвет волос, глаз и другие детали через редактирование анкеты.")),
+      rows.length?rows:h("p",{className:"char-profile-empty"},"Дополнительные разделы анкеты пока пустые.")
     ),
     btn("✎ Редактировать анкету",()=>editChar(id)));
 }
@@ -1843,8 +1847,8 @@ function editChar(id) {
   const fields=CHAR_PROFILE_FIELDS.map(([key,label])=>{
     const input=key==="birthDate"
       ? h("input",{className:"char-profile-input",type:"date",value:profileValue(c,key)})
-      : key==="height"
-        ? h("input",{className:"char-profile-input",type:"text",maxLength:40,placeholder:"Например: 172 см",value:profileValue(c,key)})
+      : key==="height" || ["hairColor","hairStyle","eyeColor","skinTone","bodyType","distinctiveFeatures","clothingStyle","visualNotes"].includes(key)
+        ? h("input",{className:"char-profile-input",type:"text",maxLength:180,placeholder:({hairColor:"Например: тёмно-каштановые",hairStyle:"Например: длинные волнистые",eyeColor:"Например: серо-голубые",skinTone:"Например: светлая с тёплым подтоном",bodyType:"Например: худощавое, спортивное",distinctiveFeatures:"Шрамы, родинки, татуировки, особенности лица…",clothingStyle:"Например: винтаж, строгая классика, уличный стиль",visualNotes:"Силуэт, осанка, мимика, первое впечатление…"}[key]||label+"…"),value:profileValue(c,key)})
         : h("textarea",{className:"char-profile-input",rows:["appearance","personality","biography","backstory","relationships","socials"].includes(key)?4:2,maxLength:3000,placeholder:label+"…",value:profileValue(c,key)});
     return {key,label,input};
   });
