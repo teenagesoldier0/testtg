@@ -1347,18 +1347,15 @@ function renderAuthorPage(){
    const moveScene=(index,delta)=>{
     const cards=[...editor.querySelectorAll("[data-scene-block]")],target=index+delta;
     if(target<0||target>=cards.length)return;
-    const first=cards[Math.min(index,target)],second=cards[Math.max(index,target)];
-    const firstIsEarlier=index<target;
-    const start=firstIsEarlier?first:second, next=firstIsEarlier?second:first;
-    const currentStart=firstIsEarlier?second:first, boundary=currentStart.nextElementSibling;
-    const before=start.previousSibling;
-    const left=document.createDocumentFragment(),right=document.createDocumentFragment();
-    let node=start;
-    while(node&&node!==currentStart){const following=node.nextSibling;left.append(node);node=following;}
-    node=currentStart;
-    while(node&&node!==boundary){const following=node.nextSibling;right.append(node);node=following;}
-    editor.insertBefore(right,before?before.nextSibling:editor.firstChild);
-    editor.insertBefore(left,before?before.nextSibling:editor.firstChild);
+    const earlier=cards[Math.min(index,target)],later=cards[Math.max(index,target)];
+    const nextScene=[...cards].find(card=>card!==later&&later.compareDocumentPosition(card)&Node.DOCUMENT_POSITION_FOLLOWING);
+    const anchor=document.createComment("scene-swap");editor.insertBefore(anchor,earlier);
+    const earlierPart=document.createDocumentFragment(),laterPart=document.createDocumentFragment();
+    let node=earlier;
+    while(node&&node!==later){const following=node.nextSibling;earlierPart.append(node);node=following;}
+    node=later;
+    while(node&&node!==nextScene){const following=node.nextSibling;laterPart.append(node);node=following;}
+    editor.insertBefore(laterPart,anchor);editor.insertBefore(earlierPart,anchor.nextSibling);anchor.remove();
     scheduleChapterSave();renderSceneNav();
    };
 
