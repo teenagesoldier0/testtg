@@ -730,3 +730,12 @@ section.author-mode>#messages,section.author-mode>#join,section.author-mode>#com
 .char-visual-fact b{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#8a7b9d}
 .char-visual-fact span{font-size:13px;line-height:1.4;color:#373244;overflow-wrap:anywhere;white-space:pre-wrap}
 .char-profile-form h4{margin:18px 0 8px}
+
+/* Палитры оттенков в конструкторе внешности */
+.char-color-control{display:flex;flex-direction:column;gap:8px;margin:6px 0 12px;padding:10px;border:1px solid #e8e2ef;border-radius:12px;background:#faf9fc}
+.char-color-picker{width:54px;height:38px;padding:3px;border:1px solid #ded7e7;border-radius:9px;background:#fff;cursor:pointer}
+.char-color-swatches{display:flex;flex-wrap:wrap;gap:7px}
+.char-color-swatch-button{width:25px;height:25px;min-width:25px;padding:0;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #cfc7d8;cursor:pointer}
+.char-color-swatch-button:hover{transform:scale(1.12)}
+.char-color-control small{font-size:11px;color:#81798d}
+.char-visual-swatch{display:inline-block;width:13px;height:13px;flex:0 0 13px;margin-right:7px;border:1px solid #0002;border-radius:50%;vertical-align:middle}
