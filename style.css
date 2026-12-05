@@ -596,3 +596,7 @@ section.author-mode>#messages,section.author-mode>#join,section.author-mode>#com
 .project-location-coordinates{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .project-location-chapter-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px;padding:8px;border:1px solid #e8e4ed;border-radius:10px;max-height:150px;overflow:auto}
 .project-location-chapter-option{display:flex;align-items:center;gap:6px;font-size:12px}
+
+
+/* Авторский уголок · переписки проекта */
+.project-conversation-actions,.project-conversation-buttons{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 16px}.project-conversation-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.project-conversation-type{font-size:12px;color:#607080;background:#edf3f7;border-radius:20px;padding:5px 9px}.project-conversation-card{display:flex;flex-direction:column;gap:8px}.project-conversation-buttons{margin:4px 0 0}.project-conversation-buttons button{font-size:13px}
