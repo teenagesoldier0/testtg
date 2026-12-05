@@ -1155,7 +1155,88 @@ function selectUniverse(id) {
 }
 
 function pItems(cat){return universeItems.filter(x=>x.category===cat);}
+function editProjectLocation(item){
+ const categories=["Здание","Город","Природа","Заведение","Улица","Помещение","Другое"];
+ const types=["Жилое","Общественное","Коммерческое","Учебное","Другое"];
+ const title=h("input",{value:item?.title||"",placeholder:"Например, жилой дом",maxLength:90});
+ const category=h("select",{},...categories.map(x=>new Option(x,x)));
+ const type=h("select",{},...types.map(x=>new Option(x,x)));
+ category.value=item?.locationCategory||"Здание";type.value=item?.locationType||"Жилое";
+ const short=h("input",{value:item?.description||"",placeholder:"Несколько слов о месте…",maxLength:240});
+ const details=h("textarea",{value:item?.content||"",placeholder:"История места, внешний вид, атмосфера, особенности…",rows:5,maxLength:12000});
+ const country=h("input",{value:item?.country||"",placeholder:"Страна",maxLength:100});
+ const city=h("input",{value:item?.city||"",placeholder:"Город или регион",maxLength:120});
+ const address=h("input",{value:item?.address||"",placeholder:"Улица, район, ориентир…",maxLength:240});
+ const parent=h("select",{},new Option("Нет родительской локации",""),...pItems("Локация").filter(x=>x.id!==item?.id).map(x=>new Option(x.title,x.id)));
+ parent.value=item?.parentLocationId||"";
+ const hashtag=h("input",{value:item?.hashtag||"",placeholder:"#СтарыйДом",maxLength:40});
+ const alternatives=h("input",{value:(item?.alternativeNames||[]).join(", "),placeholder:"особняк, дом на окраине"});
+ const authorNotes=h("textarea",{value:item?.authorNotes||"",placeholder:"Заметки видны только автору. Не отображаются в тексте произведения.",rows:4,maxLength:6000});
+ const characters=pItems("Персонаж");
+ const selectedRoles=new Map((item?.locationCharacters||[]).map(x=>[x.characterId,x.role||"Посетитель"]));
+ const peopleBox=h("div",{className:"project-location-people"});
+ const roleOptions=["Житель","Владелец","Работник","Посетитель","Другое"];
+ characters.forEach(person=>{
+  const check=h("input",{type:"checkbox",checked:selectedRoles.has(person.id)});
+  const role=h("select",{},...roleOptions.map(x=>new Option(x,x)));
+  role.value=selectedRoles.get(person.id)||"Посетитель";
+  const row=h("div",{className:"project-location-person-row"},check,h("b",{},person.title),role);
+  peopleBox.append(row);
+ });
+ const chapters=pItems("Глава");
+ const matches=()=>chapters.map(ch=>{
+  const hay=String(ch.content||"").toLocaleLowerCase("ru");
+  const tags=[hashtag.value,...alternatives.value.split(",").map(x=>x.trim()).filter(Boolean)].filter(Boolean);
+  const hits=tags.flatMap(tag=>{const needle=tag.toLocaleLowerCase("ru");let pos=0,out=[];while(needle&&((pos=hay.indexOf(needle,pos))!==-1)){out.push(pos);pos+=needle.length;}return out;});
+  return {chapter:ch,count:hits.length,first:hits.length?hay.slice(Math.max(0,hits[0]-90),Math.min(hay.length,hits[0]+180)):""};
+ }).filter(x=>x.count);
+ const coverInput=picker(),galleryInput=picker();galleryInput.multiple=true;
+ const coverPreview=h("div",{className:"project-location-cover-preview"});
+ if(item?.cover)coverPreview.append(h("img",{src:item.cover,alt:"Обложка локации"}));
+ const galleryBox=h("div",{className:"project-location-gallery"});
+ (item?.gallery||[]).forEach((src,index)=>galleryBox.append(h("figure",{className:"project-location-gallery-item"},h("img",{src,alt:"Материал локации"}),btn("×",()=>{galleryBox.children[index]?.remove();galleryBox.dataset.removed=(galleryBox.dataset.removed||"")+" "+index;},"ghost"))));
+ const refs=h("textarea",{value:(item?.references||[]).join("\n"),placeholder:"Вставьте ссылки на изображения или другие материалы…",rows:3});
+ const mainPanel=h("div",{className:"project-location-tab-panel"});
+ const characterPanel=h("div",{className:"project-location-tab-panel"});
+ const plotPanel=h("div",{className:"project-location-tab-panel"});
+ const materialPanel=h("div",{className:"project-location-tab-panel"});
+ mainPanel.append(h("h4",{},"Основная информация"),h("label",{},"Название локации *",title),h("div",{className:"project-location-two"},h("label",{},"Категория",category),h("label",{},"Тип",type)),h("label",{},"Краткое описание",short),h("label",{},"Подробное описание",details),h("h4",{},"Расположение"),h("label",{},"Страна",country),h("label",{},"Город / регион",city),h("label",{},"Адрес или ориентир",address),h("label",{},"Родительская локация",parent),h("small",{className:"project-form-hint"},"Для вложенных мест: комната внутри квартиры, этаж внутри здания и т. д."));
+ characterPanel.append(h("h4",{},"Связанные персонажи"),h("p",{className:"project-form-hint"},"Выберите персонажей, которые связаны с этой локацией, и укажите их роль."),peopleBox);
+ const mentionList=h("div",{className:"project-location-mentions"});
+ const refreshMentions=()=>{mentionList.replaceChildren();const found=matches();mentionList.append(h("div",{className:"project-location-mentions-head"},h("b",{},"Упоминания в главах"),h("small",{},found.length+" глав · "+found.reduce((n,x)=>n+x.count,0)+" фрагментов")));if(!found.length)mentionList.append(h("p",{},"Совпадений пока нет. Упоминания ищутся по хештегу и альтернативным названиям."));found.forEach(({chapter,count,first})=>mentionList.append(h("article",{className:"project-location-mention"},h("b",{},chapter.title),h("small",{},count+" совпадений"),h("p",{},first.replace(/\s+/g," ").trim()),btn("Перейти к главе",()=>{selectedUniverseCategory="Сюжет";selectedChapterId=chapter.id;dlg.close();renderAuthorPage();},"ghost"))));};
+ const plotTag=h("div",{className:"project-location-system-tag"},h("small",{},"СИСТЕМНЫЙ ХЕШТЕГ ЛОКАЦИИ"),h("b",{},hashtag.value||"#хештег_локации"),h("p",{},"Уникальная метка автоматически ищется в тексте глав проекта."));
+ const refreshTag=()=>{plotTag.querySelector("b").textContent=hashtag.value||"#хештег_локации";refreshMentions();};
+ hashtag.addEventListener("input",refreshTag);alternatives.addEventListener("input",refreshMentions);
+ plotPanel.append(plotTag,h("label",{},"Уникальный хештег",hashtag),h("label",{},"Альтернативные названия",alternatives),mentionList,h("label",{},"Заметки автора",authorNotes),h("small",{className:"project-form-hint"},"Заметки видны только автору и не вставляются в главы."));
+ const coverActions=btn("Загрузить обложку",async()=>{if(!coverInput.files[0])return alert("Выбери изображение");try{const image=await compress(coverInput.files[0],1100,180000);coverPreview.replaceChildren(h("img",{src:image,alt:"Обложка"}));coverPreview.dataset.newImage=image;}catch(e){fail(e);}});
+ const galleryActions=btn("Добавить файлы",async()=>{if(!galleryInput.files.length)return alert("Выбери изображения");try{const current=JSON.parse(galleryBox.dataset.newGallery||"[]");for(const file of [...galleryInput.files])current.push(await compress(file,1000,130000));galleryBox.dataset.newGallery=JSON.stringify(current);galleryBox.replaceChildren(...current.map(src=>h("img",{src,alt:"Материал"})));}catch(e){fail(e);}});
+ materialPanel.append(h("h4",{},"Визуальные материалы"),h("section",{className:"project-location-upload"},h("b",{},"Обложка локации"),coverPreview,coverInput,coverActions),h("h4",{},"Галерея"),h("section",{className:"project-location-upload"},galleryBox,galleryInput,galleryActions),h("label",{},"Ссылки на референсы",refs));
+ const tabs=[["Основное",mainPanel],["Персонажи",characterPanel],["Сюжет",plotPanel],["Материалы",materialPanel]];
+ const tabBar=h("div",{className:"project-location-tabs"}),body=h("div",{className:"project-location-editor-body"});
+ const showTab=name=>{body.replaceChildren(tabs.find(x=>x[0]===name)[1]);tabBar.querySelectorAll("button").forEach(b=>b.classList.toggle("selected",b.textContent===name));};
+ tabs.forEach(([name])=>tabBar.append(btn(name,()=>showTab(name),name==="Основное"?"selected":"ghost")));
+ const status=h("span",{className:"project-location-draft"},"Черновик");
+ const save=btn("Сохранить локацию",run(async()=>{
+  if(!title.value.trim())return alert("Укажи название локации");
+  const tag=hashtag.value.trim().replace(/^#/,"").replace(/[^\p{L}\p{N}_-]+/gu,"_").toLowerCase();
+  if(!tag)return alert("Укажи уникальный хештег локации");
+  if(pItems("Локация").some(x=>x.id!==item?.id&&(x.hashtag||"").replace(/^#/,"").toLowerCase()===tag))return alert("Такой хештег уже используется в этом проекте");
+  const roles=[...peopleBox.children].filter(row=>row.querySelector('input[type="checkbox"]').checked).map(row=>({characterId:row.querySelector("input").value||characters.find(p=>p.title===row.querySelector("b").textContent)?.id,role:row.querySelector("select").value})).filter(x=>x.characterId);
+  let gallery=[...(item?.gallery||[])];
+  const removed=(galleryBox.dataset.removed||"").trim().split(/\s+/).filter(Boolean).map(Number);
+  gallery=gallery.filter((_,index)=>!removed.includes(index));
+  try{gallery.push(...JSON.parse(galleryBox.dataset.newGallery||"[]"));}catch{}
+  const data={owner:me.uid,universeId:selectedUniverseId,type:"work",category:"Локация",title:title.value.trim(),description:short.value.trim(),content:details.value.trim(),locationCategory:category.value,locationType:type.value,country:country.value.trim(),city:city.value.trim(),address:address.value.trim(),parentLocationId:parent.value||"",hashtag:"#"+tag,alternativeNames:alternatives.value.split(",").map(x=>x.trim()).filter(Boolean),authorNotes:authorNotes.value.trim(),locationCharacters:roles,cover:coverPreview.dataset.newImage||item?.cover||"",gallery,references:refs.value.split(/\n/).map(x=>x.trim()).filter(Boolean),chapterIds:matches().map(x=>x.chapter.id),updatedAt:serverTimestamp()};
+  if(item)await updateDoc(doc(db,"universeItems",item.id),data);else await addDoc(collection(db,"universeItems"),{...data,createdAt:serverTimestamp()});
+  dlg.close();
+  }catch(e){fail(e);}
+ }));
+ const footer=h("div",{className:"project-location-editor-footer"},btn("К началу",()=>showTab("Основное"),"ghost"),save);
+ modal(item?"Редактировать локацию":"Новая локация",h("div",{className:"project-location-editor"},h("header",{className:"project-location-editor-head"},h("div",{},h("b",{},item?.title||"Новая локация"),h("small",{},"Настройки объекта проекта")),status),tabBar,body,footer));
+ showTab("Основное");refreshMentions();
+}
 function editPItem(item,cat){
+ if(cat==="Локация"){editProjectLocation(item);return;}
  const title=h("input",{value:item?.title||"",placeholder:"Название",maxLength:90}),description=h("textarea",{value:item?.description||"",placeholder:"Описание и заметки…",rows:5,maxLength:3000}),content=h("textarea",{value:item?.content||"",placeholder:"Текст и подробности…",rows:12,maxLength:50000});
  const fields=[h("label",{},"Название",title),h("label",{},cat==="Глава"?"Заметки главы":cat==="Персонаж"?"Заметки проекта":"Описание",description),h("label",{},"Подробности",content)];let extra={};
  if(cat==="Переписка"){
