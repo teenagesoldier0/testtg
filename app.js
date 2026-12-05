@@ -1158,6 +1158,16 @@ function pItems(cat){return universeItems.filter(x=>x.category===cat);}
 function editPItem(item,cat){
  const title=h("input",{value:item?.title||"",placeholder:"Название",maxLength:90}),description=h("textarea",{value:item?.description||"",placeholder:"Описание и заметки…",rows:5,maxLength:3000}),content=h("textarea",{value:item?.content||"",placeholder:"Текст и подробности…",rows:12,maxLength:50000});
  const fields=[h("label",{},"Название",title),h("label",{},cat==="Глава"?"Заметки главы":cat==="Персонаж"?"Заметки проекта":"Описание",description),h("label",{},"Подробности",content)];let extra={};
+ if(cat==="Переписка"){
+  const linkedChat=h("select",{},new Option("Выбрать существующую переписку",""),...chats().map(c=>new Option((c.type==="direct"?"ЛС · ":c.type==="group"?"Группа · ":"Канал · ")+chatName(c),c.id)));
+  linkedChat.value=item?.chatId||"";
+  const chapterBox=h("div",{className:"project-location-chapter-options"});
+  const selected=new Set(item?.chapterIds||[]);
+  pItems("Глава").forEach(ch=>chapterBox.append(h("label",{className:"project-location-chapter-option"},h("input",{type:"checkbox",value:ch.id,checked:selected.has(ch.id)}),h("span",{},ch.title))));
+  fields.splice(1,0,h("label",{},"Связать с чатом / группой / каналом",linkedChat),h("small",{className:"project-form-hint"},"Используется исходная переписка: сообщения не копируются и остаются общими для всех участников."));
+  fields.push(h("div",{},h("b",{},"Главы, в которых используется переписка"),chapterBox));
+  extra={linkedChat,chapterBox};
+ }
  if(cat==="Персонаж"){const linked=h("select",{},new Option("Без привязки к аккаунту",""),...myChars().map(([id,c])=>new Option(c.name,id)));linked.value=item?.characterId||"";fields.splice(1,0,h("label",{},"Связать с существующим персонажем (анкета и аватар будут общими)",linked),h("small",{className:"project-form-hint"},"Профиль не копируется. Один персонаж может участвовать в нескольких проектах."));extra.characterId=linked;}
  if(cat==="Локация"){
   const hashtag=h("input",{value:item?.hashtag||"",placeholder:"#название_локации",maxLength:40});
@@ -1169,7 +1179,7 @@ function editPItem(item,cat){
   extra={hashtag,mapX,mapY,chapterBox};
  }
  if(cat==="Связь"){const people=pItems("Персонаж"),one=h("select",{},new Option("Первый персонаж",""),...people.map(p=>new Option(p.title,p.id))),two=h("select",{},new Option("Второй персонаж",""),...people.map(p=>new Option(p.title,p.id))),kind=h("select",{},...["Друзья","Родственники","Пара","Бывшие партнёры","Знакомые","Соперники","Конфликт","Неприязнь","Сложные отношения","Другое"].map(v=>new Option(v,v)));one.value=item?.firstCharacter||"";two.value=item?.secondCharacter||"";kind.value=item?.relationType||"Друзья";fields.splice(1,0,h("label",{},"Первый персонаж",one),h("label",{},"Второй персонаж",two),h("label",{},"Тип отношений",kind));extra={firstCharacter:one,secondCharacter:two,relationType:kind};}
- modal(item?"Редактировать":"Добавить · "+cat,...fields,btn("Сохранить",run(async()=>{if(!title.value.trim())return alert("Добавь название");const data={owner:me.uid,universeId:selectedUniverseId,type:"work",category:cat,title:title.value.trim(),description:description.value.trim(),content:content.value,updatedAt:serverTimestamp()};if(cat==="Глава"&&!item)data.order=pItems("Глава").length;if(cat==="Персонаж")data.characterId=extra.characterId.value||"";if(cat==="Локация"){const tag=extra.hashtag.value.trim().replace(/^#/,"").replace(/[^\p{L}\p{N}_-]+/gu,"_").toLowerCase();if(!tag)return alert("Укажи хештег локации");if(pItems("Локация").some(x=>x.id!==item?.id&&(x.hashtag||"").replace(/^#/,"").toLowerCase()===tag))return alert("Такой хештег уже используется в этом проекте");data.hashtag="#"+tag;data.mapX=Math.max(0,Math.min(100,Number(extra.mapX.value)||0));data.mapY=Math.max(0,Math.min(100,Number(extra.mapY.value)||0));data.chapterIds=[...extra.chapterBox.querySelectorAll('input[type="checkbox"]:checked')].map(input=>input.value);}if(cat==="Связь"){if(!extra.firstCharacter.value||!extra.secondCharacter.value||extra.firstCharacter.value===extra.secondCharacter.value)return alert("Выбери двух разных персонажей");data.firstCharacter=extra.firstCharacter.value;data.secondCharacter=extra.secondCharacter.value;data.relationType=extra.relationType.value;}if(item)await updateDoc(doc(db,"universeItems",item.id),data);else await addDoc(collection(db,"universeItems"),{...data,createdAt:serverTimestamp()});dlg.close();})));
+ modal(item?"Редактировать":"Добавить · "+cat,...fields,btn("Сохранить",run(async()=>{if(!title.value.trim())return alert("Добавь название");const data={owner:me.uid,universeId:selectedUniverseId,type:"work",category:cat,title:title.value.trim(),description:description.value.trim(),content:content.value,updatedAt:serverTimestamp()};if(cat==="Глава"&&!item)data.order=pItems("Глава").length;if(cat==="Переписка"){if(!extra.linkedChat.value)return alert("Выбери существующую переписку");const source=chats().find(c=>c.id===extra.linkedChat.value);data.chatId=extra.linkedChat.value;data.chatType=source?.type||"group";data.chapterIds=[...extra.chapterBox.querySelectorAll('input[type="checkbox"]:checked')].map(input=>input.value);}if(cat==="Персонаж")data.characterId=extra.characterId.value||"";if(cat==="Локация"){const tag=extra.hashtag.value.trim().replace(/^#/,"").replace(/[^\p{L}\p{N}_-]+/gu,"_").toLowerCase();if(!tag)return alert("Укажи хештег локации");if(pItems("Локация").some(x=>x.id!==item?.id&&(x.hashtag||"").replace(/^#/,"").toLowerCase()===tag))return alert("Такой хештег уже используется в этом проекте");data.hashtag="#"+tag;data.mapX=Math.max(0,Math.min(100,Number(extra.mapX.value)||0));data.mapY=Math.max(0,Math.min(100,Number(extra.mapY.value)||0));data.chapterIds=[...extra.chapterBox.querySelectorAll('input[type="checkbox"]:checked')].map(input=>input.value);}if(cat==="Связь"){if(!extra.firstCharacter.value||!extra.secondCharacter.value||extra.firstCharacter.value===extra.secondCharacter.value)return alert("Выбери двух разных персонажей");data.firstCharacter=extra.firstCharacter.value;data.secondCharacter=extra.secondCharacter.value;data.relationType=extra.relationType.value;}if(item)await updateDoc(doc(db,"universeItems",item.id),data);else await addDoc(collection(db,"universeItems"),{...data,createdAt:serverTimestamp()});dlg.close();})));
 }
 function openProjectCharacter(item){
  const linked=item.characterId?chars[item.characterId]:null,rows=CHAR_PROFILE_FIELDS.filter(([key])=>profileValue(linked,key).trim()).map(([key,label])=>h("section",{className:"char-profile-section"},h("b",{},label),h("p",{},profileValue(linked,key))));
@@ -1357,7 +1367,25 @@ function renderAuthorPage(){
   page.replaceChildren(head,hero,top,h("div",{className:"project-section-actions"},search,btn("＋ Новая локация",()=>editPItem(null,"Локация"))),map,grid);return;
  }
  const cat="Переписка",items=[...pItems("Переписка"),...pItems("Переписки")];
- page.replaceChildren(head,hero,top,h("div",{className:"project-section-actions"},btn("＋ Добавить",()=>cat==="Переписка"?editUniverseItem(null,universe):editPItem(null,cat))),items.length?h("div",{className:"universe-entry-list"},...items.map(x=>h("article",{className:"universe-entry"},h("b",{},x.title),h("p",{},x.description||""),h("p",{},(x.content||"").slice(0,400)),btn("Изменить",()=>editPItem(x,cat),"ghost"),x.chatId?btn("Открыть архив",()=>viewProjectConversation(x),"ghost"):null,btn("Удалить",()=>pDelete(x),"ghost")))):h("div",{className:"author-empty"},h("b",{},"Пока пусто"),h("p",{},"Добавь первый материал.")));
+ const actions=h("div",{className:"project-conversation-actions"},
+  btn("＋ Привязать существующий чат",()=>editPItem(null,cat)),
+  btn("＋ Создать группу проекта",()=>newChat("group",universe.id),"ghost"),
+  btn("＋ Создать канал проекта",()=>newChat("channel",universe.id),"ghost"));
+ const cards=items.length?h("div",{className:"universe-entry-list"},...items.map(x=>{
+  const source=chats().find(c=>c.id===x.chatId);
+  const chapters=(x.chapterIds||[]).map(id=>pItems("Глава").find(ch=>ch.id===id)?.title).filter(Boolean);
+  return h("article",{className:"universe-entry project-conversation-card"},
+   h("div",{className:"project-conversation-heading"},h("b",{},x.title),h("span",{className:"project-conversation-type"},({direct:"Личное сообщение",group:"Группа",channel:"Канал"}[x.chatType||source?.type]||"Переписка"))),
+   h("p",{},x.description||"Авторские заметки не добавлены."),
+   chapters.length?h("small",{className:"project-form-hint"},"Главы: "+chapters.join(", ")):h("small",{className:"project-form-hint"},"Не привязана к главам"),
+   h("div",{className:"project-conversation-buttons"},
+    x.chatId?btn("Открыть архив",()=>viewProjectConversation(x)):null,
+    x.chatId&&source?btn("Перейти в чат",()=>openChat(x.chatId),"ghost"):null,
+    btn("Настроить",()=>editPItem(x,cat),"ghost"),
+    btn("Убрать из проекта",()=>pDelete(x),"ghost"))
+  );
+ })):h("div",{className:"author-empty"},h("b",{},"Пока нет переписок"),h("p",{},"Привяжи существующий личный чат или создай отдельную группу / канал проекта."));
+ page.replaceChildren(head,hero,top,actions,cards);
 }
 async function viewProjectConversation(item){
  const chatId=item?.chatId;
@@ -1536,7 +1564,7 @@ const checked = box => [...box.querySelectorAll("input:checked")].map(i => i.val
 const peopleList = (selected = []) => h("div", {}, Object.entries(users).filter(([id]) => id !== me.uid).map(([id, u]) => check(id, u.name, selected.includes(id))));
 const charList = (selected = []) => h("div", {}, Object.entries(chars).map(([id, c]) => check(id, "🎭 " + c.name, selected.includes(id))));
 
-function newChat(type) {
+function newChat(type, projectId = null) {
   const name = h("input", { placeholder: "Название", maxLength: 40 });
   const description = h("textarea", { placeholder: "Описание (необязательно)", maxLength: 500, rows: 3 });
   const people = peopleList(), cast = charList();
@@ -1545,7 +1573,16 @@ function newChat(type) {
       if (!name.value.trim()) return alert("Введите название");
       const data = { type, name: name.value.trim(), description: description.value.trim(), creator: me.uid, avatar: "", members: [me.uid, ...checked(people)], chars: checked(cast), admins: [me.uid], pinned: [], updatedAt: serverTimestamp() };
       dlg.close();
-      openChat((await addDoc(collection(db, "chats"), data)).id);
+      const created = await addDoc(collection(db, "chats"), data);
+      if(projectId){
+        await addDoc(collection(db,"universeItems"),{
+          owner:me.uid,universeId:projectId,type:"work",category:"Переписка",
+          title:data.name,description:data.description||"",content:"",
+          chatId:created.id,chatType:type,chapterIds:[],
+          createdAt:serverTimestamp(),updatedAt:serverTimestamp()
+        });
+      }
+      openChat(created.id);
     })));
 }
 $("newGroup").onclick = () => newChat("group");
