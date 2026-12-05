@@ -14,7 +14,7 @@ const STATUS = { online: "в сети", recent: "был(а) в сети неда
 
 let me, users = {}, chars = {}, mine = [], open = [], current = null, messages = [];
 let authorMode = false, universes = [], selectedUniverseId = null, universeItems = [], stopUniverseItems = null, selectedUniverseCategory = "Все";
-let selectedChapterId = null;
+let selectedChapterId = null; let suppressAuthorSnapshotRender = false; let chapterSaveTimer = null;
 let activeAuth = auth, activeAuthStop = null, activeAccountKey = "default";
 let activePersonaId = "";
 const PERSONA_STORE = "characterMessenger.activePersona.v1";
@@ -1147,7 +1147,7 @@ function selectUniverse(id) {
   if (id) {
     stopUniverseItems = onSnapshot(
       query(collection(db, "universeItems"), where("universeId", "==", id), where("owner", "==", me.uid)),
-      snap => { universeItems = docsOf(snap).sort((a,b) => (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0)); renderAuthorPage(); },
+      snap => { universeItems = docsOf(snap).sort((a,b) => (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0)); if (suppressAuthorSnapshotRender) suppressAuthorSnapshotRender = false; else renderAuthorPage(); },
       fail
     );
   }
@@ -1172,13 +1172,25 @@ function editPItem(item,cat){
  }
  modal(item?"Редактировать":"Добавить · "+cat,...fields,btn("Сохранить",run(async()=>{
   if(!title.value.trim())return alert("Добавь название");
-  const data={owner:me.uid,universeId:selectedUniverseId,type:"work",category:cat,title:title.value.trim(),description:description.value.trim(),content:content.value,updatedAt:serverTimestamp()};
+  const data={owner:me.uid,universeId:selectedUniverseId,type:"work",category:cat,title:title.value.trim(),description:description.value.trim(),content:content.value,updatedAt:serverTimestamp()}; if(cat==="Глава"&&!item)data.order=pItems("Глава").length;
   if(cat==="Связь"){if(!extra.firstCharacter.value||!extra.secondCharacter.value||extra.firstCharacter.value===extra.secondCharacter.value)return alert("Выбери двух разных персонажей");data.firstCharacter=extra.firstCharacter.value;data.secondCharacter=extra.secondCharacter.value;data.relationType=extra.relationType.value;}
   if(item)await updateDoc(doc(db,"universeItems",item.id),data);else await addDoc(collection(db,"universeItems"),{...data,createdAt:serverTimestamp()});
   dlg.close();
  })));
 }
 function pDelete(item){if(confirm("Удалить материал?"))deleteDoc(doc(db,"universeItems",item.id)).catch(fail);}
+function storyWordCount(text){return (String(text||"").trim().match(/\\S+/g)||[]).length;}
+function sanitizeStoryHtml(raw){
+ const parsed=new DOMParser().parseFromString(String(raw||""),"text/html");
+ const allowed=new Set(["P","DIV","BR","STRONG","B","EM","I","U","H1","H2","H3","UL","OL","LI","BLOCKQUOTE"]);
+ const walk=node=>{[...node.childNodes].forEach(child=>{if(child.nodeType===1){if(!allowed.has(child.tagName)){child.replaceWith(...child.childNodes);return;}[...child.attributes].forEach(attr=>child.removeAttribute(attr.name));walk(child);}else if(child.nodeType!==3)child.remove();});};
+ walk(parsed.body);return parsed.body.innerHTML;
+}
+function storyContentHtml(value){
+ const raw=String(value||"");
+ if(/<\\/?[a-z][^>]*>/i.test(raw))return sanitizeStoryHtml(raw);
+ const box=document.createElement("div");box.textContent=raw;return box.innerHTML.replace(/\\n/g,"<br>");
+}
 function renderAuthorPage(){
  const page=$("authorPage");if(!page||!me||!authorMode)return;
  const universe=universes.find(u=>u.id===selectedUniverseId);
@@ -1195,32 +1207,57 @@ function renderAuthorPage(){
  const back=()=>{selectedUniverseCategory="Все";renderAuthorPage();};
  const top=h("div",{className:"project-section-top"},btn("← Проект",back,"ghost"),h("h2",{},selectedUniverseCategory));
  if(selectedUniverseCategory==="Сюжет"){
-  const chapters=pItems("Глава");
+  const chapters=pItems("Глава").sort((a,b)=>(Number(a.order??999999)-Number(b.order??999999)) || ((a.createdAt?.seconds||0)-(b.createdAt?.seconds||0)));
   if(!chapters.some(x=>x.id===selectedChapterId))selectedChapterId=chapters[0]?.id||null;
   const active=chapters.find(x=>x.id===selectedChapterId);
   const left=h("aside",{className:"story-chapter-list"},h("div",{className:"story-pane-title"},h("b",{},"Главы"),btn("＋",()=>editPItem(null,"Глава"),"ghost")));
-  chapters.forEach((ch,i)=>left.append(h("button",{className:"story-chapter "+(ch.id===selectedChapterId?"active":""),onclick:()=>{selectedChapterId=ch.id;renderAuthorPage();}},h("small",{},"Глава "+String(i+1).padStart(2,"0")),h("b",{},ch.title))));
+  chapters.forEach((ch,i)=>{
+   const row=h("div",{className:"story-chapter-row"});
+   row.append(h("button",{className:"story-chapter "+(ch.id===selectedChapterId?"active":""),onclick:()=>{selectedChapterId=ch.id;renderAuthorPage();}},h("small",{},"Глава "+String(i+1).padStart(2,"0")),h("b",{},ch.title)));
+   row.append(btn("↑",run(async()=>{if(i===0)return;const prev=chapters[i-1];await Promise.all([updateDoc(doc(db,"universeItems",ch.id),{order:i-1,updatedAt:serverTimestamp()}),updateDoc(doc(db,"universeItems",prev.id),{order:i,updatedAt:serverTimestamp()})]);}),"ghost story-order"));
+   row.append(btn("↓",run(async()=>{if(i===chapters.length-1)return;const next=chapters[i+1];await Promise.all([updateDoc(doc(db,"universeItems",ch.id),{order:i+1,updatedAt:serverTimestamp()}),updateDoc(doc(db,"universeItems",next.id),{order:i,updatedAt:serverTimestamp()})]);}),"ghost story-order"));
+   row.append(btn("✎",()=>editPItem(ch,"Глава"),"ghost story-order"));
+   row.append(btn("×",run(async()=>{if(!confirm("Удалить главу? Её текст и заметки будут удалены."))return;await deleteDoc(doc(db,"universeItems",ch.id));if(selectedChapterId===ch.id)selectedChapterId=null;}),"ghost story-order"));
+   left.append(row);
+  });
   const center=h("section",{className:"story-editor"});
   if(active){
-   const title=h("input",{className:"story-title-input",value:active.title});
-   const text=h("textarea",{className:"story-textarea",value:active.content||"",placeholder:"Текст главы…",maxLength:50000});
+   const title=h("input",{className:"story-title-input",value:active.title,placeholder:"Название главы",maxLength:90});
+   const editor=h("div",{className:"story-rich-editor",contentEditable:"true",spellcheck:"true",role:"textbox","aria-label":"Текст главы"});
+   editor.innerHTML=storyContentHtml(active.content||"");
+   const notes=h("textarea",{className:"story-textarea story-notes",value:active.description||"",placeholder:"Заметки к этой главе…",hidden:true});
    const format=h("div",{className:"story-toolbar"});
-   [["Ж","bold"],["К","italic"],["П","underline"]].forEach(([label,cmd])=>format.append(btn(label,()=>{document.execCommand(cmd);text.focus();},"ghost")));
-   const notes=h("textarea",{className:"story-textarea story-notes",value:active.description||"",placeholder:"Заметки главы…",hidden:true});
+   [["Ж","bold"],["К","italic"],["П","underline"],["H1","formatBlock","h1"],["H2","formatBlock","h2"],["•","insertUnorderedList"],["1.","insertOrderedList"]].forEach(([label,cmd,arg])=>format.append(btn(label,()=>{editor.focus();document.execCommand(cmd,false,arg||null);scheduleChapterSave();},"ghost")));
    const tabs=h("div",{className:"story-tabs"});let mode="Текст";
-   const setMode=m=>{mode=m;tabs.replaceChildren(btn("Текст",()=>setMode("Текст"),mode==="Текст"?"selected":"ghost"),btn("Заметки",()=>setMode("Заметки"),mode==="Заметки"?"selected":"ghost"));text.hidden=mode!=="Текст";notes.hidden=mode!=="Заметки";};
+   const saveState=h("small",{className:"story-save-state"},"Все изменения сохранены");
+   const count=h("small",{className:"story-counter"},"Слов: "+storyWordCount(editor.innerText)+" · Символов: "+editor.innerText.length);
+   const updateCount=()=>count.textContent="Слов: "+storyWordCount(editor.innerText)+" · Символов: "+editor.innerText.length;
+   const save=async()=>{
+    clearTimeout(chapterSaveTimer);saveState.textContent="Сохранение…";
+    const data={title:title.value.trim()||"Без названия",content:sanitizeStoryHtml(editor.innerHTML),description:notes.value,updatedAt:serverTimestamp()};
+    try{
+     suppressAuthorSnapshotRender=true;
+     await updateDoc(doc(db,"universeItems",active.id),data);
+     await updateDoc(doc(db,"universes",universe.id),{updatedAt:serverTimestamp()});
+     saveState.textContent="Сохранено";
+    }catch(e){suppressAuthorSnapshotRender=false;saveState.textContent="Ошибка сохранения";fail(e);}
+   };
+   const scheduleChapterSave=()=>{saveState.textContent="Есть несохранённые изменения…";updateCount();clearTimeout(chapterSaveTimer);chapterSaveTimer=setTimeout(save,900);};
+   title.addEventListener("input",scheduleChapterSave);editor.addEventListener("input",scheduleChapterSave);notes.addEventListener("input",scheduleChapterSave);
+   const setMode=m=>{mode=m;tabs.replaceChildren(btn("Текст",()=>setMode("Текст"),mode==="Текст"?"selected":"ghost"),btn("Заметки",()=>setMode("Заметки"),mode==="Заметки"?"selected":"ghost"));format.hidden=mode!=="Текст";editor.hidden=mode!=="Текст";notes.hidden=mode!=="Заметки";};
    setMode(mode);
-   const count=h("small",{className:"story-counter"},"Символов: "+text.value.length);text.oninput=()=>count.textContent="Символов: "+text.value.length;
-   center.append(h("div",{className:"story-editor-head"},title,btn("Сохранить",run(async()=>{await updateDoc(doc(db,"universeItems",active.id),{title:title.value,content:text.value,description:notes.value,updatedAt:serverTimestamp()});alert("Сохранено");}))),tabs,format,text,notes,count);
-  }else center.append(h("p",{},"Добавь первую главу"),btn("＋ Новая глава",()=>editPItem(null,"Глава")));
-  const quick=h("aside",{className:"story-quick-panel"},h("b",{},"Быстрые материалы"));
-  ["Персонажи","Переписки","Локации","Связи","Галерея","Заметки"].forEach(x=>quick.append(btn(x,()=>{selectedQuickCategory=x;renderAuthorPage();},selectedQuickCategory===x?"selected":"ghost")));
+   center.append(h("div",{className:"story-editor-head"},title,saveState),tabs,format,editor,notes,h("div",{className:"story-editor-footer"},count,btn("Сохранить сейчас",run(save),"ghost")));
+  }else center.append(h("p",{},"Пока нет глав"),btn("＋ Новая глава",()=>editPItem(null,"Глава")));
+  const quick=h("aside",{className:"story-quick-panel"},h("b",{},"Материалы проекта"));
+  const quickCats=["Персонажи","Переписки","Локации","Связи","Галерея","Заметки"];
+  quickCats.forEach(x=>quick.append(btn(x,()=>{selectedQuickCategory=x;renderAuthorPage();},selectedQuickCategory===x?"selected":"ghost")));
   const quickMap={"Персонажи":"Персонаж","Локации":"Локация","Связи":"Связь","Заметки":"Заметка","Переписки":"Переписка"};
   const quickCat=quickMap[selectedQuickCategory];
-  if(quickCat)pItems(quickCat).forEach(item=>quick.append(btn(item.title,()=>editPItem(item,quickCat),"ghost")));
-  else quick.append(h("small",{},"Галерея появится после добавления изображений персонажам"));
-  const quickList={"Персонажи":"Персонаж","Локации":"Локация","Связи":"Связь","Заметки":"Заметка","Переписки":"Переписка"}[selectedQuickCategory];
-  if(quickList)pItems(quickList).forEach(x=>quick.append(btn(x.title,()=>editPItem(x,quickList),"ghost")));
+  if(quickCat){
+   const list=pItems(quickCat);
+   if(list.length)list.forEach(item=>quick.append(btn(item.title,()=>editPItem(item,quickCat),"ghost")));
+   else quick.append(h("small",{},"В этом разделе пока нет материалов"));
+  }else quick.append(h("small",{},"Галерея персонажей появится в разделе «Персонажи»."));
   page.replaceChildren(head,hero,top,h("div",{className:"story-workspace"},left,center,quick));return;
  }
  if(selectedUniverseCategory==="Персонажи"){
