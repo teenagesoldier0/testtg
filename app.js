@@ -499,6 +499,7 @@ function render() {
     .map(c => item(c.avatar, c.name, icon[c.type], () => openChat(c.id), c.id === current)));
   $("chars").replaceChildren(...myChars().map(([id, c]) => {
     const li = item(c.avatar, c.name, STATUS[c.status], run(() => openDirect(id, true)));
+    li.append(btn("▤", e => { e.stopPropagation(); viewCharProfile(id); }, "ghost"));
     li.append(btn("✎", e => { e.stopPropagation(); editChar(id); }, "ghost"));
     return li;
   }));
@@ -1250,18 +1251,49 @@ function editUniverseItem(item=null, universe=universes.find(u=>u.id===selectedU
 }
 
 // ---------- персонажи ----------
+const CHAR_PROFILE_FIELDS = [
+  ["age","Возраст"],["gender","Пол / гендер"],["pronouns","Местоимения"],
+  ["species","Вид / раса"],["occupation","Род занятий / роль"],
+  ["appearance","Внешность"],["personality","Характер"],
+  ["biography","Краткая биография"],["backstory","История / прошлое"],
+  ["relationships","Отношения и связи"],["abilities","Навыки и способности"],
+  ["likes","Нравится"],["dislikes","Не нравится"],["quote","Любимая цитата / фраза"],
+  ["notes","Дополнительные заметки"]
+];
+function profileValue(c,key){return typeof c?.[key]==="string"?c[key]:"";}
+function viewCharProfile(id) {
+  const c=chars[id]; if(!c)return;
+  const rows=CHAR_PROFILE_FIELDS.filter(([key])=>profileValue(c,key).trim()).map(([key,label])=>
+    h("section",{className:"char-profile-section"},h("b",{},label),h("p",{},profileValue(c,key))));
+  modal("Анкета · "+c.name,
+    h("div",{className:"char-profile-view"},
+      c.avatar?h("img",{className:"char-profile-avatar",src:c.avatar,alt:c.name}):null,
+      h("div",{className:"char-profile-heading"},h("h2",{},c.name),h("small",{},STATUS[c.status]||"персонаж")),
+      rows.length?rows:h("p",{className:"char-profile-empty"},"Анкета пока пустая. Нажми «Редактировать», чтобы заполнить её.")
+    ),
+    btn("✎ Редактировать анкету",()=>editChar(id)));
+}
 function editChar(id) {
   const c = chars[id] || { name: "", status: "online", avatar: "" };
   const name = h("input", { placeholder: "Имя персонажа", maxLength: 40, value: c.name });
   const status = h("select", {}, Object.entries(STATUS).map(([k, v]) => new Option(v, k)));
-  status.value = c.status;
+  status.value = c.status || "online";
   const file = picker();
-  modal(id ? "Персонаж" : "Новый персонаж", name, status, h("label", {}, "Аватар", file),
-    btn("Сохранить", run(async () => {
+  const fields=CHAR_PROFILE_FIELDS.map(([key,label])=>{
+    const input=h("textarea",{className:"char-profile-input",rows:["appearance","personality","biography","backstory","relationships"].includes(key)?4:2,maxLength:3000,placeholder:label+"…",value:profileValue(c,key)});
+    return {key,label,input};
+  });
+  const profileForm=h("div",{className:"char-profile-form"},
+    h("h4",{},"Основное"),h("label",{},"Имя",name),h("label",{},"Статус",status),h("label",{},"Аватар",file),
+    h("h4",{},"Анкета"),...fields.map(({label,input})=>h("label",{},label,input))
+  );
+  modal(id ? "Редактирование персонажа" : "Новый персонаж", profileForm,
+    btn("Сохранить анкету", run(async () => {
       if (!name.value.trim()) return alert("Введите имя");
       const data = { owner: me.uid, name: name.value.trim(), status: status.value, avatar: await avatarFrom(file) || c.avatar || "" };
+      fields.forEach(({key,input})=>data[key]=input.value.trim());
       dlg.close();
-      if (id) await setDoc(doc(db, "chars", id), data); else await addDoc(collection(db, "chars"), data);
+      if (id) await setDoc(doc(db, "chars", id), data, {merge:true}); else await addDoc(collection(db, "chars"), data);
     })),
     id && btn("Удалить персонажа", run(async () => { if (confirm("Удалить персонажа?")) { dlg.close(); await deleteDoc(doc(db, "chars", id)); } }), "ghost"));
 }
