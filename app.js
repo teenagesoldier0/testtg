@@ -1425,6 +1425,7 @@ function editProjectCharacterProfile(item){
  else modal(item?"Анкета персонажа":"Создать персонажа",form,modeBar,btn("Сохранить",save,"primary"));
 }
 function editPItem(item,cat){
+ if(cat==="Связь"&&item?.firstCharacter&&item?.secondCharacter){openCharacterRelationEditor(item.firstCharacter,item.secondCharacter);return;}
  if(cat==="Локация"){editProjectLocation(item);return;}
  if(cat==="Персонаж"){editProjectCharacterProfile(item);return;}
  const title=h("input",{value:item?.title||"",placeholder:"Название",maxLength:90}),description=h("textarea",{value:item?.description||"",placeholder:"Описание и заметки…",rows:5,maxLength:3000}),content=h("textarea",{value:item?.content||"",placeholder:"Текст и подробности…",rows:12,maxLength:50000});
