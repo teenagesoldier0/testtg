@@ -680,3 +680,15 @@ section.author-mode>#messages,section.author-mode>#join,section.author-mode>#com
 .char-profile-quick-facts span{display:inline-flex;gap:4px;align-items:center;padding:5px 9px;border-radius:999px;background:#f0edf5;font-size:12px}
 .char-profile-quick-facts b{font-weight:700}
 .char-profile-input[type="date"],.char-profile-input[type="text"]{min-height:42px;padding:9px 11px;box-sizing:border-box}
+
+/* Интерактивная карта локаций */
+.project-location-map-canvas{cursor:default;transition:box-shadow .15s ease}
+.project-location-map-canvas.is-moving{cursor:crosshair;box-shadow:inset 0 0 0 3px #a8c8b6}
+.project-location-pin{z-index:1;max-width:45%;overflow:hidden;text-overflow:ellipsis}
+.project-location-pin.active{outline:2px solid #9a8dbb;background:#f3effa;z-index:2}
+.project-location-selected{display:flex;flex-direction:column;gap:8px;margin:10px 0;padding:13px;border:1px solid #e8e4ed;border-radius:13px;background:#fff}
+.project-location-selected-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.project-location-selected-heading>div{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.project-location-selected-heading code{font-size:11px;color:#657b88;background:#eef3f6;padding:4px 7px;border-radius:7px}
+.project-location-selected p{margin:0;font-size:13px;white-space:pre-wrap}
+.project-map-hint{margin:8px 0 0;color:#7e788c;font-size:12px;line-height:1.45}
