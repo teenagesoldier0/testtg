@@ -1334,6 +1334,31 @@ function renderAuthorPage(){
    });
    const notes=h("textarea",{className:"story-textarea story-notes",value:active.description||"",placeholder:"Заметки к этой главе…",hidden:true});
    const format=h("div",{className:"story-toolbar"});
+   let savedEditorRange=null;
+   const rememberEditorRange=()=>{
+    const selection=window.getSelection();
+    if(selection&&selection.rangeCount){const range=selection.getRangeAt(0);if(editor.contains(range.startContainer)&&editor.contains(range.endContainer))savedEditorRange=range.cloneRange();}
+   };
+   const restoreEditorRange=()=>{
+    editor.focus();
+    const selection=window.getSelection();
+    if(!selection)return null;
+    let range=savedEditorRange&&editor.contains(savedEditorRange.startContainer)&&editor.contains(savedEditorRange.endContainer)?savedEditorRange.cloneRange():null;
+    if(!range){range=document.createRange();range.selectNodeContents(editor);range.collapse(false);}
+    selection.removeAllRanges();selection.addRange(range);return range;
+   };
+   const insertAtEditorCursor=node=>{
+    const selection=window.getSelection();let range=restoreEditorRange();
+    if(!selection||!range){editor.append(node);return;}
+    range.deleteContents();range.insertNode(node);
+    const spacer=document.createElement("p");spacer.append(document.createElement("br"));
+    range.setStartAfter(node);range.collapse(true);range.insertNode(spacer);
+    range.setStart(spacer,0);range.collapse(true);
+    selection.removeAllRanges();selection.addRange(range);savedEditorRange=range.cloneRange();
+   };
+   ["keyup","mouseup","input","touchend"].forEach(event=>editor.addEventListener(event,rememberEditorRange));
+   format.addEventListener("mousedown",event=>{if(event.target.closest("button")){rememberEditorRange();event.preventDefault();}});
+
    const sceneNav=h("div",{className:"story-scene-nav"});
    const sceneOrder=()=>[...editor.querySelectorAll("[data-scene-block]")].map(card=>(active.sceneBlocks||[]).find(x=>x.id===card.dataset.sceneBlock)).filter(Boolean);
    const renderSceneNav=()=>{
@@ -1397,10 +1422,7 @@ function renderAuthorPage(){
        card.dataset.storyBlock=blockId;
        renderStoryConversationCard(card,block);
        card.addEventListener("click",()=>editStoryConversationBlock(block,card,active,scheduleChapterSave));
-       const spacer=document.createElement("p");spacer.innerHTML="<br>";
-       editor.focus();
-       const selection=window.getSelection();
-       if(selection&&selection.rangeCount){const range=selection.getRangeAt(0);range.deleteContents();range.insertNode(card);range.setStartAfter(card);range.insertNode(spacer);range.setStartAfter(spacer);selection.removeAllRanges();selection.addRange(range);}else editor.append(card,spacer);
+       insertAtEditorCursor(card);
        active.storyBlocks=[...(active.storyBlocks||[]),block];
        dlg.close();scheduleChapterSave();
       }))
@@ -1410,14 +1432,12 @@ function renderAuthorPage(){
     const scene={id:"scene-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),title:"Новая сцена",location:"",time:"",pov:""};
     const card=document.createElement("div");renderStorySceneCard(card,scene);
     card.addEventListener("click",()=>editStorySceneBlock(scene,card,active,scheduleChapterSave,renderSceneNav,pItems("Локация"),pItems("Персонаж")));
-    const spacer=document.createElement("p");spacer.innerHTML="<br>";
-    editor.focus();const selection=window.getSelection();
-    if(selection&&selection.rangeCount){const range=selection.getRangeAt(0);range.deleteContents();range.insertNode(card);range.setStartAfter(card);range.insertNode(spacer);range.setStartAfter(spacer);selection.removeAllRanges();selection.addRange(range);}else editor.append(card,spacer);
+    insertAtEditorCursor(card);
     active.sceneBlocks=[...(active.sceneBlocks||[]),scene];scheduleChapterSave();renderSceneNav();editStorySceneBlock(scene,card,active,scheduleChapterSave,renderSceneNav,pItems("Локация"),pItems("Персонаж"));
    };
    format.append(btn("＋ Сцена",addStoryScene,"ghost story-insert-block"));
    format.append(btn("＋ Переписка / пост",addStoryConversation,"ghost story-insert-block"));
-   [["Ж","bold"],["К","italic"],["П","underline"],["H1","formatBlock","h1"],["H2","formatBlock","h2"],["•","insertUnorderedList"],["1.","insertOrderedList"]].forEach(([label,cmd,arg])=>format.append(btn(label,()=>{editor.focus();document.execCommand(cmd,false,arg||null);scheduleChapterSave();},"ghost")));
+   [["Ж","bold"],["К","italic"],["П","underline"],["H1","formatBlock","h1"],["H2","formatBlock","h2"],["•","insertUnorderedList"],["1.","insertOrderedList"]].forEach(([label,cmd,arg])=>format.append(btn(label,()=>{restoreEditorRange();document.execCommand(cmd,false,arg||null);rememberEditorRange();scheduleChapterSave();},"ghost")));
    const tabs=h("div",{className:"story-tabs"});let mode="Текст";
    const saveState=h("small",{className:"story-save-state"},"Все изменения сохранены");
    const count=h("small",{className:"story-counter"},"Слов: "+storyWordCount(editor.innerText)+" · Символов: "+editor.innerText.length);
