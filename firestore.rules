@@ -105,7 +105,7 @@ service cloud.firestore {
         && request.resource.data.description is string
         && request.resource.data.description.size() <= 1500
         && request.resource.data.categories is list
-        && (!("status" in request.resource.data) || request.resource.data.status in ["В работе", "Черновик"])
+        && (!("status" in request.resource.data) || request.resource.data.status in ["В работе", "Идея", "Черновик"])
         && (!("cover" in request.resource.data) || (request.resource.data.cover is string && request.resource.data.cover.size() <= 300000));
       allow delete: if signedIn() && resource.data.owner == request.auth.uid;
     }
