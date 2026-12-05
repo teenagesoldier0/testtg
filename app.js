@@ -1394,7 +1394,8 @@ function editProjectCharacterProfile(item){
  const notesPanel=h("section",{className:"character-questionnaire-section"},h("h4",{},"Заметки по персонажу"),notes);
  const sections=[...formPanels,["Друзья и знакомые",relationsPanel],["Соцсети",socialsPanel],["Заметки",notesPanel]];
  const tabs=h("div",{className:"character-questionnaire-tabs"}),formBody=h("div",{className:"character-questionnaire-body"});
- const showSection=label=>{formBody.replaceChildren(sections.find(x=>x[0]===label)[1]);tabs.querySelectorAll("button").forEach(b=>b.classList.toggle("selected",b.dataset.tab===label));};
+ formBody.replaceChildren(...sections.map(([label,panel])=>{panel.dataset.questionSection=label;return panel;}));
+ const showSection=label=>{tabs.querySelectorAll("button").forEach(b=>b.classList.toggle("selected",b.dataset.tab===label));const target=sections.find(x=>x[0]===label)?.[1];if(target&&formBody.isConnected)target.scrollIntoView({behavior:"smooth",block:"start"});};
  sections.forEach(([label])=>{const b=btn(label,()=>showSection(label),label==="Основное"?"selected":"ghost");b.dataset.tab=label;tabs.append(b);});
  const plainText=()=>{
   const lines=["ПЕРСОНАЖ: "+name.value.trim()];
