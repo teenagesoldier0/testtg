@@ -568,3 +568,16 @@ section.author-mode>#messages,section.author-mode>#join,section.author-mode>#com
 .project-chat-archive-meta{display:flex;justify-content:space-between;align-items:center;gap:8px}.project-chat-archive-meta b{font-size:12px}.project-chat-archive-meta small{color:#9994a3;font-size:10px}
 .project-chat-archive-message p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.45}
 .project-chat-archive-message img,.project-chat-archive-message video{max-width:100%;max-height:300px;object-fit:contain;border-radius:9px}
+
+/* Персонажи проекта */
+.project-person-avatar{width:58px;height:58px;object-fit:cover;display:grid;place-items:center;border-radius:13px;background:#ece9f3}
+.project-form-hint{display:block;color:#888394;font-size:11px;line-height:1.45}
+.project-character-detail{display:flex;flex-direction:column;gap:10px;max-height:70vh;overflow:auto}
+.project-character-avatar{width:88px;height:88px;object-fit:cover;border-radius:18px;background:#ece9f3}
+.project-character-profile{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+.project-character-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:9px}
+.project-gallery-item{margin:0;padding:7px;border-radius:10px;background:#f5f3f8;min-width:0}.project-gallery-item img{width:100%;height:105px;object-fit:cover;border-radius:7px}.project-gallery-item figcaption{font-size:11px;overflow-wrap:anywhere;padding:4px 0}
+.project-relation-card{display:flex;flex-direction:column;gap:7px;padding:10px;border-radius:12px;background:#fff}
+.project-relationship-graph{display:flex;flex-direction:column;gap:8px;padding:14px;border:1px solid #e8e4ed;border-radius:14px;background:#fff}
+.project-graph-edge{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;padding:9px;border-radius:10px;background:#f6f4f8;font-size:12px}.project-graph-edge span{color:#817a91}
+.project-relation-history{display:flex;flex-direction:column;gap:8px;max-height:35vh;overflow:auto}.project-history-entry{padding:10px;border-radius:10px;background:#f7f5f9}.project-history-entry time{display:block;color:#8e899d;font-size:11px}.project-history-entry p{white-space:pre-wrap;margin:5px 0;font-size:12px}
