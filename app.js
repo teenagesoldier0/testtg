@@ -1494,7 +1494,7 @@ function renderAuthorPage(){
  }
  if(selectedUniverseCategory==="Персонажи"){
  const people=pItems("Персонаж"),rels=pItems("Связь"),search=h("input",{placeholder:"Поиск персонажа…"}),grid=h("div",{className:"project-people-grid"});
- const fill=()=>{grid.replaceChildren();people.filter(p=>p.title.toLowerCase().includes(search.value.toLowerCase())).forEach(p=>{const linked=p.characterId?chars[p.characterId]:null,pic=linked?.avatar?h("img",{className:"project-person-avatar",src:linked.avatar,alt:""}):h("div",{className:"project-person-avatar"},"♙");grid.append(h("article",{className:"project-person-card"},pic,h("b",{},linked?.name||p.title),h("small",{},linked?"Связанный профиль · "+(profileValue(linked,"occupation")||"анкета аккаунта"):(p.description||"Проектный персонаж")),h("small",{},pItems("Галерея").filter(g=>g.characterId===p.id).length+" изображений"),btn("Открыть персонажа",()=>openProjectCharacter(p),"ghost"),btn("Редактировать",()=>editPItem(p,"Персонаж"),"ghost"),btn("Удалить из проекта",()=>pDelete(p),"ghost")));});};search.oninput=fill;fill();
+ const fill=()=>{grid.replaceChildren();people.filter(p=>p.title.toLowerCase().includes(search.value.toLowerCase())).forEach(p=>{const linked=p.characterId?chars[p.characterId]:null,pic=linked?.avatar?h("img",{className:"project-person-avatar",src:linked.avatar,alt:""}):h("div",{className:"project-person-avatar"},"♙");grid.append(h("article",{className:"project-person-card"},pic,h("b",{},linked?.name||p.title),h("small",{},linked?[profileValue(linked,"age"),profileValue(linked,"height"),profileValue(linked,"occupation")].filter(Boolean).join(" · ")||"Связанный профиль · анкета аккаунта":(p.description||"Проектный персонаж")),h("small",{},pItems("Галерея").filter(g=>g.characterId===p.id).length+" изображений"),btn("Открыть персонажа",()=>openProjectCharacter(p),"ghost"),btn("Редактировать",()=>editPItem(p,"Персонаж"),"ghost"),btn("Удалить из проекта",()=>pDelete(p),"ghost")));});};search.oninput=fill;fill();
  const relations=h("div",{className:"project-relations"},h("h3",{},"Связи персонажей"));
  rels.forEach(r=>relations.append(h("article",{className:"project-relation-card"},h("div",{className:"project-relation-row"},h("b",{},(people.find(p=>p.id===r.firstCharacter)?.title||"?")+" ↔ "+(people.find(p=>p.id===r.secondCharacter)?.title||"?")),h("span",{},r.relationType||"Связь")),r.description?h("small",{},r.description):null,h("div",{className:"project-card-actions"},btn("История отношений",()=>openRelationHistory(r),"ghost"),btn("Изменить",()=>editPItem(r,"Связь"),"ghost"),btn("Удалить",()=>pDelete(r),"ghost")))));
  const graph=h("section",{className:"project-relationship-graph"},h("h3",{},"Схема связей"),h("p",{},"Линии показывают сохранённые связи между персонажами.")),edges=rels.map(r=>h("div",{className:"project-graph-edge"},h("b",{},people.find(p=>p.id===r.firstCharacter)?.title||"Неизвестный персонаж"),h("span",{},"↔ "+(r.relationType||"связь")+" ↔"),h("b",{},people.find(p=>p.id===r.secondCharacter)?.title||"Неизвестный персонаж")));graph.append(...(edges.length?edges:[h("small",{},"Добавь связь, чтобы построить схему.")]));
@@ -1722,13 +1722,13 @@ function editUniverseItem(item=null, universe=universes.find(u=>u.id===selectedU
 
 // ---------- персонажи ----------
 const CHAR_PROFILE_FIELDS = [
-  ["age","Возраст"],["gender","Пол / гендер"],["pronouns","Местоимения"],
+  ["age","Возраст"],["birthDate","Дата рождения"],["height","Рост"],["gender","Пол / гендер"],["pronouns","Местоимения"],
   ["species","Вид / раса"],["occupation","Род занятий / роль"],
   ["appearance","Внешность"],["personality","Характер"],
   ["biography","Краткая биография"],["backstory","История / прошлое"],
   ["relationships","Отношения и связи"],["abilities","Навыки и способности"],
   ["likes","Нравится"],["dislikes","Не нравится"],["quote","Любимая цитата / фраза"],
-  ["notes","Дополнительные заметки"]
+  ["socials","Социальные сети и ссылки"],["notes","Дополнительные заметки"]
 ];
 function profileValue(c,key){return typeof c?.[key]==="string"?c[key]:"";}
 function viewCharProfile(id) {
@@ -1738,7 +1738,7 @@ function viewCharProfile(id) {
   modal("Анкета · "+c.name,
     h("div",{className:"char-profile-view"},
       c.avatar?h("img",{className:"char-profile-avatar",src:c.avatar,alt:c.name}):null,
-      h("div",{className:"char-profile-heading"},h("h2",{},c.name),h("small",{},STATUS[c.status]||"персонаж")),
+      h("div",{className:"char-profile-heading"},h("h2",{},c.name),h("small",{},STATUS[c.status]||"персонаж"),h("div",{className:"char-profile-quick-facts"},...[["Возраст",profileValue(c,"age")],["Дата рождения",profileValue(c,"birthDate")],["Рост",profileValue(c,"height")]].filter(([,v])=>v).map(([label,value])=>h("span",{},h("b",{},label),value)))),
       rows.length?rows:h("p",{className:"char-profile-empty"},"Анкета пока пустая. Нажми «Редактировать», чтобы заполнить её.")
     ),
     btn("✎ Редактировать анкету",()=>editChar(id)));
@@ -1750,7 +1750,11 @@ function editChar(id) {
   status.value = c.status || "online";
   const file = picker();
   const fields=CHAR_PROFILE_FIELDS.map(([key,label])=>{
-    const input=h("textarea",{className:"char-profile-input",rows:["appearance","personality","biography","backstory","relationships"].includes(key)?4:2,maxLength:3000,placeholder:label+"…",value:profileValue(c,key)});
+    const input=key==="birthDate"
+      ? h("input",{className:"char-profile-input",type:"date",value:profileValue(c,key)})
+      : key==="height"
+        ? h("input",{className:"char-profile-input",type:"text",maxLength:40,placeholder:"Например: 172 см",value:profileValue(c,key)})
+        : h("textarea",{className:"char-profile-input",rows:["appearance","personality","biography","backstory","relationships","socials"].includes(key)?4:2,maxLength:3000,placeholder:label+"…",value:profileValue(c,key)});
     return {key,label,input};
   });
   const profileForm=h("div",{className:"char-profile-form"},
