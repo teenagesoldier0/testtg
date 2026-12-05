@@ -453,3 +453,9 @@ section.author-mode>#messages,section.author-mode>#join,section.author-mode>#com
  .universe-content-heading>.author-primary{padding:8px 10px}
  .universe-title-row h1{font-size:22px}
 }
+
+.photo-message{display:flex;flex-direction:column;gap:7px;max-width:min(100%,420px)}
+.photo-message .photo{max-width:100%;max-height:520px;object-fit:contain}
+.photo-caption{margin:0;padding:0 3px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.4}
+.photo-caption-preview{display:block;max-width:min(100%,360px);max-height:260px;object-fit:contain;border-radius:10px;margin:0 auto 8px}
+.photo-caption-input{width:100%;min-height:76px;resize:vertical}
