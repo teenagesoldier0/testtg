@@ -1863,10 +1863,11 @@ function renderAuthorPage(){
   return;
  }
  if(selectedUniverseCategory==="Персонажи"){
- const people=pItems("Персонаж"),rels=pItems("Связь"),edges=rels.filter(r=>people.some(p=>p.id===r.firstCharacter)&&people.some(p=>p.id===r.secondCharacter)),search=h("input",{className:"project-character-search",placeholder:"⌕ Поиск персонажа…"}),strip=h("div",{className:"project-character-strip"}),grid=h("div",{className:"project-people-grid"});
+ const people=pItems("Персонаж"),rels=pItems("Связь"),edges=rels.filter(r=>people.some(p=>p.id===r.firstCharacter)&&people.some(p=>p.id===r.secondCharacter)),search=h("input",{className:"project-character-search",placeholder:"⌕ Поиск персонажа…"}),sort=h("select",{className:"project-character-sort"},new Option("По имени","name"),new Option("Сначала новые","newest"),new Option("Больше связей","relations"),new Option("По возрасту","age")),strip=h("div",{className:"project-character-strip"}),grid=h("div",{className:"project-people-grid"});
  const displayName=p=>p.characterId&&chars[p.characterId]?.name||p.title||"Персонаж";
  const draw=()=>{
   const filtered=people.filter(p=>displayName(p).toLocaleLowerCase("ru").includes(search.value.toLocaleLowerCase("ru")));
+  filtered.sort((a,b)=>{if(sort.value==="newest")return (b.createdAt?.seconds||0)-(a.createdAt?.seconds||0);if(sort.value==="relations")return rels.filter(r=>r.firstCharacter===b.id||r.secondCharacter===b.id).length-rels.filter(r=>r.firstCharacter===a.id||r.secondCharacter===a.id).length;if(sort.value==="age")return Number(profileValue(b.characterId?chars[b.characterId]:null,"age")||0)-Number(profileValue(a.characterId?chars[a.characterId]:null,"age")||0);return displayName(a).localeCompare(displayName(b),"ru");});
   strip.replaceChildren(...filtered.map(p=>{const linked=p.characterId?chars[p.characterId]:null;const card=h("button",{type:"button",className:"project-character-strip-item",onclick:()=>editPItem(p,"Персонаж")},linked?.avatar?h("img",{src:linked.avatar,alt:""}):h("span",{},linked?.avatarEmoji||"♙"),h("b",{},displayName(p)));return card;}));
   grid.replaceChildren(...filtered.map(p=>{
    const linked=p.characterId?chars[p.characterId]:null;
@@ -1876,7 +1877,7 @@ function renderAuthorPage(){
    return card;
   }));
  };
- search.oninput=draw;draw();
+ search.oninput=draw;sort.onchange=draw;draw();
  const relations=h("div",{className:"project-relations"},h("h3",{},"Друзья и знакомые"));
  people.forEach(person=>{
   const list=h("div",{className:"project-person-relation-list"});
@@ -1907,7 +1908,12 @@ function renderAuthorPage(){
   network.append(node);
  });
  if(!people.length)network.append(h("p",{},"Добавь персонажей, чтобы построить карту."));
- graph.append(network);
+ const addRelation=btn("＋ Добавить связь",()=>{
+  const first=h("select",{},new Option("Первый персонаж",""),...people.map(p=>new Option(displayName(p),p.id)));
+  const second=h("select",{},new Option("Второй персонаж",""),...people.map(p=>new Option(displayName(p),p.id)));
+  modal("Создать связь",h("label",{},"Первый персонаж",first),h("label",{},"Второй персонаж",second),btn("Настроить отношения",()=>{if(!first.value||!second.value||first.value===second.value)return alert("Выбери двух разных персонажей");dlg.close();openCharacterRelationEditor(first.value,second.value);},"primary"));
+ },"primary");
+ graph.append(addRelation,network);
  const compareHeight=()=>{
   const rows=people.map(person=>{const linked=person.characterId?chars[person.characterId]:null;const raw=profileValue(linked,"height")||"";const match=String(raw).replace(",",".").match(/[0-9]+(?:\.[0-9]+)?/);return{name:displayName(person),height:match?Number(match[0]):0,raw:String(raw||"")};}).filter(x=>x.height>0);
   if(!rows.length){modal("Сравнение роста",h("p",{},"Заполни рост в анкетах персонажей."));return;}
@@ -1915,7 +1921,7 @@ function renderAuthorPage(){
   rows.sort((a,b)=>b.height-a.height).forEach(row=>chart.append(h("div",{className:"project-height-row"},h("div",{className:"project-height-label"},h("b",{},row.name),h("small",{},row.raw)),h("div",{className:"project-height-track"},h("span",{style:"width:"+Math.max(4,row.height/max*100)+"%"})))));
   modal("Сравнение роста персонажей",chart);
  };
- page.replaceChildren(head,hero,top,h("div",{className:"project-section-actions project-character-actions"},search,btn("↕ Сравнить рост",compareHeight),btn("＋ Персонаж",()=>editPItem(null,"Персонаж"),"primary")),h("section",{className:"project-character-strip-wrap"},h("div",{className:"project-section-heading"},h("b",{},"Персонажи"),h("small",{},people.length+" персонажей")),strip),relations,graph);return;
+ page.replaceChildren(head,hero,top,h("div",{className:"project-section-actions project-character-actions"},search,sort,btn("↕ Сравнить рост",compareHeight),btn("＋ Персонаж",()=>editPItem(null,"Персонаж"),"primary")),h("section",{className:"project-character-strip-wrap"},h("div",{className:"project-section-heading"},h("b",{},"Персонажи"),h("small",{},people.length+" персонажей")),strip),relations,graph);return;
  }
  if(selectedUniverseCategory==="Инструменты"){
   const chapters=pItems("Глава"),people=pItems("Персонаж"),locations=pItems("Локация");
