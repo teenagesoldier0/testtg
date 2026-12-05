@@ -1536,7 +1536,7 @@ function renderAuthorPage(){
   const words=chapters.reduce((sum,ch)=>sum+storyWordCount(plain(ch.content)),0);
   const completed=chapters.filter(ch=>storyWordCount(plain(ch.content))>0).length;
   const percent=chapters.length?Math.round(completed/chapters.length*100):0;
-  const metrics=[["Слова",words.toLocaleString("ru-RU")],["Главы",chapters.length],["Персонажи",people.length],["Локации",locations.length],["Переписки",conversations.length],["Заполнено глав",percent+"%"]];
+  const metrics=[["Слова",words.toLocaleString("ru-RU")],["Главы",chapters.length],["Персонажи",people.length],["Локации",locations.length],["Переписки",conversations],["Заполнено глав",percent+"%"]];
   const cards=h("div",{className:"project-stat-grid"},...metrics.map(([label,value])=>h("article",{className:"project-stat-card"},h("small",{},label),h("b",{},String(value)))));
   const activity=h("section",{className:"project-activity-card"},h("div",{className:"project-section-heading"},h("b",{},"Активность за 7 дней"),h("small",{},"По последним изменениям материалов")));
   const today=new Date();today.setHours(0,0,0,0);
@@ -1560,7 +1560,7 @@ function renderAuthorPage(){
    }
    const cat=toolMap[activeTool],items=pItems(cat);
    const actions=h("div",{className:"project-section-actions"},h("p",{},activeTool==="Мудборд"?"Собирай визуальные референсы и атмосферу истории.":activeTool==="Хронология"?"Генерируй сюжетные зацепки и объединяй события в последовательности.":activeTool==="Глоссарий"?"Храни термины, имена, названия и правила мира.":"Каталог важных предметов, их владельцев и истории."));
-   if(activeTool==="Хронология")actions.append(btn("✦ Генератор событий",()=>openProjectEventGenerator()));
+   if(activeTool==="Хронология"){actions.append(btn("✦ Генератор событий",()=>openProjectEventGenerator()),btn("＋ Цепочка событий",()=>openEventChainManager(items)));}
    actions.append(btn("＋ Добавить",()=>editProjectToolItem(null,cat)));body.append(actions);
    if(!items.length){body.append(h("div",{className:"author-empty"},h("b",{},"Пока пусто"),h("p",{},"Добавь первую запись — она сохранится в этом проекте.")));return;}
    if(activeTool==="Мудборд"){
@@ -1572,8 +1572,13 @@ function renderAuthorPage(){
     const timeline=h("div",{className:"project-timeline"}),chains=new Map();
     sorted.forEach(item=>{const key=item.chainName||"Отдельные события";if(!chains.has(key))chains.set(key,[]);chains.get(key).push(item);});
     [...chains.entries()].forEach(([name,events])=>{
+     events.sort((a,b)=>(Number(a.chainOrder||999999)-Number(b.chainOrder||999999))||(a.eventDate||"").localeCompare(b.eventDate||""));
      const group=h("section",{className:"project-event-chain"},h("div",{className:"project-event-chain-heading"},h("b",{},name),h("small",{},events.length+" событий")));
-     events.forEach((item,index)=>group.append(h("article",{className:"project-timeline-event"},h("span",{className:"project-event-order"},item.chainName?String(item.chainOrder||index+1):"•"),h("time",{},item.eventDate?new Date(item.eventDate+"T00:00:00").toLocaleDateString("ru-RU"):"Дата не указана"),h("div",{},h("b",{},item.title),h("p",{},item.description||item.content||""),item.chapterName?h("small",{},"Глава: "+item.chapterName):null,btn("Изменить",()=>editProjectToolItem(item,cat),"ghost"),btn("Удалить",()=>pDelete(item),"ghost")))));
+     events.forEach((item,index)=>{
+      const move=delta=>run(async()=>{const target=index+delta;if(target<0||target>=events.length)return;const other=events[target];await Promise.all([updateDoc(doc(db,"universeItems",item.id),{chainOrder:target+1,updatedAt:serverTimestamp()}),updateDoc(doc(db,"universeItems",other.id),{chainOrder:index+1,updatedAt:serverTimestamp()})]);});
+      const controls=item.chainName?[btn("↑",()=>move(-1),"ghost project-event-move"),btn("↓",()=>move(1),"ghost project-event-move")]:[];
+      group.append(h("article",{className:"project-timeline-event"},h("span",{className:"project-event-order"},item.chainName?String(item.chainOrder||index+1):"•"),h("time",{},item.eventDate?new Date(item.eventDate+"T00:00:00").toLocaleDateString("ru-RU"):"Дата не указана"),h("div",{},h("b",{},item.title),h("p",{},item.description||item.content||""),item.chapterName?h("small",{},"Глава: "+item.chapterName):null,h("div",{className:"project-event-actions"},...controls,btn("Изменить",()=>editProjectToolItem(item,cat),"ghost"),btn("Удалить",()=>pDelete(item),"ghost")))));
+     });
      timeline.append(group);
     });
     body.append(timeline);
@@ -1713,6 +1718,23 @@ async function viewProjectConversation(item){
    wrap.append(bubble);
   });
  }catch(e){wrap.append(h("p",{},"Не удалось загрузить архив. Проверь доступ к исходной переписке."));fail(e);}
+}
+function openEventChainManager(events){
+ const existing=[...new Set(events.map(event=>event.chainName).filter(Boolean))];
+ const name=h("input",{placeholder:"Название цепочки событий",maxLength:100});
+ const selected=h("div",{className:"project-event-chain-picker"});
+ const choices=events.map(event=>{const check=h("input",{type:"checkbox",value:event.id,checked:!!event.chainName});return {event,check};});
+ choices.forEach(({event,check})=>selected.append(h("label",{className:"project-event-chain-choice"},check,h("span",{},event.title),h("small",{},event.eventDate||"Без даты"))));
+ const current=h("select",{},new Option("Новая цепочка",""),...existing.map(value=>new Option(value,value)));
+ current.onchange=()=>{if(current.value)name.value=current.value;};
+ modal("Управление цепочкой событий",h("p",{className:"project-form-hint"},"Отметь события, которые должны войти в последовательность. Можно создать новую цепочку или изменить существующую."),h("label",{},"Выбрать существующую цепочку",current),h("label",{},"Название цепочки",name),h("div",{className:"project-event-chain-picker-wrap"},selected),btn("Сохранить цепочку",run(async()=>{
+  const title=name.value.trim();if(!title)return alert("Укажи название цепочки");
+  const ids=choices.filter(x=>x.check.checked).map(x=>x.event.id);if(!ids.length)return alert("Выбери хотя бы одно событие");
+  const batch=writeBatch(db);
+  ids.forEach((id,index)=>batch.update(doc(db,"universeItems",id),{chainName:title,chainOrder:index+1,updatedAt:serverTimestamp()}));
+  events.filter(event=>event.chainName===current.value&&!ids.includes(event.id)).forEach(event=>batch.update(doc(db,"universeItems",event.id),{chainName:"",chainOrder:1,updatedAt:serverTimestamp()}));
+  await batch.commit();dlg.close();
+ })));
 }
 function openProjectEventGenerator(){
  const modes=[
