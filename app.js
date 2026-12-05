@@ -1340,8 +1340,14 @@ function renderAuthorPage(){
      const jump=btn((index+1)+". "+(scene.title||"Новая сцена"),()=>{card?.scrollIntoView({behavior:"smooth",block:"center"});card?.classList.add("story-scene-focus");setTimeout(()=>card?.classList.remove("story-scene-focus"),1200);},"ghost story-scene-jump");
      const up=btn("↑",()=>moveScene(index,-1),"ghost story-scene-move");
      const down=btn("↓",()=>moveScene(index,1),"ghost story-scene-move");
+     const edit=btn("✎",()=>card&&editStorySceneBlock(scene,card,active,scheduleChapterSave,renderSceneNav),"ghost story-scene-move");
+     const remove=btn("×",()=>{
+      if(!confirm("Удалить разделитель этой сцены? Текст и переписки останутся в главе."))return;
+      card?.remove();active.sceneBlocks=(active.sceneBlocks||[]).filter(x=>x.id!==scene.id);
+      scheduleChapterSave();renderSceneNav();
+     },"ghost story-scene-remove");
      up.disabled=index===0;down.disabled=index===ordered.length-1;
-     row.append(jump,up,down);sceneNav.append(row);
+     row.append(jump,up,down,edit,remove);sceneNav.append(row);
     });
    };
    const moveScene=(index,delta)=>{
