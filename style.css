@@ -514,3 +514,15 @@ section.author-mode>#messages,section.author-mode>#join,section.author-mode>#com
 .story-editor-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .story-toolbar{display:flex;gap:5px;flex-wrap:wrap}
 @media(max-width:850px){.story-workspace{grid-template-columns:1fr!important}.story-chapter-list,.story-quick-panel{max-height:240px;overflow:auto}.story-rich-editor{min-height:42vh}}
+
+/* Архив заметок проекта */
+.project-notes-filters{display:flex;gap:6px;flex-wrap:wrap}
+.project-notes-filters button{padding:7px 11px;border-radius:20px;background:#fff;color:#777187;border:1px solid #e6e3ec;box-shadow:none;font-size:12px}
+.project-notes-filters button.selected{background:#e4e0ed;border-color:#cfc8df;color:#514b64}
+.project-notes-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.project-note-card{display:flex;flex-direction:column;gap:8px;min-width:0;padding:13px;border:1px solid #e9e6ef;border-radius:14px;background:#fff}
+.project-note-meta,.project-note-actions{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}
+.project-note-meta{color:#8e899d;font-size:11px}.project-note-meta span{padding:3px 8px;border-radius:15px;background:#f0edf5}
+.project-note-card p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;font-size:13px;color:#625e6d}
+.project-note-actions{margin-top:auto;padding-top:6px;border-top:1px solid #f0eef3}
+.project-note-actions button{padding:6px 8px;background:#f7f6f9;color:#6d6879;box-shadow:none;font-size:11px}
