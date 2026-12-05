@@ -1238,7 +1238,7 @@ function editProjectLocation(item){
 function characterRelationBetween(firstId,secondId){
  const pair=[firstId,secondId].sort();
  const saved=pItems("Связь").find(r=>[r.firstCharacter,r.secondCharacter].sort().join("::")===pair.join("::"));
- if(saved)return saved;
+ if(saved)return {...saved,firstType:saved.firstType||saved.relationType||"Знакомство",secondType:saved.secondType||saved.relationType||"Знакомство"};
  const first=pItems("Персонаж").find(p=>p.id===firstId),second=pItems("Персонаж").find(p=>p.id===secondId);
  const old=(first?.characterRelations||[]).find(r=>r.characterId===secondId);
  const reverse=(second?.characterRelations||[]).find(r=>r.characterId===firstId);
@@ -1820,12 +1820,12 @@ function renderAuthorPage(){
  const displayName=p=>p.characterId&&chars[p.characterId]?.name||p.title||"Персонаж";
  const draw=()=>{
   const filtered=people.filter(p=>displayName(p).toLocaleLowerCase("ru").includes(search.value.toLocaleLowerCase("ru")));
-  strip.replaceChildren(...filtered.map(p=>{const linked=p.characterId?chars[p.characterId]:null;const card=h("button",{type:"button",className:"project-character-strip-item",onclick:()=>openProjectCharacter(p)},linked?.avatar?h("img",{src:linked.avatar,alt:""}):h("span",{},linked?.avatarEmoji||"♙"),h("b",{},displayName(p)));return card;}));
+  strip.replaceChildren(...filtered.map(p=>{const linked=p.characterId?chars[p.characterId]:null;const card=h("button",{type:"button",className:"project-character-strip-item",onclick:()=>editPItem(p,"Персонаж")},linked?.avatar?h("img",{src:linked.avatar,alt:""}):h("span",{},linked?.avatarEmoji||"♙"),h("b",{},displayName(p)));return card;}));
   grid.replaceChildren(...filtered.map(p=>{
    const linked=p.characterId?chars[p.characterId]:null;
    const count=rels.filter(r=>r.firstCharacter===p.id||r.secondCharacter===p.id).length;
    const pic=linked?.avatar?h("img",{className:"project-person-avatar",src:linked.avatar,alt:""}):h("div",{className:"project-person-avatar"},linked?.avatarEmoji||"♙");
-   const card=h("article",{className:"project-person-card project-person-card-pdf",onclick:()=>openProjectCharacter(p)},pic,h("div",{className:"project-person-card-copy"},h("b",{},displayName(p)),h("small",{},[profileValue(linked,"age")?profileValue(linked,"age")+" лет":"",profileValue(linked,"occupation")].filter(Boolean).join(" · ")||"Анкета персонажа"),h("small",{},count+" связей")),h("div",{className:"project-person-card-actions"},btn("Открыть анкету",e=>{e.stopPropagation();editPItem(p,"Персонаж");},"ghost"),btn("Удалить",e=>{e.stopPropagation();deleteProjectCharacter(p);},"ghost")));
+   const card=h("article",{className:"project-person-card project-person-card-pdf",onclick:()=>editPItem(p,"Персонаж")},pic,h("div",{className:"project-person-card-copy"},h("b",{},displayName(p)),h("small",{},[profileValue(linked,"age")?profileValue(linked,"age")+" лет":"",profileValue(linked,"occupation")].filter(Boolean).join(" · ")||"Анкета персонажа"),h("small",{},count+" связей")),h("div",{className:"project-person-card-actions"},btn("Открыть анкету",e=>{e.stopPropagation();editPItem(p,"Персонаж");},"ghost"),btn("Удалить",e=>{e.stopPropagation();deleteProjectCharacter(p);},"ghost")));
    return card;
   }));
  };
