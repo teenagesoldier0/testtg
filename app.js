@@ -1179,7 +1179,7 @@ function editPItem(item,cat){
  })));
 }
 function pDelete(item){if(confirm("Удалить материал?"))deleteDoc(doc(db,"universeItems",item.id)).catch(fail);}
-function storyWordCount(text){return (String(text||"").trim().match(/\\S+/g)||[]).length;}
+function storyWordCount(text){return (String(text||"").trim().match(/\S+/g)||[]).length;}
 function sanitizeStoryHtml(raw){
  const parsed=new DOMParser().parseFromString(String(raw||""),"text/html");
  const allowed=new Set(["P","DIV","BR","STRONG","B","EM","I","U","H1","H2","H3","UL","OL","LI","BLOCKQUOTE"]);
