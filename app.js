@@ -1177,7 +1177,7 @@ function editProjectLocation(item){
  const peopleBox=h("div",{className:"project-location-people"});
  const roleOptions=["Житель","Владелец","Работник","Посетитель","Другое"];
  characters.forEach(person=>{
-  const check=h("input",{type:"checkbox",checked:selectedRoles.has(person.id)});
+  const check=h("input",{type:"checkbox",value:person.id,checked:selectedRoles.has(person.id)});
   const role=h("select",{},...roleOptions.map(x=>new Option(x,x)));
   role.value=selectedRoles.get(person.id)||"Посетитель";
   const row=h("div",{className:"project-location-person-row"},check,h("b",{},person.title),role);
@@ -1695,41 +1695,52 @@ function renderAuthorPage(){
   page.replaceChildren(head,hero,top,h("div",{className:"project-section-actions"},btn("＋ Новая заметка",()=>editPItem(null,"Заметка"))),chips,list);return;
  }
  if(selectedUniverseCategory==="Локации"){
-  const locations=pItems("Локация"),chapters=pItems("Глава"),search=h("input",{placeholder:"Поиск по названию или хештегу…"}),grid=h("div",{className:"project-location-grid"}),map=h("div",{className:"project-location-map"}),detail=h("div",{className:"project-location-selected"});
-  let selectedPin=null,movePinId=null;
-  const locate=loc=>{selectedPin=loc;movePinId=null;draw();};
+  const locations=pItems("Локация"),chapters=pItems("Глава"),search=h("input",{className:"project-conversation-search",placeholder:"Поиск локаций…"}),grid=h("div",{className:"project-location-grid"}),map=h("div",{className:"project-location-map"}),detail=h("div",{className:"project-location-selected"});
+  let selectedPin=null,connectFrom=null;
+  const locate=loc=>{selectedPin=loc;draw();};
+  const saveLocation=async(loc,patch)=>{await updateDoc(doc(db,"universeItems",loc.id),{...patch,updatedAt:serverTimestamp()});Object.assign(loc,patch);};
   const draw=()=>{
-   const found=locations.filter(loc=>(loc.title+" "+(loc.hashtag||"")).toLowerCase().includes(search.value.toLowerCase()));
+   const q=search.value.trim().toLocaleLowerCase("ru"),found=locations.filter(loc=>[loc.title,loc.hashtag,loc.city,loc.address,loc.description].join(" ").toLocaleLowerCase("ru").includes(q));
    grid.replaceChildren();
    found.forEach(loc=>{
     const linked=(loc.chapterIds||[]).map(id=>chapters.find(ch=>ch.id===id)).filter(Boolean);
-    grid.append(h("article",{className:"project-location-card"},h("div",{className:"project-location-card-top"},h("b",{},loc.title),h("code",{},loc.hashtag||"#без_тега")),h("p",{},loc.description||"Описание пока не добавлено"),h("small",{},linked.length?"Главы: "+linked.map(ch=>ch.title).join(", "):"Нет связанных глав"),h("div",{className:"project-card-actions"},btn("На карте",()=>locate(loc),"ghost"),btn("Открыть",()=>editPItem(loc,"Локация"),"ghost"),btn("Удалить",()=>{if(selectedPin?.id===loc.id)selectedPin=null;pDelete(loc);},"ghost"))));
+    const card=h("article",{className:"project-location-card"},loc.cover?h("img",{className:"project-location-card-cover",src:loc.cover,alt:""}):null,h("div",{className:"project-location-card-top"},h("b",{},loc.title),h("code",{},loc.hashtag||"#без_тега")),h("small",{className:"project-location-card-kind"},[loc.locationCategory,loc.locationType].filter(Boolean).join(" · ")),h("p",{},loc.description||"Описание пока не добавлено"),h("small",{},[loc.city,loc.country].filter(Boolean).join(", ")),h("small",{},linked.length?"Главы: "+linked.map(ch=>ch.title).join(", "):"Нет связанных глав"),h("div",{className:"project-card-actions"},btn("На доске",()=>locate(loc),"ghost"),btn("Открыть",()=>editPItem(loc,"Локация"),"ghost"),btn("Удалить",()=>{if(selectedPin?.id===loc.id)selectedPin=null;pDelete(loc);},"ghost")));
+    grid.append(card);
    });
-   map.replaceChildren(h("div",{className:"project-location-map-title"},h("div",{},h("b",{},"Карта локаций"),h("small",{},"Нажми «Переместить», затем выбери место на карте"))));
-   const canvas=h("div",{className:"project-location-map-canvas"+(movePinId?" is-moving":"")});
-   canvas.onclick=async event=>{
-    if(!movePinId)return;
-    const rect=canvas.getBoundingClientRect(),x=Math.round(Math.max(0,Math.min(100,(event.clientX-rect.left)/rect.width*100))),y=Math.round(Math.max(0,Math.min(100,(event.clientY-rect.top)/rect.height*100)));
-    const moving=locations.find(loc=>loc.id===movePinId);if(!moving)return;
-    try{await updateDoc(doc(db,"universeItems",moving.id),{mapX:x,mapY:y,updatedAt:serverTimestamp()});moving.mapX=x;moving.mapY=y;selectedPin=moving;movePinId=null;draw();}catch(error){fail(error);}
-   };
+   map.replaceChildren(h("div",{className:"project-location-map-title"},h("div",{},h("b",{},"Моё пространство"),h("small",{},"Перетаскивай карточки. Выбери две локации, чтобы связать их.")),btn("＋ Добавить локацию",()=>editPItem(null,"Локация"))));
+   const canvas=h("div",{className:"project-location-map-canvas project-location-space-board"});
+   const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("class","project-location-links");svg.setAttribute("viewBox","0 0 1000 600");svg.setAttribute("preserveAspectRatio","none");
+   locations.forEach(loc=>(loc.connections||[]).filter(link=>locations.some(x=>x.id===link.targetId)&&loc.id<link.targetId).forEach(link=>{
+    const target=locations.find(x=>x.id===link.targetId),x1=Number(loc.mapX??50)*10,y1=Number(loc.mapY??50)*6,x2=Number(target.mapX??50)*10,y2=Number(target.mapY??50)*6;
+    const line=document.createElementNS("http://www.w3.org/2000/svg","line");line.setAttribute("x1",x1);line.setAttribute("y1",y1);line.setAttribute("x2",x2);line.setAttribute("y2",y2);line.setAttribute("class","project-location-link-line");svg.append(line);
+    const text=document.createElementNS("http://www.w3.org/2000/svg","text");text.setAttribute("x",(x1+x2)/2);text.setAttribute("y",(y1+y2)/2-8);text.setAttribute("class","project-location-link-label");text.textContent=link.minutes?link.minutes+" мин":"связь";svg.append(text);
+   }));
+   canvas.append(svg);
    locations.forEach(loc=>{
-    const active=selectedPin?.id===loc.id,pin=h("button",{className:"project-location-pin"+(active?" active":""),style:"left:"+Math.max(0,Math.min(100,Number(loc.mapX??50)))+"%;top:"+Math.max(0,Math.min(100,Number(loc.mapY??50)))+"%",title:loc.title,onclick:event=>{event.stopPropagation();selectedPin=loc;movePinId=null;draw();}},h("span",{},"●"),h("small",{},loc.title));
-    canvas.append(pin);
+    const active=selectedPin?.id===loc.id,chosen=connectFrom===loc.id;
+    const card=h("article",{className:"project-location-space-card"+(active?" active":"")+(chosen?" connect-source":""),draggable:"true",style:"left:"+Math.max(3,Math.min(83,Number(loc.mapX??50)-8))+"%;top:"+Math.max(3,Math.min(78,Number(loc.mapY??50)-5))+"%"},h("small",{},"⌖ ЛОКАЦИЯ"),h("b",{},loc.title),h("span",{},loc.address||[loc.city,loc.country].filter(Boolean).join(", ")||loc.locationCategory||"Место проекта"));
+    card.addEventListener("click",()=>{if(connectFrom&&connectFrom!==loc.id){const first=locations.find(x=>x.id===connectFrom);const minutes=prompt("Сколько минут занимает путь между «"+first.title+"» и «"+loc.title+"»?","10");if(minutes!==null){const value=Math.max(0,Number(minutes)||0);const aLinks=(first.connections||[]).filter(x=>x.targetId!==loc.id),bLinks=(loc.connections||[]).filter(x=>x.targetId!==first.id);Promise.all([saveLocation(first,{connections:[...aLinks,{targetId:loc.id,minutes:value}]}),saveLocation(loc,{connections:[...bLinks,{targetId:first.id,minutes:value}]})]).then(()=>{connectFrom=null;selectedPin=loc;draw();}).catch(fail);return;}connectFrom=null;}else if(connectFrom===loc.id)connectFrom=null;else{selectedPin=loc;}draw();});
+    card.addEventListener("dragstart",event=>{event.dataTransfer.setData("text/location-id",loc.id);event.dataTransfer.effectAllowed="move";});
+    card.addEventListener("dragover",event=>event.preventDefault());
+    card.addEventListener("drop",async event=>{event.preventDefault();const rect=canvas.getBoundingClientRect(),x=Math.round(Math.max(0,Math.min(100,(event.clientX-rect.left)/rect.width*100))),y=Math.round(Math.max(0,Math.min(100,(event.clientY-rect.top)/rect.height*100)));try{await saveLocation(loc,{mapX:x,mapY:y});draw();}catch(e){fail(e);}});
+    canvas.append(card);
    });
-   if(!locations.length)canvas.append(h("p",{},"Создай локации, чтобы заполнить карту."));
+   if(!locations.length)canvas.append(h("div",{className:"project-location-space-empty"},h("b",{},"Пока здесь пусто"),h("p",{},"Добавь первую локацию, чтобы начать заполнять пространство проекта."),btn("＋ Создать локацию",()=>editPItem(null,"Локация"))));
    map.append(canvas);
-   if(movePinId)map.append(h("p",{className:"project-map-hint"},"Режим перемещения: нажми на нужную точку карты. Координаты сохранятся автоматически."));
+   const actions=h("div",{className:"project-location-board-actions"},btn(connectFrom?"Отмена связи":"＋ Связать две локации",()=>{connectFrom=null;const chosen=selectedPin||locations[0];if(!chosen)return alert("Сначала создай локацию");connectFrom=chosen.id;alert("Теперь нажми на вторую локацию на доске.");draw();},"ghost"),h("small",{},"Для изменения связи выбери первую карточку, затем вторую."));
+   map.append(actions);
    detail.replaceChildren();
    if(selectedPin){
-    const loc=locations.find(x=>x.id===selectedPin.id)||selectedPin,linked=(loc.chapterIds||[]).map(id=>chapters.find(ch=>ch.id===id)).filter(Boolean);
+    const loc=locations.find(x=>x.id===selectedPin.id)||selectedPin,linked=(loc.chapterIds||[]).map(id=>chapters.find(ch=>ch.id===id)).filter(Boolean),connections=(loc.connections||[]).map(x=>({...x,target:locations.find(y=>y.id===x.targetId)})).filter(x=>x.target);
     detail.append(h("div",{className:"project-location-selected-heading"},h("div",{},h("b",{},loc.title),h("code",{},loc.hashtag||"#без_тега")),h("small",{},loc.description||"Описание пока не добавлено")),
-     h("p",{},linked.length?"Связанные главы: "+linked.map(ch=>ch.title).join(", "):"Локация пока не связана с главами."),
-     h("div",{className:"project-card-actions"},btn("Переместить на карте",()=>{movePinId=loc.id;draw();}),btn("Редактировать",()=>editPItem(loc,"Локация"),"ghost"),btn("Снять выделение",()=>{selectedPin=null;movePinId=null;draw();},"ghost")));
-   }else detail.append(h("p",{className:"project-map-hint"},"Выбери метку на карте или нажми «На карте» у карточки локации, чтобы посмотреть её подробности."));
+     h("p",{},[loc.locationCategory,loc.locationType,[loc.city,loc.country].filter(Boolean).join(", "),loc.address].filter(Boolean).join(" · ")),
+     h("p",{},linked.length?"Упоминания в главах: "+linked.map(ch=>ch.title).join(", "):"Связанные главы пока не найдены."),
+     h("div",{className:"project-location-connections"},h("b",{},"Связи с другими местами"),...(connections.length?connections.map(link=>h("div",{},link.target.title+" · "+(link.minutes||"—")+" мин",btn("×",run(async()=>{await Promise.all([saveLocation(loc,{connections:(loc.connections||[]).filter(x=>x.targetId!==link.targetId)}),saveLocation(link.target,{connections:(link.target.connections||[]).filter(x=>x.targetId!==loc.id)})]);draw();}),"ghost"))):[h("small",{},"Связей пока нет.")])) ,
+     h("div",{className:"project-card-actions"},btn("Связать с другой локацией",()=>{connectFrom=loc.id;alert("Теперь нажми на вторую локацию на доске.");draw();}),btn("Редактировать",()=>editPItem(loc,"Локация"),"ghost"),btn("Снять выделение",()=>{selectedPin=null;draw();},"ghost")));
+   }else detail.append(h("p",{className:"project-map-hint"},"Выбери карточку на пространственной доске, чтобы посмотреть подробности и связи."));
   };
   search.oninput=draw;draw();
-  page.replaceChildren(head,hero,top,h("div",{className:"project-section-actions"},search,btn("＋ Новая локация",()=>editPItem(null,"Локация"))),map,detail,grid);return;
+  page.replaceChildren(head,hero,top,h("div",{className:"project-section-actions"},search),map,detail,grid);return;
  }
  const chapters=pItems("Глава").sort((a,b)=>(Number(a.order??999999)-Number(b.order??999999)) || ((a.createdAt?.seconds||0)-(b.createdAt?.seconds||0)));
  const embedded=chapters.flatMap(ch=>(ch.storyBlocks||[]).map(block=>({chapter:ch,block})));
