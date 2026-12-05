@@ -1567,7 +1567,11 @@ const charList = (selected = []) => h("div", {}, Object.entries(chars).map(([id,
 function newChat(type, projectId = null) {
   const name = h("input", { placeholder: "Название", maxLength: 40 });
   const description = h("textarea", { placeholder: "Описание (необязательно)", maxLength: 500, rows: 3 });
-  const people = peopleList(), cast = charList();
+  const people = peopleList();
+  const projectCast = projectId
+    ? pItems("Персонаж").map(item=>item.characterId).filter((id,index,all)=>id&&all.indexOf(id)===index&&chars[id]).map(id=>[id,chars[id]])
+    : Object.entries(chars);
+  const cast = h("div",{},projectCast.map(([id,c])=>check(id,"🎭 "+c.name,false)));
   modal(type === "group" ? "Новая группа" : "Новый канал", name, description, h("b", {}, "Люди"), people, h("b", {}, "Персонажи"), cast,
     btn("Создать", run(async () => {
       if (!name.value.trim()) return alert("Введите название");
