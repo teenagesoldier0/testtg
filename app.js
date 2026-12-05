@@ -1194,7 +1194,9 @@ function editProjectLocation(item){
  const coverPreview=h("div",{className:"project-location-cover-preview"});
  if(item?.cover)coverPreview.append(h("img",{src:item.cover,alt:"Обложка локации"}));
  const galleryBox=h("div",{className:"project-location-gallery"});
- (item?.gallery||[]).forEach((src,index)=>galleryBox.append(h("figure",{className:"project-location-gallery-item"},h("img",{src,alt:"Материал локации"}),btn("×",()=>{galleryBox.children[index]?.remove();galleryBox.dataset.removed=(galleryBox.dataset.removed||"")+" "+index;},"ghost"))));
+ let galleryItems=[...(item?.gallery||[])];
+ const renderLocationGallery=()=>{galleryBox.replaceChildren(...galleryItems.map((src,index)=>h("figure",{className:"project-location-gallery-item"},h("img",{src,alt:"Материал локации"}),btn("×",()=>{galleryItems.splice(index,1);renderLocationGallery();},"ghost"))));};
+ renderLocationGallery();
  const refs=h("textarea",{value:(item?.references||[]).join("\n"),placeholder:"Вставьте ссылки на изображения или другие материалы…",rows:3});
  const mainPanel=h("div",{className:"project-location-tab-panel"});
  const characterPanel=h("div",{className:"project-location-tab-panel"});
@@ -1208,8 +1210,8 @@ function editProjectLocation(item){
  const refreshTag=()=>{plotTag.querySelector("b").textContent=hashtag.value||"#хештег_локации";refreshMentions();};
  hashtag.addEventListener("input",refreshTag);alternatives.addEventListener("input",refreshMentions);
  plotPanel.append(plotTag,h("label",{},"Уникальный хештег",hashtag),h("label",{},"Альтернативные названия",alternatives),mentionList,h("label",{},"Заметки автора",authorNotes),h("small",{className:"project-form-hint"},"Заметки видны только автору и не вставляются в главы."));
- const coverActions=btn("Загрузить обложку",async()=>{if(!coverInput.files[0])return alert("Выбери изображение");try{const image=await compress(coverInput.files[0],1100,180000);coverPreview.replaceChildren(h("img",{src:image,alt:"Обложка"}));coverPreview.dataset.newImage=image;}catch(e){fail(e);}});
- const galleryActions=btn("Добавить файлы",async()=>{if(!galleryInput.files.length)return alert("Выбери изображения");try{const current=JSON.parse(galleryBox.dataset.newGallery||"[]");for(const file of [...galleryInput.files])current.push(await compress(file,1000,130000));galleryBox.dataset.newGallery=JSON.stringify(current);galleryBox.replaceChildren(...current.map(src=>h("img",{src,alt:"Материал"})));}catch(e){fail(e);}});
+ const coverActions=btn("Загрузить обложку",async()=>{if(!coverInput.files[0])return alert("Выбери изображение");try{const image=await compress(coverInput.files[0],1100,100000);coverPreview.replaceChildren(h("img",{src:image,alt:"Обложка"}));coverPreview.dataset.newImage=image;}catch(e){fail(e);}});
+ const galleryActions=btn("Добавить файлы",async()=>{if(!galleryInput.files.length)return alert("Выбери изображения");try{for(const file of [...galleryInput.files]){if(galleryItems.length>=10)break;galleryItems.push(await compress(file,1000,45000));}renderLocationGallery();galleryInput.value="";}catch(e){fail(e);}});
  materialPanel.append(h("h4",{},"Визуальные материалы"),h("section",{className:"project-location-upload"},h("b",{},"Обложка локации"),coverPreview,coverInput,coverActions),h("h4",{},"Галерея"),h("section",{className:"project-location-upload"},galleryBox,galleryInput,galleryActions),h("label",{},"Ссылки на референсы",refs));
  const tabs=[["Основное",mainPanel],["Персонажи",characterPanel],["Сюжет",plotPanel],["Материалы",materialPanel]];
  const tabBar=h("div",{className:"project-location-tabs"}),body=h("div",{className:"project-location-editor-body"});
@@ -1222,10 +1224,7 @@ function editProjectLocation(item){
   if(!tag)return alert("Укажи уникальный хештег локации");
   if(pItems("Локация").some(x=>x.id!==item?.id&&(x.hashtag||"").replace(/^#/,"").toLowerCase()===tag))return alert("Такой хештег уже используется в этом проекте");
   const roles=[...peopleBox.children].filter(row=>row.querySelector('input[type="checkbox"]').checked).map(row=>({characterId:row.querySelector("input").value||characters.find(p=>p.title===row.querySelector("b").textContent)?.id,role:row.querySelector("select").value})).filter(x=>x.characterId);
-  let gallery=[...(item?.gallery||[])];
-  const removed=(galleryBox.dataset.removed||"").trim().split(/\s+/).filter(Boolean).map(Number);
-  gallery=gallery.filter((_,index)=>!removed.includes(index));
-  try{gallery.push(...JSON.parse(galleryBox.dataset.newGallery||"[]"));}catch{}
+  const gallery=galleryItems.slice(0,10);
   const data={owner:me.uid,universeId:selectedUniverseId,type:"work",category:"Локация",title:title.value.trim(),description:short.value.trim(),content:details.value.trim(),locationCategory:category.value,locationType:type.value,country:country.value.trim(),city:city.value.trim(),address:address.value.trim(),parentLocationId:parent.value||"",hashtag:"#"+tag,alternativeNames:alternatives.value.split(",").map(x=>x.trim()).filter(Boolean),authorNotes:authorNotes.value.trim(),locationCharacters:roles,cover:coverPreview.dataset.newImage||item?.cover||"",gallery,references:refs.value.split(/\n/).map(x=>x.trim()).filter(Boolean),chapterIds:matches().map(x=>x.chapter.id),updatedAt:serverTimestamp()};
   if(item)await updateDoc(doc(db,"universeItems",item.id),data);else await addDoc(collection(db,"universeItems"),{...data,createdAt:serverTimestamp()});
   dlg.close();
