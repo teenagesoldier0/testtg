@@ -14,7 +14,7 @@ const STATUS = { online: "в сети", recent: "был(а) в сети неда
 
 let me, users = {}, chars = {}, mine = [], open = [], current = null, messages = [];
 let authorMode = false, universes = [], selectedUniverseId = null, universeItems = [], stopUniverseItems = null, selectedUniverseCategory = "Все";
-let selectedChapterId = null; let suppressAuthorSnapshotRender = false; let chapterSaveTimer = null;
+let selectedChapterId = null; let pendingLocationSearch = null; let suppressAuthorSnapshotRender = false; let chapterSaveTimer = null;
 let activeAuth = auth, activeAuthStop = null, activeAccountKey = "default";
 let activePersonaId = "";
 const PERSONA_STORE = "characterMessenger.activePersona.v1";
@@ -1188,7 +1188,7 @@ function editProjectLocation(item){
   const hay=String(ch.content||"").toLocaleLowerCase("ru");
   const tags=[hashtag.value,...alternatives.value.split(",").map(x=>x.trim()).filter(Boolean)].filter(Boolean);
   const hits=tags.flatMap(tag=>{const needle=tag.toLocaleLowerCase("ru");let pos=0,out=[];while(needle&&((pos=hay.indexOf(needle,pos))!==-1)){out.push(pos);pos+=needle.length;}return out;});
-  return {chapter:ch,count:hits.length,first:hits.length?hay.slice(Math.max(0,hits[0]-90),Math.min(hay.length,hits[0]+180)):""};
+  return {chapter:ch,count:hits.length,term:tags.find(tag=>hay.includes(tag.toLocaleLowerCase("ru")))||"",first:hits.length?hay.slice(Math.max(0,hits[0]-90),Math.min(hay.length,hits[0]+180)):""};
  }).filter(x=>x.count);
  const coverInput=picker(),galleryInput=picker();galleryInput.multiple=true;
  const coverPreview=h("div",{className:"project-location-cover-preview"});
@@ -1205,7 +1205,7 @@ function editProjectLocation(item){
  mainPanel.append(h("h4",{},"Основная информация"),h("label",{},"Название локации *",title),h("div",{className:"project-location-two"},h("label",{},"Категория",category),h("label",{},"Тип",type)),h("label",{},"Краткое описание",short),h("label",{},"Подробное описание",details),h("h4",{},"Расположение"),h("label",{},"Страна",country),h("label",{},"Город / регион",city),h("label",{},"Адрес или ориентир",address),h("label",{},"Родительская локация",parent),h("small",{className:"project-form-hint"},"Для вложенных мест: комната внутри квартиры, этаж внутри здания и т. д."));
  characterPanel.append(h("h4",{},"Связанные персонажи"),h("p",{className:"project-form-hint"},"Выберите персонажей, которые связаны с этой локацией, и укажите их роль."),peopleBox);
  const mentionList=h("div",{className:"project-location-mentions"});
- const refreshMentions=()=>{mentionList.replaceChildren();const found=matches();mentionList.append(h("div",{className:"project-location-mentions-head"},h("b",{},"Упоминания в главах"),h("small",{},found.length+" глав · "+found.reduce((n,x)=>n+x.count,0)+" фрагментов")));if(!found.length)mentionList.append(h("p",{},"Совпадений пока нет. Упоминания ищутся по хештегу и альтернативным названиям."));found.forEach(({chapter,count,first})=>mentionList.append(h("article",{className:"project-location-mention"},h("b",{},chapter.title),h("small",{},count+" совпадений"),h("p",{},first.replace(/\s+/g," ").trim()),btn("Перейти к главе",()=>{selectedUniverseCategory="Сюжет";selectedChapterId=chapter.id;dlg.close();renderAuthorPage();},"ghost"))));};
+ const refreshMentions=()=>{mentionList.replaceChildren();const found=matches();mentionList.append(h("div",{className:"project-location-mentions-head"},h("b",{},"Упоминания в главах"),h("small",{},found.length+" глав · "+found.reduce((n,x)=>n+x.count,0)+" фрагментов")));if(!found.length)mentionList.append(h("p",{},"Совпадений пока нет. Упоминания ищутся по хештегу и альтернативным названиям."));found.forEach(({chapter,count,first,term})=>mentionList.append(h("article",{className:"project-location-mention"},h("b",{},chapter.title),h("small",{},count+" совпадений"),h("p",{},first.replace(/\s+/g," ").trim()),btn("Перейти к отрывку",()=>{pendingLocationSearch={chapterId:chapter.id,term};selectedUniverseCategory="Сюжет";selectedChapterId=chapter.id;dlg.close();renderAuthorPage();},"ghost"))));};
  const plotTag=h("div",{className:"project-location-system-tag"},h("small",{},"СИСТЕМНЫЙ ХЕШТЕГ ЛОКАЦИИ"),h("b",{},hashtag.value||"#хештег_локации"),h("p",{},"Уникальная метка автоматически ищется в тексте глав проекта."));
  const refreshTag=()=>{plotTag.querySelector("b").textContent=hashtag.value||"#хештег_локации";refreshMentions();};
  hashtag.addEventListener("input",refreshTag);alternatives.addEventListener("input",refreshMentions);
@@ -1583,7 +1583,12 @@ function renderAuthorPage(){
    if(list.length)list.forEach(item=>quick.append(btn(item.title,()=>editPItem(item,quickCat),"ghost")));
    else quick.append(h("small",{},"В этом разделе пока нет материалов"));
   }else quick.append(h("small",{},"Галерея персонажей появится в разделе «Персонажи»."));
-  page.replaceChildren(head,hero,top,h("div",{className:"story-workspace"},left,center,quick));return;
+  page.replaceChildren(head,hero,top,h("div",{className:"story-workspace"},left,center,quick));
+  if(pendingLocationSearch&&active?.id===pendingLocationSearch.chapterId){
+   const target=pendingLocationSearch;pendingLocationSearch=null;
+   setTimeout(()=>{const root=$("authorPage")?.querySelector(".story-rich-editor");if(!root||!target.term)return;const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let node,foundNode=null,foundAt=-1;while((node=walker.nextNode())){const at=node.nodeValue.toLocaleLowerCase("ru").indexOf(target.term.toLocaleLowerCase("ru"));if(at>=0){foundNode=node;foundAt=at;break;}}if(foundNode){const range=document.createRange();range.setStart(foundNode,foundAt);range.setEnd(foundNode,foundAt+target.term.length);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);foundNode.parentElement?.scrollIntoView({behavior:"smooth",block:"center"});}},180);
+  }
+  return;
  }
  if(selectedUniverseCategory==="Персонажи"){
  const people=pItems("Персонаж"),rels=pItems("Связь"),search=h("input",{placeholder:"Поиск персонажа…"}),grid=h("div",{className:"project-people-grid"});
