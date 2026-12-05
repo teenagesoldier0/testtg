@@ -654,3 +654,7 @@ section.author-mode>#messages,section.author-mode>#join,section.author-mode>#com
 .story-scene-move{flex:0 0 30px;min-width:30px;padding:4px}
 .story-scene-move:disabled{opacity:.25;cursor:default}
 .story-scene-divider.story-scene-focus{outline:2px solid var(--accent,#8b78c8);outline-offset:3px}
+
+.story-scene-remove{flex:0 0 30px;min-width:30px;padding:4px;color:var(--danger,#b45b67)}
+.story-scene-remove:hover{background:rgba(190,75,90,.12)}
+.story-scene-nav-row{padding:2px 0}
