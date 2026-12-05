@@ -1182,8 +1182,15 @@ function renderAuthorPage() {
       h("div",{className:"universe-entry-head"},linkedChar?avatar(linkedChar.avatar,linkedChar.name):h("span",{className:"universe-entry-icon"},typeIcon),
         h("div",{className:"universe-entry-title"},h("b",{},item.title || "Без названия"),h("small",{},item.category || "Без раздела"))),
       item.description ? h("p",{className:"universe-entry-description"},item.description) : null,
+      linkedChar ? h("div",{className:"universe-character-summary"},
+        ...CHAR_PROFILE_FIELDS.filter(([key])=>profileValue(linkedChar,key).trim()).slice(0,4).map(([key,label])=>
+          h("p",{},h("b",{},label+": "),profileValue(linkedChar,key).slice(0,150)+(profileValue(linkedChar,key).length>150?"…":""))),
+        !CHAR_PROFILE_FIELDS.some(([key])=>profileValue(linkedChar,key).trim()) ? h("small",{},"Анкета ещё не заполнена") : null
+      ) : null,
       item.content ? h("p",{className:"universe-entry-preview"},item.content.slice(0,240)+(item.content.length>240?"…":"")) : null,
       h("div",{className:"universe-entry-actions"},
+        linkedChar ? btn("▤ Анкета",()=>viewCharProfile(item.characterId),"author-primary") : null,
+        linkedChar ? btn("✎ Редактировать персонажа",()=>editChar(item.characterId),"ghost") : null,
         item.type==="chat" && item.chatId ? btn("Открыть переписку",()=>{leaveAuthorPage();openChat(item.chatId);},"ghost") : null,
         btn("Открыть / изменить",()=>editUniverseItem(item),"ghost"),
         btn("Удалить",run(async()=>{if(confirm("Удалить эту запись из вселенной?"))await deleteDoc(doc(db,"universeItems",item.id));}),"ghost")
