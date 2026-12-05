@@ -472,3 +472,8 @@ section.author-mode>#messages,section.author-mode>#join,section.author-mode>#com
 .char-profile-section b{display:block;margin-bottom:5px}
 .char-profile-section p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}
 .char-profile-empty{opacity:.7;text-align:center;padding:16px}
+
+.universe-character-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:7px;margin:10px 0;padding:12px;background:rgba(220,234,244,.45);border-radius:10px}
+.universe-character-summary p{margin:0;font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+.universe-character-summary p b{font-weight:650}
+.universe-entry-actions{display:flex;flex-wrap:wrap;gap:7px}
