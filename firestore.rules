@@ -60,7 +60,9 @@ service cloud.firestore {
           'nicknames', 'nationality', 'residence', 'education', 'work', 'voice',
           'temperament', 'strengths', 'weaknesses', 'fears', 'desires', 'values',
           'habits', 'communicationStyle', 'secrets', 'hiddenMotives', 'childhood',
-          'family', 'lifeEvents', 'background', 'currentSituation', 'goals'
+          'family', 'lifeEvents', 'background', 'currentSituation', 'goals', 'faceFeatures',
+          'conflicts', 'hobbies', 'dailyRoutine', 'foodPreferences', 'favoriteExpressions',
+          'messagingStyle', 'regrets', 'friendsNarrative', 'romanticRelationships', 'lifePath'
         ])
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
@@ -81,7 +83,9 @@ service cloud.firestore {
           'nicknames', 'nationality', 'residence', 'education', 'work', 'voice',
           'temperament', 'strengths', 'weaknesses', 'fears', 'desires', 'values',
           'habits', 'communicationStyle', 'secrets', 'hiddenMotives', 'childhood',
-          'family', 'lifeEvents', 'background', 'currentSituation', 'goals'
+          'family', 'lifeEvents', 'background', 'currentSituation', 'goals', 'faceFeatures',
+          'conflicts', 'hobbies', 'dailyRoutine', 'foodPreferences', 'favoriteExpressions',
+          'messagingStyle', 'regrets', 'friendsNarrative', 'romanticRelationships', 'lifePath'
         ])
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
