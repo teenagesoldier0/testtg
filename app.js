@@ -1728,7 +1728,7 @@ function renderAuthorPage(){
    });
    if(!locations.length)canvas.append(h("div",{className:"project-location-space-empty"},h("b",{},"Пока здесь пусто"),h("p",{},"Добавь первую локацию, чтобы начать заполнять пространство проекта."),btn("＋ Создать локацию",()=>editPItem(null,"Локация"))));
    map.append(canvas);
-   const actions=h("div",{className:"project-location-board-actions"},btn(connectFrom?"Отмена связи":"＋ Связать две локации",()=>{connectFrom=null;const chosen=selectedPin||locations[0];if(!chosen)return alert("Сначала создай локацию");connectFrom=chosen.id;alert("Теперь нажми на вторую локацию на доске.");draw();},"ghost"),h("small",{},"Для изменения связи выбери первую карточку, затем вторую."));
+   const actions=h("div",{className:"project-location-board-actions"},btn(connectFrom?"Отмена связи":"＋ Связать две локации",()=>{if(connectFrom){connectFrom=null;draw();return;}const chosen=selectedPin||locations[0];if(!chosen)return alert("Сначала создай локацию");connectFrom=chosen.id;alert("Теперь нажми на вторую локацию на доске.");draw();},"ghost"),h("small",{},"Для изменения связи выбери первую карточку, затем вторую."));
    map.append(actions);
    detail.replaceChildren();
    if(selectedPin){
