@@ -721,3 +721,12 @@ section.author-mode>#messages,section.author-mode>#join,section.author-mode>#com
 .project-person-facts{display:flex;gap:6px;flex-wrap:wrap;margin:5px 0}
 .project-person-facts span{display:inline-flex;gap:4px;align-items:center;padding:4px 8px;border-radius:20px;background:#f1edf7;color:#625775;font-size:11px}
 .project-person-facts span b{color:#8b7aa8;font-weight:600}
+
+/* Визуальный паспорт персонажа */
+.char-visual-passport{margin:16px 0;padding:15px;border:1px solid #e5dfed;border-radius:16px;background:linear-gradient(145deg,#faf8fc,#f2eff7)}
+.char-visual-passport h3{margin:0 0 12px;font-size:15px;color:#625775}
+.char-visual-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.char-visual-fact{display:flex;flex-direction:column;gap:4px;padding:10px 11px;border:1px solid #e8e2ef;border-radius:11px;background:rgba(255,255,255,.82);min-width:0}
+.char-visual-fact b{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#8a7b9d}
+.char-visual-fact span{font-size:13px;line-height:1.4;color:#373244;overflow-wrap:anywhere;white-space:pre-wrap}
+.char-profile-form h4{margin:18px 0 8px}
