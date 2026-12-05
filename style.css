@@ -664,3 +664,13 @@ section.author-mode>#messages,section.author-mode>#join,section.author-mode>#com
 .story-rich-editor:focus{outline:none}
 .story-rich-editor [data-story-block],.story-rich-editor [data-scene-block]{cursor:pointer}
 .story-rich-editor [data-story-block]:focus,.story-rich-editor [data-scene-block]:focus{outline:2px solid var(--accent,#8b7cf6);outline-offset:3px}
+
+.story-message-composer{display:flex;flex-direction:column;gap:10px;margin:8px 0}
+.story-compose-row{position:relative;display:flex;flex-direction:column;gap:7px;padding:10px;padding-right:42px;border:1px solid var(--border,#ddd);border-radius:12px;background:var(--surface-2,rgba(127,127,127,.06))}
+.story-compose-author{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px}
+.story-compose-row textarea{width:100%;resize:vertical;min-height:58px}
+.story-compose-remove{position:absolute;right:7px;top:7px}
+.story-compose-add{align-self:flex-start}
+.story-compose-heading{font-size:12px;font-weight:700;opacity:.75}
+.story-message-composer-host{min-width:0}
+@media(max-width:600px){.story-compose-author{grid-template-columns:1fr}}
