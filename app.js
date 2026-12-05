@@ -1716,13 +1716,14 @@ function renderAuthorPage(){
     const text=document.createElementNS("http://www.w3.org/2000/svg","text");text.setAttribute("x",(x1+x2)/2);text.setAttribute("y",(y1+y2)/2-8);text.setAttribute("class","project-location-link-label");text.textContent=link.minutes?link.minutes+" мин":"связь";svg.append(text);
    }));
    canvas.append(svg);
+   canvas.addEventListener("dragover",event=>{event.preventDefault();event.dataTransfer.dropEffect="move";});
+   canvas.addEventListener("drop",async event=>{event.preventDefault();const id=event.dataTransfer.getData("text/location-id"),moving=locations.find(x=>x.id===id);if(!moving)return;const rect=canvas.getBoundingClientRect(),x=Math.round(Math.max(0,Math.min(100,(event.clientX-rect.left)/rect.width*100))),y=Math.round(Math.max(0,Math.min(100,(event.clientY-rect.top)/rect.height*100)));try{await saveLocation(moving,{mapX:x,mapY:y});selectedPin=moving;draw();}catch(e){fail(e);}});
    locations.forEach(loc=>{
     const active=selectedPin?.id===loc.id,chosen=connectFrom===loc.id;
     const card=h("article",{className:"project-location-space-card"+(active?" active":"")+(chosen?" connect-source":""),draggable:"true",style:"left:"+Math.max(3,Math.min(83,Number(loc.mapX??50)-8))+"%;top:"+Math.max(3,Math.min(78,Number(loc.mapY??50)-5))+"%"},h("small",{},"⌖ ЛОКАЦИЯ"),h("b",{},loc.title),h("span",{},loc.address||[loc.city,loc.country].filter(Boolean).join(", ")||loc.locationCategory||"Место проекта"));
     card.addEventListener("click",()=>{if(connectFrom&&connectFrom!==loc.id){const first=locations.find(x=>x.id===connectFrom);const minutes=prompt("Сколько минут занимает путь между «"+first.title+"» и «"+loc.title+"»?","10");if(minutes!==null){const value=Math.max(0,Number(minutes)||0);const aLinks=(first.connections||[]).filter(x=>x.targetId!==loc.id),bLinks=(loc.connections||[]).filter(x=>x.targetId!==first.id);Promise.all([saveLocation(first,{connections:[...aLinks,{targetId:loc.id,minutes:value}]}),saveLocation(loc,{connections:[...bLinks,{targetId:first.id,minutes:value}]})]).then(()=>{connectFrom=null;selectedPin=loc;draw();}).catch(fail);return;}connectFrom=null;}else if(connectFrom===loc.id)connectFrom=null;else{selectedPin=loc;}draw();});
     card.addEventListener("dragstart",event=>{event.dataTransfer.setData("text/location-id",loc.id);event.dataTransfer.effectAllowed="move";});
     card.addEventListener("dragover",event=>event.preventDefault());
-    card.addEventListener("drop",async event=>{event.preventDefault();const rect=canvas.getBoundingClientRect(),x=Math.round(Math.max(0,Math.min(100,(event.clientX-rect.left)/rect.width*100))),y=Math.round(Math.max(0,Math.min(100,(event.clientY-rect.top)/rect.height*100)));try{await saveLocation(loc,{mapX:x,mapY:y});draw();}catch(e){fail(e);}});
     canvas.append(card);
    });
    if(!locations.length)canvas.append(h("div",{className:"project-location-space-empty"},h("b",{},"Пока здесь пусто"),h("p",{},"Добавь первую локацию, чтобы начать заполнять пространство проекта."),btn("＋ Создать локацию",()=>editPItem(null,"Локация"))));
