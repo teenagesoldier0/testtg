@@ -75,7 +75,7 @@ const myChars = () => Object.entries(chars).filter(([, c]) => c.owner === me.uid
 const authorName = m => m.persona ? chars[m.persona]?.name || "Удалённый персонаж" : users[m.uid]?.name || "…";
 const kindOf = m => m.kind || (m.photo ? "photo" : "text");
 const dataOf = m => m.data || m.photo || "";
-const preview = m => ({ photo: "📷 Фото", video: "📹 Видео", file: "📄 " + m.fileName, voice: "🎤 Голосовое", poll: "📊 " + m.text }[kindOf(m)] || m.text);
+const preview = m => ({ photo: "📷 Фото" + (m.text ? " · " + m.text : ""), video: "📹 Видео", file: "📄 " + m.fileName, voice: "🎤 Голосовое", poll: "📊 " + m.text }[kindOf(m)] || m.text);
 const isOnline = uid => { const t = users[uid]?.lastSeen?.toMillis?.(); return !!t && Date.now() - t < 70000; };
 const otherId = c => charsOf(c)[0] || c.members.find(id => id !== me.uid);
 const chatName = c => c.type !== "direct" ? c.name : chars[charsOf(c)[0]]?.name || (charsOf(c).length ? "Удалённый персонаж" : users[otherId(c)]?.name || "…");
@@ -915,7 +915,7 @@ $("search").oninput = async () => {
 
 function content(m) {
   const kind = kindOf(m), data = dataOf(m);
-  if (kind === "photo") return isImage(data) && h("img", { className: "photo", src: data });
+  if (kind === "photo") return isImage(data) && h("div", { className: "photo-message" }, h("img", { className: "photo", src: data }), m.text ? h("p", { className: "photo-caption" }, m.text) : null);
   if (kind === "video") return typeof data === "string" && data.startsWith("data:video/") && h("video", { className: "video", src: data, controls: true, preload: "metadata" });
   if (kind === "file") return data.startsWith("data:") && h("a", { href: data, download: m.fileName, onclick: e => e.stopPropagation() }, "📄 " + m.fileName);
   if (kind === "voice") return h("div", { className: "voice" }, "▶️", h("i", {}, "▁▃▅▂▆▇▃▅▂▄▁"), `0:${String(m.duration || 5).padStart(2, "0")}`);
@@ -1086,7 +1086,22 @@ $("file").onchange = run(async e => {
   const file = e.target.files[0], id = current;
   e.target.value = "";
   if (!file || !id) return;
-  if (asPhoto) return sendMessage(id, { kind: "photo", data: await compress(file) });
+  if (asPhoto) {
+    const data = await compress(file);
+    const caption = h("textarea", { className: "photo-caption-input", placeholder: "Добавить подпись к фото…", rows: 3, maxLength: 2000 });
+    const previewImage = h("img", { className: "photo-caption-preview", src: data });
+    modal("Отправить фото", previewImage, caption,
+      btn("Отправить фото", run(async () => {
+        const text = caption.value.trim();
+        dlg.close();
+        await sendMessage(id, { kind: "photo", data, text });
+      })),
+      btn("Отправить без текста", run(async () => {
+        dlg.close();
+        await sendMessage(id, { kind: "photo", data, text: "" });
+      }), "ghost"));
+    return;
+  }
   if (file.size > 700000) return alert("Файл больше 700 КБ. Выберите поменьше.");
   const data = await readFile(file);
   if (file.type.startsWith("video/")) await sendMessage(id, { kind: "video", data, fileName: file.name.slice(0, 120) });
