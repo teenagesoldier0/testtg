@@ -52,11 +52,15 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.owner == request.auth.uid
         && request.resource.data.keys().hasOnly([
-          'owner', 'name', 'status', 'avatar', 'age', 'birthDate', 'height',
+          'owner', 'name', 'status', 'avatar', 'avatarEmoji', 'age', 'birthDate', 'height',
           'gender', 'pronouns', 'species', 'occupation', 'hairColor', 'hairStyle',
           'eyeColor', 'skinTone', 'bodyType', 'distinctiveFeatures', 'clothingStyle',
           'visualNotes', 'appearance', 'personality', 'biography', 'backstory',
-          'relationships', 'abilities', 'likes', 'dislikes', 'quote', 'socials', 'notes'
+          'relationships', 'abilities', 'likes', 'dislikes', 'quote', 'socials', 'notes',
+          'nicknames', 'nationality', 'residence', 'education', 'work', 'voice',
+          'temperament', 'strengths', 'weaknesses', 'fears', 'desires', 'values',
+          'habits', 'communicationStyle', 'secrets', 'hiddenMotives', 'childhood',
+          'family', 'lifeEvents', 'background', 'currentSituation', 'goals'
         ])
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
@@ -69,11 +73,15 @@ service cloud.firestore {
         && resource.data.owner == request.auth.uid
         && request.resource.data.owner == request.auth.uid
         && request.resource.data.keys().hasOnly([
-          'owner', 'name', 'status', 'avatar', 'age', 'birthDate', 'height',
+          'owner', 'name', 'status', 'avatar', 'avatarEmoji', 'age', 'birthDate', 'height',
           'gender', 'pronouns', 'species', 'occupation', 'hairColor', 'hairStyle',
           'eyeColor', 'skinTone', 'bodyType', 'distinctiveFeatures', 'clothingStyle',
           'visualNotes', 'appearance', 'personality', 'biography', 'backstory',
-          'relationships', 'abilities', 'likes', 'dislikes', 'quote', 'socials', 'notes'
+          'relationships', 'abilities', 'likes', 'dislikes', 'quote', 'socials', 'notes',
+          'nicknames', 'nationality', 'residence', 'education', 'work', 'voice',
+          'temperament', 'strengths', 'weaknesses', 'fears', 'desires', 'values',
+          'habits', 'communicationStyle', 'secrets', 'hiddenMotives', 'childhood',
+          'family', 'lifeEvents', 'background', 'currentSituation', 'goals'
         ])
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
