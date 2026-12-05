@@ -1269,9 +1269,7 @@ function renderAuthorPage(){
   page.replaceChildren(head,hero,top,h("div",{className:"project-section-actions"},search,btn("＋ Персонаж",()=>editPItem(null,"Персонаж")),btn("＋ Связь",()=>editPItem(null,"Связь"))),grid,relations);return;
  }
  if(selectedUniverseCategory==="Инструменты"){
-  const chapters=pItems("Глава");
-  const people=pItems("Персонаж");
-  const locations=pItems("Локация");
+  const chapters=pItems("Глава"),people=pItems("Персонаж"),locations=pItems("Локация");
   const conversations=[...pItems("Переписка"),...pItems("Переписки")];
   const plain=value=>{const box=document.createElement("div");box.innerHTML=String(value||"");return box.textContent||"";};
   const words=chapters.reduce((sum,ch)=>sum+storyWordCount(plain(ch.content)),0);
@@ -1281,15 +1279,43 @@ function renderAuthorPage(){
   const cards=h("div",{className:"project-stat-grid"},...metrics.map(([label,value])=>h("article",{className:"project-stat-card"},h("small",{},label),h("b",{},String(value)))));
   const activity=h("section",{className:"project-activity-card"},h("div",{className:"project-section-heading"},h("b",{},"Активность за 7 дней"),h("small",{},"По последним изменениям материалов")));
   const today=new Date();today.setHours(0,0,0,0);
-  const days=Array.from({length:7},(_,i)=>{const d=new Date(today);d.setDate(today.getDate()-6+i);const key=d.toLocaleDateString("en-CA");const count=universeItems.filter(item=>{const ts=item.updatedAt?.seconds||item.createdAt?.seconds;if(!ts)return false;const dt=new Date(ts*1000);dt.setHours(0,0,0,0);return dt.getTime()===d.getTime();}).length;return {date:d,label:d.toLocaleDateString("ru-RU",{weekday:"short"}),count};});
+  const days=Array.from({length:7},(_,i)=>{const d=new Date(today);d.setDate(today.getDate()-6+i);const count=universeItems.filter(item=>{const ts=item.updatedAt?.seconds||item.createdAt?.seconds;if(!ts)return false;const dt=new Date(ts*1000);dt.setHours(0,0,0,0);return dt.getTime()===d.getTime();}).length;return {label:d.toLocaleDateString("ru-RU",{weekday:"short"}),count};});
   const maxActivity=Math.max(1,...days.map(d=>d.count));
-  const bars=h("div",{className:"project-activity-bars"},...days.map(d=>h("div",{className:"project-activity-day"},h("div",{className:"project-activity-track"},h("span",{className:"project-activity-fill",style:"height:"+Math.max(d.count?8:2,Math.round(d.count/maxActivity*100))+"%"})),h("b",{},String(d.count)),h("small",{},d.label))));
-  activity.append(bars);
+  activity.append(h("div",{className:"project-activity-bars"},...days.map(d=>h("div",{className:"project-activity-day"},h("div",{className:"project-activity-track"},h("span",{className:"project-activity-fill",style:"height:"+Math.max(d.count?8:2,Math.round(d.count/maxActivity*100))+"%"})),h("b",{},String(d.count)),h("small",{},d.label)))));
   const progress=h("section",{className:"project-progress-card"},h("div",{className:"project-section-heading"},h("b",{},"Прогресс написания"),h("strong",{},percent+"%")),h("div",{className:"project-progress-track"},h("span",{style:"width:"+percent+"%"})),h("small",{},completed+" из "+chapters.length+" глав содержат текст"));
-  const recent=[...universeItems].sort((a,b)=>(b.updatedAt?.seconds||b.createdAt?.seconds||0)-(a.updatedAt?.seconds||a.createdAt?.seconds||0)).slice(0,5);
-  const recentBox=h("section",{className:"project-recent-card"},h("b",{},"Недавно изменённое"));
-  if(recent.length)recent.forEach(item=>recentBox.append(h("div",{className:"project-recent-row"},h("span",{},item.title),h("small",{},item.category||"Материал"))));else recentBox.append(h("small",{},"Пока нет материалов"));
-  page.replaceChildren(head,hero,top,cards,activity,progress,recentBox);return;
+  const tabs=[["Статистика","▥"],["Мудборд","▧"],["Хронология","◷"],["Глоссарий","Aa"],["Предметы","◇"]];
+  let activeTool="Статистика";
+  const nav=h("div",{className:"project-tool-tabs"});
+  const body=h("div",{className:"project-tool-body"});
+  const toolMap={"Мудборд":"Вдохновение","Хронология":"Событие","Глоссарий":"Термин","Предметы":"Предмет"};
+  const draw=()=>{
+   nav.replaceChildren(...tabs.map(([name,ico])=>btn(ico+" "+name,()=>{activeTool=name;draw();},activeTool===name?"selected":"ghost")));
+   body.replaceChildren();
+   if(activeTool==="Статистика"){
+    const recent=[...universeItems].sort((a,b)=>(b.updatedAt?.seconds||b.createdAt?.seconds||0)-(a.updatedAt?.seconds||a.createdAt?.seconds||0)).slice(0,5);
+    const recentBox=h("section",{className:"project-recent-card"},h("b",{},"Недавно изменённое"));
+    if(recent.length)recent.forEach(item=>recentBox.append(h("div",{className:"project-recent-row"},h("span",{},item.title),h("small",{},item.category||"Материал"))));else recentBox.append(h("small",{},"Пока нет материалов"));
+    body.append(cards,activity,progress,recentBox);return;
+   }
+   const cat=toolMap[activeTool],items=pItems(cat);
+   body.append(h("div",{className:"project-section-actions"},h("p",{},activeTool==="Мудборд"?"Собирай визуальные референсы и атмосферу истории.":activeTool==="Хронология"?"Расположи события истории по датам.":activeTool==="Глоссарий"?"Храни термины, имена, названия и правила мира.":"Каталог важных предметов, их владельцев и истории."),btn("＋ Добавить",()=>editProjectToolItem(null,cat))));
+   if(!items.length){body.append(h("div",{className:"author-empty"},h("b",{},"Пока пусто"),h("p",{},"Добавь первую запись — она сохранится в этом проекте.")));return;}
+   if(activeTool==="Мудборд"){
+    const grid=h("div",{className:"project-moodboard"});
+    items.forEach(item=>grid.append(h("article",{className:"project-mood-card"},item.content&&item.content.startsWith("data:image/")?h("img",{src:item.content,alt:item.title}):h("div",{className:"project-mood-placeholder"},"▧"),h("b",{},item.title),h("p",{},item.description||""),h("div",{className:"project-card-actions"},btn("Изменить",()=>editProjectToolItem(item,cat),"ghost"),btn("Удалить",()=>pDelete(item),"ghost")))));
+    body.append(grid);
+   }else if(activeTool==="Хронология"){
+    const sorted=[...items].sort((a,b)=>(a.eventDate||"").localeCompare(b.eventDate||""));
+    const timeline=h("div",{className:"project-timeline"});
+    sorted.forEach(item=>timeline.append(h("article",{className:"project-timeline-event"},h("time",{},item.eventDate?new Date(item.eventDate+"T00:00:00").toLocaleDateString("ru-RU"):"Дата не указана"),h("div",{},h("b",{},item.title),h("p",{},item.description||item.content||""),item.chapterName?h("small",{},"Глава: "+item.chapterName):null,btn("Изменить",()=>editProjectToolItem(item,cat),"ghost"),btn("Удалить",()=>pDelete(item),"ghost")))));
+    body.append(timeline);
+   }else{
+    const list=h("div",{className:"project-tool-list"});
+    items.forEach(item=>list.append(h("article",{className:"project-tool-card"},h("div",{},h("b",{},item.title),h("p",{},item.description||""),item.ownerName?h("small",{},"Владелец: "+item.ownerName):null,item.content?h("p",{className:"project-tool-detail"},item.content):null,item.chapterName?h("small",{},"Глава: "+item.chapterName):null),h("div",{className:"project-card-actions"},btn("Изменить",()=>editProjectToolItem(item,cat),"ghost"),btn("Удалить",()=>pDelete(item),"ghost")))));
+    body.append(list);
+   }
+  };
+  draw();page.replaceChildren(head,hero,top,nav,body);return;
  }
  if(selectedUniverseCategory==="Заметки"){
   const sourceNames={"Глава":"Сюжет","Персонаж":"Персонажи","Связь":"Персонажи","Переписка":"Переписки","Переписки":"Переписки","Локация":"Локации","Заметка":"Заметки","work":"Сюжет","character":"Персонажи","chat":"Переписки"};
@@ -1313,6 +1339,32 @@ function renderAuthorPage(){
  const cat=selectedUniverseCategory==="Локации"?"Локация":"Переписка";
  const items=cat==="Переписка"?[...pItems("Переписка"),...pItems("Переписки")]:pItems(cat);
  page.replaceChildren(head,hero,top,h("div",{className:"project-section-actions"},btn("＋ Добавить",()=>cat==="Переписка"?editUniverseItem(null,universe):editPItem(null,cat))),items.length?h("div",{className:"universe-entry-list"},...items.map(x=>h("article",{className:"universe-entry"},h("b",{},x.title),h("p",{},x.description||""),h("p",{},(x.content||"").slice(0,400)),btn("Изменить",()=>editPItem(x,cat),"ghost"),btn("Удалить",()=>pDelete(x),"ghost")))):h("div",{className:"author-empty"},h("b",{},"Пока пусто"),h("p",{},"Добавь первый материал.")));
+}
+function editProjectToolItem(item,cat){
+ const title=h("input",{value:item?.title||"",placeholder:cat==="Вдохновение"?"Название референса":cat==="Событие"?"Название события":cat==="Термин"?"Термин / имя":"Название предмета",maxLength:90});
+ const description=h("textarea",{value:item?.description||"",placeholder:cat==="Вдохновение"?"Почему этот образ важен?":cat==="Событие"?"Что произошло?":cat==="Термин"?"Определение и значение":"Описание предмета",rows:4,maxLength:3000});
+ const content=h("textarea",{value:cat==="Вдохновение"?"":item?.content||"",placeholder:cat==="Термин"?"Подробности, варианты написания…":cat==="Предмет"?"История, свойства, особенности…":"Дополнительные сведения…",rows:4,maxLength:12000});
+ const date=h("input",{type:"date",value:item?.eventDate||""});
+ const owner=h("input",{value:item?.ownerName||"",placeholder:"Кто владеет предметом"});
+ const chapter=h("select",{},new Option("Не привязывать к главе",""),...pItems("Глава").map(ch=>new Option(ch.title,ch.title)));
+ chapter.value=item?.chapterName||"";
+ const file=picker();file.accept="image/*";
+ let image=item?.content?.startsWith("data:image/")?item.content:"";
+ const preview=h("div",{className:"project-mood-preview"},image?h("img",{src:image,alt:""}):h("span",{},"Выбери изображение"));
+ file.onchange=async()=>{if(!file.files[0])return;try{image=await compress(file.files[0],1000,44000);preview.replaceChildren(h("img",{src:image,alt:"Предпросмотр"}));}catch(e){fail(e);}};
+ let fields=[h("label",{},"Название",title),h("label",{},"Описание",description)];
+ if(cat==="Вдохновение")fields.push(h("label",{},"Изображение (до 44 КБ после сжатия)",file),preview);
+ if(cat==="Событие")fields.push(h("label",{},"Дата события",date),h("label",{},"Связанная глава",chapter),h("label",{},"Подробности",content));
+ if(cat==="Термин")fields.push(h("label",{},"Расшифровка / подробности",content));
+ if(cat==="Предмет")fields.push(h("label",{},"Владелец",owner),h("label",{},"Глава появления",chapter),h("label",{},"История и свойства",content));
+ modal(item?"Изменить запись":"Добавить · "+({Вдохновение:"мудборд",Событие:"событие",Термин:"термин",Предмет:"предмет"}[cat]||cat),...fields,btn("Сохранить",run(async()=>{
+  if(!title.value.trim())return alert("Добавь название");
+  const data={owner:me.uid,universeId:selectedUniverseId,type:"work",category:cat,title:title.value.trim(),description:description.value.trim(),content:cat==="Вдохновение"?image:content.value.trim(),updatedAt:serverTimestamp()};
+  if(cat==="Событие"){data.eventDate=date.value;data.chapterName=chapter.value;}
+  if(cat==="Предмет"){data.ownerName=owner.value.trim();data.chapterName=chapter.value;}
+  if(item)await updateDoc(doc(db,"universeItems",item.id),data);else await addDoc(collection(db,"universeItems"),{...data,createdAt:serverTimestamp()});
+  dlg.close();
+ })));
 }
 function editUniverse(universe=null,coverOnly=false){
   const title=h("input",{value:universe?.title||"",placeholder:"Название проекта",maxLength:70}),description=h("textarea",{value:universe?.description||"",placeholder:"Описание проекта...",rows:3,maxLength:1500}),status=h("select",{},new Option("В работе","В работе"),new Option("Идея","Идея"),new Option("Черновик","Черновик"));status.value=universe?.status||"В работе";
