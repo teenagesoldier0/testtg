@@ -14,6 +14,7 @@ const STATUS = { online: "в сети", recent: "был(а) в сети неда
 
 let me, users = {}, chars = {}, mine = [], open = [], current = null, messages = [];
 let authorMode = false, universes = [], selectedUniverseId = null, universeItems = [], stopUniverseItems = null, selectedUniverseCategory = "Все";
+let selectedChapterId = null;
 let activeAuth = auth, activeAuthStop = null, activeAccountKey = "default";
 let activePersonaId = "";
 const PERSONA_STORE = "characterMessenger.activePersona.v1";
@@ -1152,22 +1153,81 @@ function selectUniverse(id) {
   }
   renderAuthorPage();
 }
-function renderAuthorPage() {
-  const page=$("authorPage");if(!page||!me||!authorMode)return;
-  const universe=universes.find(u=>u.id===selectedUniverseId);
-  const sections=[["Сюжет","📖","главы, сцены и развитие истории"],["Персонажи","♙","анкеты, характеры и отношения"],["Переписки","▢","чаты, группы и каналы проекта"],["Локации","◎","места действия и их описания"],["Заметки","▤","идеи, мысли и черновики"]];
-  const sectionName=item=>item.category==="Работы"?"Сюжет":(item.category||(item.type==="character"?"Персонажи":item.type==="chat"?"Переписки":"Сюжет"));
-  if(!universe){
-    const cards=universes.map(u=>{const card=h("article",{className:"project-card"});const main=h("button",{type:"button",className:"project-card-main",onclick:()=>selectUniverse(u.id)},u.cover?h("img",{className:"project-cover-thumb",src:u.cover,alt:""}):h("span",{className:"project-cover-thumb project-cover-placeholder"},"♧"),h("span",{className:"project-card-copy"},h("b",{},u.title),h("small",{},u.description||"описание проекта..."),h("span",{className:"project-status "+((u.status||"В работе")==="Черновик"?"draft":"working")},u.status||"В работе")),h("span",{className:"project-arrow"},"›"));card.append(main,h("div",{className:"project-card-footer"},btn("изменить обложку　▧",()=>editUniverse(u,true),"ghost"),btn("⋯",()=>editUniverse(u),"ghost")));return card;});
-    page.replaceChildren(h("div",{className:"author-project-heading"},h("h1",{},"Авторский уголок"),h("p",{},"пространство для твоих историй и идей")),h("div",{className:"project-list-heading"},h("div",{},h("b",{},"мои проекты"),h("small",{},universes.length+" проекта")),btn("＋",()=>editUniverse(),"project-add-icon")),cards.length?h("div",{className:"project-list"},...cards):h("div",{className:"author-empty"},h("div",{},"📚"),h("b",{},"Пока нет проектов"),h("p",{},"Создай первый проект, чтобы собрать в одном месте сюжет, персонажей и заметки.")),btn("＋　создать новый проект",()=>editUniverse(),"project-create-button"));return;
-  }
-  if(selectedUniverseCategory!=="Все"){
-    const entries=universeItems.filter(item=>sectionName(item)===selectedUniverseCategory);
-    const cards=entries.map(item=>{const linkedChar=item.characterId?chars[item.characterId]:null;return h("article",{className:"universe-entry"},h("div",{className:"universe-entry-head"},linkedChar?avatar(linkedChar.avatar,linkedChar.name):h("span",{className:"universe-entry-icon"},item.type==="character"?"♙":item.type==="chat"?"▢":"📖"),h("div",{className:"universe-entry-title"},h("b",{},item.title||"Без названия"),h("small",{},item.category||selectedUniverseCategory))),item.description?h("p",{className:"universe-entry-description"},item.description):null,linkedChar?h("div",{className:"universe-character-summary"},...CHAR_PROFILE_FIELDS.filter(([key])=>profileValue(linkedChar,key).trim()).slice(0,4).map(([key,label])=>h("p",{},h("b",{},label+": "),profileValue(linkedChar,key).slice(0,150))),!CHAR_PROFILE_FIELDS.some(([key])=>profileValue(linkedChar,key).trim())?h("small",{},"Анкета ещё не заполнена"):null):null,item.content?h("p",{className:"universe-entry-preview"},item.content.slice(0,240)+(item.content.length>240?"…":"")):null,h("div",{className:"universe-entry-actions"},linkedChar?btn("▤ Анкета",()=>viewCharProfile(item.characterId),"author-primary"):null,linkedChar?btn("✎ Редактировать персонажа",()=>editChar(item.characterId),"ghost"):null,item.type==="chat"&&item.chatId?btn("Открыть переписку",()=>{leaveAuthorPage();openChat(item.chatId);},"ghost"):null,btn("Открыть / изменить",()=>editUniverseItem(item,universe),"ghost"),btn("Удалить",run(async()=>{if(confirm("Удалить эту запись из проекта?"))await deleteDoc(doc(db,"universeItems",item.id));}),"ghost")));});
-    page.replaceChildren(h("div",{className:"project-breadcrumb"},btn("← мои проекты",()=>selectUniverse(null),"ghost"),h("span",{},"/ "+universe.title)),h("div",{className:"project-detail-hero"},h("div",{},h("h1",{},universe.title),h("p",{},universe.description||"описание проекта..."),h("span",{className:"project-status "+((universe.status||"В работе")==="Черновик"?"draft":"working")},universe.status||"В работе")),btn("⋯",()=>editUniverse(universe),"ghost")),h("div",{className:"project-section-heading"},h("b",{},selectedUniverseCategory),h("small",{},entries.length+" записей")),entries.length?h("div",{className:"universe-entry-list"},...cards):h("div",{className:"author-empty compact"},h("div",{},"✎"),h("b",{},"Раздел пока пуст"),h("p",{},"Добавь сюда первую запись.")),btn("＋ Добавить",()=>editUniverseItem(null,universe),"project-create-button"));return;
-  }
-  const sectionCards=sections.map(([name,icon,desc])=>h("button",{type:"button",className:"project-section-card",onclick:()=>{selectedUniverseCategory=name;renderAuthorPage();}},h("span",{className:"project-section-icon"},icon),h("span",{className:"project-section-copy"},h("b",{},name.toLowerCase()),h("small",{},desc)),h("span",{className:"project-arrow"},"›")));
-  page.replaceChildren(h("div",{className:"project-breadcrumb"},btn("←",()=>selectUniverse(null),"ghost"),h("span",{},"мои проекты / "+universe.title)),h("div",{className:"project-detail-hero"},h("div",{},h("h1",{},universe.title),h("p",{},universe.description||"описание проекта..."),h("span",{className:"project-status "+((universe.status||"В работе")==="Черновик"?"draft":"working")},universe.status||"В работе")),btn("⋯",()=>editUniverse(universe),"ghost")),h("div",{className:"project-space-heading"},h("b",{},"пространство проекта"),h("small",{},"выбери нужный раздел")),h("div",{className:"project-section-list"},...sectionCards));
+
+function pItems(cat){return universeItems.filter(x=>x.category===cat);}
+function editPItem(item,cat){
+ const title=h("input",{value:item?.title||"",placeholder:"Название",maxLength:90});
+ const description=h("textarea",{value:item?.description||"",placeholder:"Описание и заметки…",rows:5,maxLength:3000});
+ const content=h("textarea",{value:item?.content||"",placeholder:"Текст и подробности…",rows:12,maxLength:50000});
+ let extra={};
+ const fields=[h("label",{},"Название",title),h("label",{},cat==="Глава"?"Заметки главы":cat==="Персонаж"?"Анкета":"Описание",description),h("label",{},cat==="Глава"?"Текст главы":"Подробности",content)];
+ if(cat==="Связь"){
+  const people=pItems("Персонаж");
+  const one=h("select",{},new Option("Первый персонаж",""),...people.map(p=>new Option(p.title,p.id)));
+  const two=h("select",{},new Option("Второй персонаж",""),...people.map(p=>new Option(p.title,p.id)));
+  const kind=h("select",{},...["Друзья","Родственники","Пара","Бывшие партнёры","Знакомые","Соперники","Конфликт","Неприязнь","Сложные отношения","Другое"].map(v=>new Option(v,v)));
+  one.value=item?.firstCharacter||"";two.value=item?.secondCharacter||"";kind.value=item?.relationType||"Друзья";
+  fields.splice(1,0,h("label",{},"Первый персонаж",one),h("label",{},"Второй персонаж",two),h("label",{},"Тип отношений",kind));
+  extra={firstCharacter:one,secondCharacter:two,relationType:kind};
+ }
+ modal(item?"Редактировать":"Добавить · "+cat,...fields,btn("Сохранить",run(async()=>{
+  if(!title.value.trim())return alert("Добавь название");
+  const data={owner:me.uid,universeId:selectedUniverseId,type:"work",category:cat,title:title.value.trim(),description:description.value.trim(),content:content.value,updatedAt:serverTimestamp()};
+  if(cat==="Связь"){if(!extra.firstCharacter.value||!extra.secondCharacter.value||extra.firstCharacter.value===extra.secondCharacter.value)return alert("Выбери двух разных персонажей");data.firstCharacter=extra.firstCharacter.value;data.secondCharacter=extra.secondCharacter.value;data.relationType=extra.relationType.value;}
+  if(item)await updateDoc(doc(db,"universeItems",item.id),data);else await addDoc(collection(db,"universeItems"),{...data,createdAt:serverTimestamp()});
+  dlg.close();
+ })));
+}
+function pDelete(item){if(confirm("Удалить материал?"))deleteDoc(doc(db,"universeItems",item.id)).catch(fail);}
+function renderAuthorPage(){
+ const page=$("authorPage");if(!page||!me||!authorMode)return;
+ const universe=universes.find(u=>u.id===selectedUniverseId);
+ const sections=[["Сюжет","📖","главы, сцены и развитие истории"],["Персонажи","♙","анкеты, характеры и отношения"],["Переписки","▢","чаты, группы и каналы проекта"],["Локации","◎","места действия и их описания"],["Заметки","▤","идеи, мысли и черновики"]];
+ if(!universe){
+  const cards=universes.map(u=>h("article",{className:"project-card"},h("button",{className:"project-card-main",onclick:()=>selectUniverse(u.id)},u.cover?h("img",{className:"project-cover-thumb",src:u.cover,alt:""}):h("span",{className:"project-cover-thumb project-cover-placeholder"},"♧"),h("span",{className:"project-card-copy"},h("b",{},u.title),h("small",{},u.description||"Твои истории и творческие миры"),h("span",{className:"project-status"},u.status||"В работе")),h("span",{className:"project-arrow"},"›")),h("div",{className:"project-card-footer"},btn("Изменить",()=>editUniverse(u),"ghost"))));
+  page.replaceChildren(h("div",{className:"author-project-heading"},h("h1",{},"Мои проекты"),h("p",{},"Твои истории и творческие миры")),h("div",{className:"project-list-heading"},h("b",{},"Проектов: "+universes.length),btn("＋ Создать проект",()=>editUniverse(),"project-add-icon")),cards.length?h("div",{className:"project-list"},...cards):h("div",{className:"author-empty"},h("b",{},"Пока нет проектов"),h("p",{},"Создай первый проект — все материалы будут храниться внутри него.")));return;
+ }
+ const head=h("div",{className:"project-breadcrumb"},btn("← Мои проекты",()=>selectUniverse(null),"ghost"),h("span",{},"/ "+universe.title));
+ const hero=h("div",{className:"project-detail-hero"},h("div",{},h("h1",{},universe.title),h("p",{},universe.description||"Твои истории и творческие миры"),h("span",{className:"project-status"},universe.status||"В работе")),btn("⚙",()=>editUniverse(universe),"ghost"));
+ if(selectedUniverseCategory==="Все"){
+  page.replaceChildren(head,hero,h("div",{className:"project-space-heading"},h("b",{},"Пространство проекта"),h("small",{},"Выбери нужный раздел")),h("div",{className:"project-section-list"},...sections.map(([name,icon,desc])=>h("button",{className:"project-section-card",onclick:()=>{selectedUniverseCategory=name;renderAuthorPage();}},h("span",{className:"project-section-icon"},icon),h("span",{className:"project-section-copy"},h("b",{},name),h("small",{},desc)),h("span",{className:"project-arrow"},"›")))));return;
+ }
+ const back=()=>{selectedUniverseCategory="Все";renderAuthorPage();};
+ const top=h("div",{className:"project-section-top"},btn("← Проект",back,"ghost"),h("h2",{},selectedUniverseCategory));
+ if(selectedUniverseCategory==="Сюжет"){
+  const chapters=pItems("Глава");
+  if(!chapters.some(x=>x.id===selectedChapterId))selectedChapterId=chapters[0]?.id||null;
+  const active=chapters.find(x=>x.id===selectedChapterId);
+  const left=h("aside",{className:"story-chapter-list"},h("div",{className:"story-pane-title"},h("b",{},"Главы"),btn("＋",()=>editPItem(null,"Глава"),"ghost")));
+  chapters.forEach((ch,i)=>left.append(h("button",{className:"story-chapter "+(ch.id===selectedChapterId?"active":""),onclick:()=>{selectedChapterId=ch.id;renderAuthorPage();}},h("small",{},"Глава "+String(i+1).padStart(2,"0")),h("b",{},ch.title))));
+  const center=h("section",{className:"story-editor"});
+  if(active){
+   const title=h("input",{className:"story-title-input",value:active.title});
+   const text=h("textarea",{className:"story-textarea",value:active.content||"",placeholder:"Текст главы…",maxLength:50000});
+   const notes=h("textarea",{className:"story-textarea story-notes",value:active.description||"",placeholder:"Заметки главы…",hidden:true});
+   const tabs=h("div",{className:"story-tabs"});let mode="Текст";
+   const setMode=m=>{mode=m;tabs.replaceChildren(btn("Текст",()=>setMode("Текст"),mode==="Текст"?"selected":"ghost"),btn("Заметки",()=>setMode("Заметки"),mode==="Заметки"?"selected":"ghost"));text.hidden=mode!=="Текст";notes.hidden=mode!=="Заметки";};
+   setMode(mode);
+   const count=h("small",{className:"story-counter"},"Символов: "+text.value.length);text.oninput=()=>count.textContent="Символов: "+text.value.length;
+   center.append(h("div",{className:"story-editor-head"},title,btn("Сохранить",run(async()=>{await updateDoc(doc(db,"universeItems",active.id),{title:title.value,content:text.value,description:notes.value,updatedAt:serverTimestamp()});alert("Сохранено");}))),tabs,text,notes,count);
+  }else center.append(h("p",{},"Добавь первую главу"),btn("＋ Новая глава",()=>editPItem(null,"Глава")));
+  const quick=h("aside",{className:"story-quick-panel"},h("b",{},"Быстрые материалы"));
+  ["Персонажи","Переписки","Локации","Связи","Галерея","Заметки"].forEach(x=>quick.append(btn(x,()=>{selectedUniverseCategory=x;renderAuthorPage();},"ghost")));
+  const quickList={"Персонажи":"Персонаж","Локации":"Локация","Связи":"Связь","Заметки":"Заметка","Переписки":"Переписка"}[selectedQuickCategory];
+  if(quickList)pItems(quickList).forEach(x=>quick.append(btn(x.title,()=>editPItem(x,quickList),"ghost")));
+  page.replaceChildren(head,hero,top,h("div",{className:"story-workspace"},left,center,quick));return;
+ }
+ if(selectedUniverseCategory==="Персонажи"){
+  const people=pItems("Персонаж"),rels=pItems("Связь"),search=h("input",{placeholder:"Поиск персонажа…"}),grid=h("div",{className:"project-people-grid"});
+  const fill=()=>{grid.replaceChildren();people.filter(p=>p.title.toLowerCase().includes(search.value.toLowerCase())).forEach(p=>grid.append(h("article",{className:"project-person-card"},h("div",{className:"project-person-avatar"},"♙"),h("b",{},p.title),h("small",{},(p.description||"").slice(0,100)),btn("Открыть анкету",()=>editPItem(p,"Персонаж"),"ghost"),btn("Удалить",()=>pDelete(p),"ghost"))));};
+  search.oninput=fill;fill();
+  const relations=h("div",{className:"project-relations"},h("h3",{},"Связи персонажей"));
+  rels.forEach(r=>relations.append(h("div",{className:"project-relation-row"},h("b",{},(people.find(p=>p.id===r.firstCharacter)?.title||"?")+" ↔ "+(people.find(p=>p.id===r.secondCharacter)?.title||"?")),h("span",{},r.relationType||"Связь"),h("small",{},r.description||""),btn("Удалить",()=>pDelete(r),"ghost"))));
+  page.replaceChildren(head,hero,top,h("div",{className:"project-section-actions"},search,btn("＋ Персонаж",()=>editPItem(null,"Персонаж")),btn("＋ Связь",()=>editPItem(null,"Связь"))),grid,relations);return;
+ }
+ const cat=selectedUniverseCategory==="Локации"?"Локация":selectedUniverseCategory==="Заметки"?"Заметка":"Переписка";
+ const items=pItems(cat);
+ page.replaceChildren(head,hero,top,h("div",{className:"project-section-actions"},btn("＋ Добавить",()=>editPItem(null,cat))),items.length?h("div",{className:"universe-entry-list"},...items.map(x=>h("article",{className:"universe-entry"},h("b",{},x.title),h("p",{},x.description||""),h("p",{},(x.content||"").slice(0,400)),btn("Изменить",()=>editPItem(x,cat),"ghost"),btn("Удалить",()=>pDelete(x),"ghost")))):h("div",{className:"author-empty"},h("b",{},"Пока пусто"),h("p",{},"Добавь первый материал.")));
 }
 function editUniverse(universe=null,coverOnly=false){
   const title=h("input",{value:universe?.title||"",placeholder:"Название проекта",maxLength:70}),description=h("textarea",{value:universe?.description||"",placeholder:"Описание проекта...",rows:3,maxLength:1500}),status=h("select",{},new Option("В работе","В работе"),new Option("Черновик","Черновик"));status.value=universe?.status||"В работе";
