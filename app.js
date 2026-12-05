@@ -1826,7 +1826,11 @@ function profileValue(c,key){return typeof c?.[key]==="string"?c[key]:"";}
 function viewCharProfile(id) {
   const c=chars[id]; if(!c)return;
   const visualKeys=[["hairColor","Волосы"],["hairStyle","Причёска"],["eyeColor","Глаза"],["skinTone","Тон кожи"],["bodyType","Телосложение"],["distinctiveFeatures","Особые приметы"],["clothingStyle","Одежда"],["visualNotes","Общее впечатление"]];
-  const visualRows=visualKeys.filter(([key])=>profileValue(c,key).trim()).map(([key,label])=>h("div",{className:"char-visual-fact"},h("b",{},label),h("span",{},profileValue(c,key))));
+  const colorKeys=["hairColor","eyeColor","skinTone"];
+  const visualRows=visualKeys.filter(([key])=>profileValue(c,key).trim()).map(([key,label])=>{
+    const value=profileValue(c,key),swatch=colorKeys.includes(key)&&/^#[0-9a-f]{6}$/i.test(value)?h("i",{className:"char-visual-swatch",style:{backgroundColor:value}}):null;
+    return h("div",{className:"char-visual-fact"},h("b",{},label),h("span",{},swatch,value));
+  });
   const rows=CHAR_PROFILE_FIELDS.filter(([key])=>!visualKeys.some(([visualKey])=>visualKey===key)&&profileValue(c,key).trim()).map(([key,label])=>
     h("section",{className:"char-profile-section"},h("b",{},label),h("p",{},profileValue(c,key))));
   modal("Анкета · "+c.name,
@@ -1844,13 +1848,26 @@ function editChar(id) {
   const status = h("select", {}, Object.entries(STATUS).map(([k, v]) => new Option(v, k)));
   status.value = c.status || "online";
   const file = picker();
+  const palettes={
+    hairColor:[["Чёрный","#211d1b"],["Тёмно-каштановый","#493126"],["Каштановый","#70452f"],["Рыжий","#b65b2a"],["Блонд","#d6bd78"],["Пепельный","#aaa69e"],["Белый","#e5e1d8"],["Розовый","#d88cae"],["Синий","#526fae"],["Фиолетовый","#8060a5"]],
+    eyeColor:[["Карий","#65412d"],["Ореховый","#927044"],["Янтарный","#c18a32"],["Зелёный","#62845b"],["Голубой","#77a9d2"],["Синий","#426caa"],["Серый","#929da5"],["Фиолетовый","#8873b5"],["Красный","#a64e58"],["Чёрный","#29272b"]],
+    skinTone:[["Очень светлый","#f3d9c7"],["Светлый","#e8c2a5"],["Средний","#c99270"],["Оливковый","#ad805e"],["Смуглый","#8a5d43"],["Тёмный","#593a30"]]
+  };
   const fields=CHAR_PROFILE_FIELDS.map(([key,label])=>{
     const input=key==="birthDate"
       ? h("input",{className:"char-profile-input",type:"date",value:profileValue(c,key)})
       : key==="height" || ["hairColor","hairStyle","eyeColor","skinTone","bodyType","distinctiveFeatures","clothingStyle","visualNotes"].includes(key)
         ? h("input",{className:"char-profile-input",type:"text",maxLength:180,placeholder:({hairColor:"Например: тёмно-каштановые",hairStyle:"Например: длинные волнистые",eyeColor:"Например: серо-голубые",skinTone:"Например: светлая с тёплым подтоном",bodyType:"Например: худощавое, спортивное",distinctiveFeatures:"Шрамы, родинки, татуировки, особенности лица…",clothingStyle:"Например: винтаж, строгая классика, уличный стиль",visualNotes:"Силуэт, осанка, мимика, первое впечатление…"}[key]||label+"…"),value:profileValue(c,key)})
         : h("textarea",{className:"char-profile-input",rows:["appearance","personality","biography","backstory","relationships","socials"].includes(key)?4:2,maxLength:3000,placeholder:label+"…",value:profileValue(c,key)});
-    return {key,label,input};
+    let extra=null;
+    if(palettes[key]){
+      const picker=h("input",{type:"color",className:"char-color-picker",value:/^#[0-9a-f]{6}$/i.test(input.value)?input.value:palettes[key][0][1],title:"Выбрать произвольный оттенок"});
+      picker.addEventListener("input",()=>{input.value=picker.value;});
+      const swatches=h("div",{className:"char-color-swatches"},...palettes[key].map(([title,color])=>btn("",()=>{input.value=color;picker.value=color;}, "char-color-swatch-button")));
+      [...swatches.children].forEach((button,index)=>{button.style.backgroundColor=palettes[key][index][1];button.title=palettes[key][index][0];button.setAttribute("aria-label",palettes[key][index][0]);});
+      extra=h("div",{className:"char-color-control"},picker,swatches,h("small",{},"Выбери оттенок или впиши название цвета в поле выше."));
+    }
+    return {key,label,input,extra};
   });
   const template=h("select",{},new Option("Выбрать шаблон анкеты…",""),new Option("Главный герой","hero"),new Option("Антагонист","antagonist"),new Option("Загадочный персонаж","mystery"),new Option("Второстепенный персонаж","support"),new Option("Фэнтези-персонаж","fantasy"),new Option("Обычный человек","realistic"));
   const applyTemplate=btn("Применить шаблон",()=>{
@@ -1868,7 +1885,7 @@ function editChar(id) {
   const profileForm=h("div",{className:"char-profile-form"},
     h("h4",{},"Основное"),h("label",{},"Имя",name),h("label",{},"Статус",status),h("label",{},"Аватар",file),
     h("h4",{},"Шаблон анкеты"),h("p",{className:"project-form-hint"},"Шаблон добавит вопросы-подсказки только в пустые поля. Заполненные данные останутся без изменений."),h("div",{className:"char-template-row"},template,applyTemplate),
-    h("h4",{},"Анкета"),...fields.map(({label,input})=>h("label",{},label,input))
+    h("h4",{},"Внешность · подбор оттенков"),h("p",{className:"project-form-hint"},"Для волос, глаз и кожи можно выбрать готовый оттенок или открыть палитру и настроить свой цвет."),h("h4",{},"Анкета"),...fields.map(({label,input,extra})=>h("label",{},label,input,extra))
   );
   modal(id ? "Редактирование персонажа" : "Новый персонаж", profileForm,
     btn("Сохранить анкету", run(async () => {
