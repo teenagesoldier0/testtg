@@ -1197,6 +1197,18 @@ function openRelationHistory(relation){
 }
 
 function pDelete(item){if(confirm("Удалить материал?"))deleteDoc(doc(db,"universeItems",item.id)).catch(fail);}
+function addItemOwnershipEvent(item){
+ const from=h("input",{value:item.ownerName||"",placeholder:"Текущий владелец"});
+ const to=h("input",{placeholder:"Новый владелец"});
+ const date=h("input",{type:"date",value:new Date().toISOString().slice(0,10)});
+ const note=h("textarea",{rows:3,placeholder:"Почему или при каких обстоятельствах предмет перешёл к нему?"});
+ modal("История владения · "+item.title,h("label",{},"От кого",from),h("label",{},"К кому",to),h("label",{},"Дата",date),h("label",{},"Обстоятельства",note),btn("Сохранить передачу",run(async()=>{
+  if(!to.value.trim())return alert("Укажи нового владельца");
+  const entry={from:from.value.trim(),to:to.value.trim(),date:date.value,note:note.value.trim()};
+  await updateDoc(doc(db,"universeItems",item.id),{ownerName:entry.to,ownershipHistory:[...(item.ownershipHistory||[]),entry],updatedAt:serverTimestamp()});
+  dlg.close();renderAuthorPage();
+ })));
+}
 function renderStoryConversationCard(card,block){
  const labels={direct:"ЛИЧНАЯ ПЕРЕПИСКА",group:"ГРУППОВАЯ ПЕРЕПИСКА",channel:"ПОСТ В КАНАЛЕ"};
  card.className="story-embedded-chat"+(block.kind==="channel"?" story-embedded-channel":"");card.dataset.storyKind=block.kind||"direct";card.contentEditable="false";card.replaceChildren();
@@ -1498,7 +1510,24 @@ function renderAuthorPage(){
  const relations=h("div",{className:"project-relations"},h("h3",{},"Связи персонажей"));
  rels.forEach(r=>relations.append(h("article",{className:"project-relation-card"},h("div",{className:"project-relation-row"},h("b",{},(people.find(p=>p.id===r.firstCharacter)?.title||"?")+" ↔ "+(people.find(p=>p.id===r.secondCharacter)?.title||"?")),h("span",{},r.relationType||"Связь")),r.description?h("small",{},r.description):null,h("div",{className:"project-card-actions"},btn("История отношений",()=>openRelationHistory(r),"ghost"),btn("Изменить",()=>editPItem(r,"Связь"),"ghost"),btn("Удалить",()=>pDelete(r),"ghost")))));
  const graph=h("section",{className:"project-relationship-graph"},h("h3",{},"Схема связей"),h("p",{},"Линии показывают сохранённые связи между персонажами.")),edges=rels.map(r=>h("div",{className:"project-graph-edge"},h("b",{},people.find(p=>p.id===r.firstCharacter)?.title||"Неизвестный персонаж"),h("span",{},"↔ "+(r.relationType||"связь")+" ↔"),h("b",{},people.find(p=>p.id===r.secondCharacter)?.title||"Неизвестный персонаж")));graph.append(...(edges.length?edges:[h("small",{},"Добавь связь, чтобы построить схему.")]));
- page.replaceChildren(head,hero,top,h("div",{className:"project-section-actions"},search,btn("＋ Персонаж",()=>editPItem(null,"Персонаж")),btn("＋ Связь",()=>editPItem(null,"Связь"))),grid,relations,graph);return;
+ const compareHeight=()=>{
+  const rows=people.map(person=>{
+   const linked=person.characterId?chars[person.characterId]:null;
+   const raw=profileValue(linked,"height")||person.height||"";
+   const match=String(raw).replace(",",".").match(/[0-9]+(?:\\.[0-9]+)?/);
+   return {name:linked?.name||person.title,height:match?Number(match[0]):0,raw:String(raw||"")};
+  }).filter(row=>row.height>0);
+  if(!rows.length){modal("Сравнение роста",h("p",{},"У персонажей пока не заполнен рост. Укажи его в анкете персонажа, чтобы сравнить."));return;}
+  const max=Math.max(...rows.map(row=>row.height));
+  const chart=h("div",{className:"project-height-chart"});
+  rows.sort((a,b)=>b.height-a.height).forEach(row=>{
+   const track=h("div",{className:"project-height-track"});
+   track.append(h("span",{style:"width:"+Math.max(4,row.height/max*100)+"%"}));
+   chart.append(h("div",{className:"project-height-row"},h("div",{className:"project-height-label"},h("b",{},row.name),h("small",{},row.raw)),track));
+  });
+  modal("Сравнение роста персонажей",h("p",{},"Значения сравниваются по числовой части в сантиметрах. Укажи рост в см для корректного результата."),chart);
+ };
+ page.replaceChildren(head,hero,top,h("div",{className:"project-section-actions"},search,btn("↕ Сравнить рост",compareHeight),btn("＋ Персонаж",()=>editPItem(null,"Персонаж")),btn("＋ Связь",()=>editPItem(null,"Связь"))),grid,relations,graph);return;
  }
  if(selectedUniverseCategory==="Инструменты"){
   const chapters=pItems("Глава"),people=pItems("Персонаж"),locations=pItems("Локация");
@@ -1550,7 +1579,11 @@ function renderAuthorPage(){
     body.append(timeline);
    }else{
     const list=h("div",{className:"project-tool-list"});
-    items.forEach(item=>list.append(h("article",{className:"project-tool-card"},h("div",{},h("b",{},item.title),h("p",{},item.description||""),item.ownerName?h("small",{},"Владелец: "+item.ownerName):null,item.content?h("p",{className:"project-tool-detail"},item.content):null,item.chapterName?h("small",{},"Глава: "+item.chapterName):null),h("div",{className:"project-card-actions"},btn("Изменить",()=>editProjectToolItem(item,cat),"ghost"),btn("Удалить",()=>pDelete(item),"ghost")))));
+    items.forEach(item=>{
+     const history=cat==="Предмет"?(item.ownershipHistory||[]):[];
+     const historyBox=history.length?h("div",{className:"project-item-history"},h("b",{},"История владения"),...history.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).map(entry=>h("div",{className:"project-item-history-row"},h("small",{},entry.date||"Дата не указана"),h("span",{},(entry.from||"Неизвестно")+" → "+(entry.to||"Неизвестно")),entry.note?h("p",{},entry.note):null))):null;
+     list.append(h("article",{className:"project-tool-card"},h("div",{},h("b",{},item.title),h("p",{},item.description||""),item.ownerName?h("small",{},"Текущий владелец: "+item.ownerName):null,item.content?h("p",{className:"project-tool-detail"},item.content):null,item.chapterName?h("small",{},"Глава: "+item.chapterName):null,historyBox),h("div",{className:"project-card-actions"},btn("Изменить",()=>editProjectToolItem(item,cat),"ghost"),...(cat==="Предмет"?[btn("↔ Передать",()=>addItemOwnershipEvent(item),"ghost")]:[]),btn("Удалить",()=>pDelete(item),"ghost"))));
+    });
     body.append(list);
    }
   };
