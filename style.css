@@ -581,3 +581,18 @@ section.author-mode>#messages,section.author-mode>#join,section.author-mode>#com
 .project-relationship-graph{display:flex;flex-direction:column;gap:8px;padding:14px;border:1px solid #e8e4ed;border-radius:14px;background:#fff}
 .project-graph-edge{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;padding:9px;border-radius:10px;background:#f6f4f8;font-size:12px}.project-graph-edge span{color:#817a91}
 .project-relation-history{display:flex;flex-direction:column;gap:8px;max-height:35vh;overflow:auto}.project-history-entry{padding:10px;border-radius:10px;background:#f7f5f9}.project-history-entry time{display:block;color:#8e899d;font-size:11px}.project-history-entry p{white-space:pre-wrap;margin:5px 0;font-size:12px}
+
+/* Локации и карта мира проекта */
+.project-location-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.project-location-card{display:flex;flex-direction:column;gap:8px;padding:14px;border:1px solid #e8e4ed;border-radius:14px;background:#fff;min-width:0}
+.project-location-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.project-location-card code{font-size:11px;color:#657b88;background:#eef3f6;padding:4px 7px;border-radius:7px}
+.project-location-card p{white-space:pre-wrap;margin:0;font-size:13px}
+.project-location-map{padding:14px;border:1px solid #e8e4ed;border-radius:16px;background:#fff}
+.project-location-map-title{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.project-location-map-canvas{position:relative;min-height:290px;overflow:hidden;border-radius:12px;background-color:#edf1ed;background-image:linear-gradient(30deg,transparent 48%,#dce4dc 49%,#dce4dc 51%,transparent 52%),linear-gradient(120deg,transparent 48%,#dce4dc 49%,#dce4dc 51%,transparent 52%);background-size:80px 80px}
+.project-location-pin{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:4px;border:0;border-radius:18px;padding:5px 8px;background:#fff;box-shadow:0 2px 9px #26344224;white-space:nowrap;cursor:pointer;color:#263442}
+.project-location-pin span{color:#d16e77}.project-location-pin small{font-size:11px}
+.project-location-coordinates{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.project-location-chapter-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px;padding:8px;border:1px solid #e8e4ed;border-radius:10px;max-height:150px;overflow:auto}
+.project-location-chapter-option{display:flex;align-items:center;gap:6px;font-size:12px}
