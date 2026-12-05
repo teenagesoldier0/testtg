@@ -1198,7 +1198,7 @@ function editUniverseItem(item=null, universe=universes.find(u=>u.id===selectedU
   chatSelect.value=item?.chatId||"";
   chatSelect.onchange=()=>{if(chatSelect.value&&!title.value.trim())title.value=chatName(chats().find(c=>c.id===chatSelect.value)||{type:"group",name:"Переписка"});};
   const typeSpecific=h("div",{className:"author-type-fields"});
-  function updateTypeFields(){typeSpecific.replaceChildren();if(type.value==="character"){typeSpecific.append(h("label",{},"Персонаж из твоего списка",character));if(!item&&categories.includes("Персонажи"))category.value="Персонажи";}if(type.value==="chat"){typeSpecific.append(h("label",{},"Существующая переписка",chatSelect));if(!item&&categories.includes("Переписки"))category.value="Переписки";}if(type.value==="work"){typeSpecific.append(h("label",{},"Текст работы",content));if(!item&&categories.includes("Сюжет"))category.value="Сюжет";}}
+  function updateTypeFields(){typeSpecific.replaceChildren();if(type.value==="character"){typeSpecific.append(h("label",{},"Персонаж из твоего списка",character));if(!item&&selectedUniverseCategory==="Все"&&categories.includes("Персонажи"))category.value="Персонажи";}if(type.value==="chat"){typeSpecific.append(h("label",{},"Существующая переписка",chatSelect));if(!item&&selectedUniverseCategory==="Все"&&categories.includes("Переписки"))category.value="Переписки";}if(type.value==="work"){typeSpecific.append(h("label",{},"Текст работы",content));if(!item&&selectedUniverseCategory==="Все"&&categories.includes("Сюжет"))category.value="Сюжет";}}
   type.onchange=updateTypeFields;updateTypeFields();
   modal(item?"Редактировать запись":"Добавить в «"+universe.title+"»",
     h("label",{},"Тип записи",type),h("label",{},"Раздел",category),h("label",{},"Название",title),
