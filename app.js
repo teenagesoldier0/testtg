@@ -1256,8 +1256,8 @@ function openCharacterRelationEditor(firstId,secondId){
  const firstNotes=h("textarea",{rows:3,placeholder:"Как "+(chars[first.characterId]?.name||first.title)+" воспринимает отношения…"});
  const secondNotes=h("textarea",{rows:3,placeholder:"Как "+(chars[second.characterId]?.name||second.title)+" воспринимает отношения…"});
  const shared=h("textarea",{rows:3,placeholder:"Общие заметки о связи, история знакомства и важные детали…"});
- firstType.value=old?(isReverse?old.secondType:old.firstType)||"Знакомство":"Знакомство";
- secondType.value=old?(isReverse?old.firstType:old.secondType)||"Знакомство":"Знакомство";
+ firstType.value=old?(isReverse?(old.secondType||old.relationType):(old.firstType||old.relationType))||"Знакомство":"Знакомство";
+ secondType.value=old?(isReverse?(old.firstType||old.relationType):(old.secondType||old.relationType))||"Знакомство":"Знакомство";
  firstNotes.value=old?(isReverse?old.secondNotes:old.firstNotes)||"":"";
  secondNotes.value=old?(isReverse?old.firstNotes:old.secondNotes)||"":"";
  shared.value=old?.description||"";
@@ -1402,8 +1402,8 @@ function editProjectCharacterProfile(item){
  const textPanel=h("div",{className:"character-generated-profile"},textEditor);
  let mode=item?.profileMode==="text"?"text":"form";
  const modeSwitch=btn(mode==="text"?"← Вернуться к анкете":"Создать обычный текст",()=>{
-  if(mode==="form"){textEditor.value=plainText();mode="text";modal("Текстовая анкета · "+name.value,modeBar,textPanel,btn("Сохранить",save,"primary"));}
-  else{mode="form";modal(item?"Анкета персонажа":"Создать персонажа",form,modeBar,btn("Сохранить",save,"primary"));showSection("Основное");}
+  if(mode==="form"){textEditor.value=plainText();mode="text";modeSwitch.textContent="← Вернуться к анкете";modal("Текстовая анкета · "+name.value,modeBar,textPanel,btn("Сохранить",save,"primary"));}
+  else{mode="form";modeSwitch.textContent="Создать обычный текст";modal(item?"Анкета персонажа":"Создать персонажа",form,modeBar,btn("Сохранить",save,"primary"));showSection("Основное");}
  });
  const modeBar=h("div",{className:"character-profile-modebar"},modeSwitch);
  const save=run(async()=>{
