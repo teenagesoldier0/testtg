@@ -714,3 +714,10 @@ section.author-mode>#messages,section.author-mode>#join,section.author-mode>#com
 .project-item-history-row{display:grid;grid-template-columns:90px minmax(0,1fr);gap:4px 8px;padding:7px;border-radius:9px;background:#f7f5f9;font-size:12px}
 .project-item-history-row small{color:#827b90}
 .project-item-history-row p{grid-column:1/-1;margin:0;color:#625c6d;white-space:pre-wrap}
+
+/* Шаблоны анкет и расширенные карточки персонажей */
+.char-template-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 14px}
+.char-template-row select{flex:1;min-width:180px}
+.project-person-facts{display:flex;gap:6px;flex-wrap:wrap;margin:5px 0}
+.project-person-facts span{display:inline-flex;gap:4px;align-items:center;padding:4px 8px;border-radius:20px;background:#f1edf7;color:#625775;font-size:11px}
+.project-person-facts span b{color:#8b7aa8;font-weight:600}
