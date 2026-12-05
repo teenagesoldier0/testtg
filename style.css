@@ -828,3 +828,5 @@ section.author-mode>#messages,section.author-mode>#join,section.author-mode>#com
 .character-channel-option{display:flex;align-items:center;gap:9px;padding:8px 10px;border:1px solid var(--border,#ddd);border-radius:9px}
 .character-generated-profile{max-height:65vh;overflow:auto;min-width:min(100%,600px)}
 .character-generated-profile pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.55;padding:14px;border:1px solid var(--border,#ddd);border-radius:12px;background:var(--surface-2,#f7f7f7)}
+
+.char-social-channel-links{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
