@@ -739,3 +739,10 @@ section.author-mode>#messages,section.author-mode>#join,section.author-mode>#com
 .char-color-swatch-button:hover{transform:scale(1.12)}
 .char-color-control small{font-size:11px;color:#81798d}
 .char-visual-swatch{display:inline-block;width:13px;height:13px;flex:0 0 13px;margin-right:7px;border:1px solid #0002;border-radius:50%;vertical-align:middle}
+
+.project-event-actions{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.project-event-move{min-width:30px;padding:4px 8px}
+.project-event-chain-picker-wrap{max-height:300px;overflow:auto;border:1px solid var(--border,#e6e1ea);border-radius:12px;padding:8px}
+.project-event-chain-picker{display:grid;gap:5px}
+.project-event-chain-choice{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:9px;padding:7px;border-radius:8px;background:var(--panel,#fff)}
+.project-event-chain-choice small{color:var(--muted,#888);font-size:11px}
