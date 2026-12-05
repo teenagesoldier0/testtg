@@ -1236,7 +1236,7 @@ function editProjectLocation(item){
  showTab("Основное");refreshMentions();
 }
 function editProjectCharacterProfile(item){
- const linked=item?.characterId?chars[item.characterId]:null,base=linked||{name:item?.title||"",status:"online",avatar:""};
+ const linked=item?.characterId?chars[item.characterId]:null,base=linked||{name:item?.title||"",status:"online",avatar:""};let characterId=item?.characterId||"";
  const name=h("input",{value:base.name||item?.title||"",placeholder:"Имя персонажа",maxLength:40});
  const avatarFile=picker(),avatarPreview=h("div",{className:"project-character-form-avatar"});
  let avatarData=base.avatar||"";
@@ -1314,9 +1314,9 @@ function editProjectCharacterProfile(item){
   const profile={owner:me.uid,name:name.value.trim(),status:base.status||"online",avatar:avatarData,socials:JSON.stringify(socialData)};
   Object.entries(inputs).forEach(([key,input])=>profile[key]=input.value.trim());
   if(linked){await setDoc(doc(db,"chars",item.characterId),profile,{merge:true});}
-  else {const ref=await addDoc(collection(db,"chars"),profile);item.characterId=ref.id;}
+  else {const ref=await addDoc(collection(db,"chars"),profile);characterId=ref.id;}
   const relationData=relations.filter(x=>x.characterId&&projectPeople.some(p=>p.id===x.characterId)).map(x=>({characterId:x.characterId,type:x.type||"Знакомые",notes:x.notes||""}));
-  const projectData={owner:me.uid,universeId:selectedUniverseId,type:"work",category:"Персонаж",title:name.value.trim(),description:notes.value.trim(),content:plainText(),characterId:item?.characterId||"",characterNotes:notes.value.trim(),characterRelations:relationData,updatedAt:serverTimestamp()};
+  const projectData={owner:me.uid,universeId:selectedUniverseId,type:"work",category:"Персонаж",title:name.value.trim(),description:notes.value.trim(),content:plainText(),characterId,characterNotes:notes.value.trim(),characterRelations:relationData,updatedAt:serverTimestamp()};
   if(item)await updateDoc(doc(db,"universeItems",item.id),projectData);else await addDoc(collection(db,"universeItems"),{...projectData,createdAt:serverTimestamp()});
   dlg.close();
  });
@@ -2064,8 +2064,11 @@ function viewCharProfile(id) {
     const value=profileValue(c,key),swatch=colorKeys.includes(key)&&/^#[0-9a-f]{6}$/i.test(value)?h("i",{className:"char-visual-swatch",style:"background-color:"+value}):null;
     return h("div",{className:"char-visual-fact"},h("b",{},label),h("span",{},swatch,value));
   });
-  const rows=CHAR_PROFILE_FIELDS.filter(([key])=>!visualKeys.some(([visualKey])=>visualKey===key)&&profileValue(c,key).trim()).map(([key,label])=>
-    h("section",{className:"char-profile-section"},h("b",{},label),h("p",{},profileValue(c,key))));
+  const rows=CHAR_PROFILE_FIELDS.filter(([key])=>!visualKeys.some(([visualKey])=>visualKey===key)&&profileValue(c,key).trim()).map(([key,label])=>{
+    let value=profileValue(c,key);
+    if(key==="socials"){try{const data=JSON.parse(value);if(data&&typeof data==="object"){const owned=(data.channelIds||[]).map(id=>chats().find(ch=>ch.id===id)?.name).filter(Boolean);value=["Юзернейм: "+(data.username||"не указан"),"Владеет каналами: "+(owned.length?owned.join(", "):"нет"),data.other||""].filter(Boolean).join("\n");}}catch{}}
+    return h("section",{className:"char-profile-section"},h("b",{},label),h("p",{},value));
+  });
   modal("Анкета · "+c.name,
     h("div",{className:"char-profile-view"},
       c.avatar?h("img",{className:"char-profile-avatar",src:c.avatar,alt:c.name}):null,
