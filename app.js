@@ -1316,7 +1316,7 @@ function editProjectCharacterProfile(item){
   if(linked){await setDoc(doc(db,"chars",item.characterId),profile,{merge:true});}
   else {const ref=await addDoc(collection(db,"chars"),profile);characterId=ref.id;}
   const relationData=relations.filter(x=>x.characterId&&projectPeople.some(p=>p.id===x.characterId)).map(x=>({characterId:x.characterId,type:x.type||"Знакомые",notes:x.notes||""}));
-  const projectData={owner:me.uid,universeId:selectedUniverseId,type:"work",category:"Персонаж",title:name.value.trim(),description:notes.value.trim(),content:plainText(),characterId,characterNotes:notes.value.trim(),characterRelations:relationData,updatedAt:serverTimestamp()};
+  const projectData={owner:me.uid,universeId:selectedUniverseId,type:"work",category:"Персонаж",title:name.value.trim(),description:notes.value.trim().slice(0,3000),content:plainText().slice(0,50000),characterId,characterNotes:notes.value.trim(),characterRelations:relationData,updatedAt:serverTimestamp()};
   if(item)await updateDoc(doc(db,"universeItems",item.id),projectData);else await addDoc(collection(db,"universeItems"),{...projectData,createdAt:serverTimestamp()});
   dlg.close();
  });
@@ -2143,7 +2143,7 @@ function editChar(id) {
       const projectRefs=allItems.docs.map(d=>({id:d.id,...d.data()})).filter(item=>item.characterId===id||item.characterRelations?.some(rel=>rel.characterId===id));
       const chatRefs=chats().filter(ch=>charsOf(ch).includes(id));
       if(!confirm("Удалить персонажа «"+c.name+"»?\n\nБудут затронуты:\n"+projectRefs.length+" материалов и отношений во всех проектах\n"+chatRefs.length+" чатов / групп / каналов\n\nСами переписки и проектные записи останутся, но связь с общим профилем будет снята. Продолжить?"))return;
-      await Promise.all(projectRefs.map(item=>updateDoc(doc(db,"universeItems",item.id),item.characterId===id?{characterId:"",updatedAt:serverTimestamp()}:{characterRelations:item.characterRelations.filter(rel=>rel.characterId!==id),updatedAt:serverTimestamp()})));
+      await Promise.all(projectRefs.map(item=>{const patch={updatedAt:serverTimestamp()};if(item.characterId===id)patch.characterId="";if(item.characterRelations)patch.characterRelations=item.characterRelations.filter(rel=>rel.characterId!==id);return updateDoc(doc(db,"universeItems",item.id),patch);}));
       dlg.close();await deleteDoc(doc(db,"chars",id));
     }), "ghost"));
 }
