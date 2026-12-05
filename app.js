@@ -1156,28 +1156,27 @@ function selectUniverse(id) {
 
 function pItems(cat){return universeItems.filter(x=>x.category===cat);}
 function editPItem(item,cat){
- const title=h("input",{value:item?.title||"",placeholder:"Название",maxLength:90});
- const description=h("textarea",{value:item?.description||"",placeholder:"Описание и заметки…",rows:5,maxLength:3000});
- const content=h("textarea",{value:item?.content||"",placeholder:"Текст и подробности…",rows:12,maxLength:50000});
- let extra={};
- const fields=[h("label",{},"Название",title),h("label",{},cat==="Глава"?"Заметки главы":cat==="Персонаж"?"Анкета":"Описание",description),h("label",{},cat==="Глава"?"Текст главы":"Подробности",content)];
- if(cat==="Связь"){
-  const people=pItems("Персонаж");
-  const one=h("select",{},new Option("Первый персонаж",""),...people.map(p=>new Option(p.title,p.id)));
-  const two=h("select",{},new Option("Второй персонаж",""),...people.map(p=>new Option(p.title,p.id)));
-  const kind=h("select",{},...["Друзья","Родственники","Пара","Бывшие партнёры","Знакомые","Соперники","Конфликт","Неприязнь","Сложные отношения","Другое"].map(v=>new Option(v,v)));
-  one.value=item?.firstCharacter||"";two.value=item?.secondCharacter||"";kind.value=item?.relationType||"Друзья";
-  fields.splice(1,0,h("label",{},"Первый персонаж",one),h("label",{},"Второй персонаж",two),h("label",{},"Тип отношений",kind));
-  extra={firstCharacter:one,secondCharacter:two,relationType:kind};
- }
- modal(item?"Редактировать":"Добавить · "+cat,...fields,btn("Сохранить",run(async()=>{
-  if(!title.value.trim())return alert("Добавь название");
-  const data={owner:me.uid,universeId:selectedUniverseId,type:"work",category:cat,title:title.value.trim(),description:description.value.trim(),content:content.value,updatedAt:serverTimestamp()}; if(cat==="Глава"&&!item)data.order=pItems("Глава").length;
-  if(cat==="Связь"){if(!extra.firstCharacter.value||!extra.secondCharacter.value||extra.firstCharacter.value===extra.secondCharacter.value)return alert("Выбери двух разных персонажей");data.firstCharacter=extra.firstCharacter.value;data.secondCharacter=extra.secondCharacter.value;data.relationType=extra.relationType.value;}
-  if(item)await updateDoc(doc(db,"universeItems",item.id),data);else await addDoc(collection(db,"universeItems"),{...data,createdAt:serverTimestamp()});
-  dlg.close();
- })));
+ const title=h("input",{value:item?.title||"",placeholder:"Название",maxLength:90}),description=h("textarea",{value:item?.description||"",placeholder:"Описание и заметки…",rows:5,maxLength:3000}),content=h("textarea",{value:item?.content||"",placeholder:"Текст и подробности…",rows:12,maxLength:50000});
+ const fields=[h("label",{},"Название",title),h("label",{},cat==="Глава"?"Заметки главы":cat==="Персонаж"?"Заметки проекта":"Описание",description),h("label",{},"Подробности",content)];let extra={};
+ if(cat==="Персонаж"){const linked=h("select",{},new Option("Без привязки к аккаунту",""),...myChars().map(([id,c])=>new Option(c.name,id)));linked.value=item?.characterId||"";fields.splice(1,0,h("label",{},"Связать с существующим персонажем (анкета и аватар будут общими)",linked),h("small",{className:"project-form-hint"},"Профиль не копируется. Один персонаж может участвовать в нескольких проектах."));extra.characterId=linked;}
+ if(cat==="Связь"){const people=pItems("Персонаж"),one=h("select",{},new Option("Первый персонаж",""),...people.map(p=>new Option(p.title,p.id))),two=h("select",{},new Option("Второй персонаж",""),...people.map(p=>new Option(p.title,p.id))),kind=h("select",{},...["Друзья","Родственники","Пара","Бывшие партнёры","Знакомые","Соперники","Конфликт","Неприязнь","Сложные отношения","Другое"].map(v=>new Option(v,v)));one.value=item?.firstCharacter||"";two.value=item?.secondCharacter||"";kind.value=item?.relationType||"Друзья";fields.splice(1,0,h("label",{},"Первый персонаж",one),h("label",{},"Второй персонаж",two),h("label",{},"Тип отношений",kind));extra={firstCharacter:one,secondCharacter:two,relationType:kind};}
+ modal(item?"Редактировать":"Добавить · "+cat,...fields,btn("Сохранить",run(async()=>{if(!title.value.trim())return alert("Добавь название");const data={owner:me.uid,universeId:selectedUniverseId,type:"work",category:cat,title:title.value.trim(),description:description.value.trim(),content:content.value,updatedAt:serverTimestamp()};if(cat==="Глава"&&!item)data.order=pItems("Глава").length;if(cat==="Персонаж")data.characterId=extra.characterId.value||"";if(cat==="Связь"){if(!extra.firstCharacter.value||!extra.secondCharacter.value||extra.firstCharacter.value===extra.secondCharacter.value)return alert("Выбери двух разных персонажей");data.firstCharacter=extra.firstCharacter.value;data.secondCharacter=extra.secondCharacter.value;data.relationType=extra.relationType.value;}if(item)await updateDoc(doc(db,"universeItems",item.id),data);else await addDoc(collection(db,"universeItems"),{...data,createdAt:serverTimestamp()});dlg.close();})));
 }
+function openProjectCharacter(item){
+ const linked=item.characterId?chars[item.characterId]:null,rows=CHAR_PROFILE_FIELDS.filter(([key])=>profileValue(linked,key).trim()).map(([key,label])=>h("section",{className:"char-profile-section"},h("b",{},label),h("p",{},profileValue(linked,key))));
+ const gallery=pItems("Галерея").filter(x=>x.characterId===item.id),galleryBox=h("div",{className:"project-character-gallery"},h("h4",{},"Галерея персонажа"));
+ gallery.forEach(pic=>galleryBox.append(h("figure",{className:"project-gallery-item"},pic.content?h("img",{src:pic.content,alt:pic.title||""}):null,h("figcaption",{},pic.title||"Изображение"),btn("Удалить",()=>pDelete(pic),"ghost"))));
+ const upload=picker(),caption=h("input",{placeholder:"Подпись к изображению",maxLength:90});
+ const body=h("div",{className:"project-character-detail"},linked?.avatar?h("img",{className:"project-character-avatar",src:linked.avatar,alt:linked.name}):h("div",{className:"project-character-avatar"},"♙"),h("h3",{},linked?.name||item.title),linked?h("small",{},"Связанный профиль аккаунта · анкета общая для проектов"):h("p",{},"Основной профиль не привязан."),h("div",{className:"project-character-profile"},...(rows.length?rows:[h("p",{},"Анкета пока не заполнена.")])),galleryBox,h("label",{},"Добавить изображение",upload),caption,btn("＋ Загрузить в галерею",run(async()=>{if(!upload.files[0])return alert("Выбери изображение");const image=await compress(upload.files[0],1000,44000);await addDoc(collection(db,"universeItems"),{owner:me.uid,universeId:selectedUniverseId,type:"work",category:"Галерея",title:caption.value.trim()||"Изображение",description:"",content:image,characterId:item.id,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});dlg.close();openProjectCharacter(item);})));
+ modal("Персонаж проекта · "+item.title,body,btn("Открыть основной профиль",()=>linked?viewCharProfile(item.characterId):editPItem(item,"Персонаж"),"ghost"),btn("Редактировать связь с профилем",()=>editPItem(item,"Персонаж"),"ghost"));
+}
+function openRelationHistory(relation){
+ const history=pItems("История связи").filter(x=>x.relationId===relation.id).sort((a,b)=>(a.eventDate||"").localeCompare(b.eventDate||"")),list=h("div",{className:"project-relation-history"});
+ history.forEach(entry=>list.append(h("article",{className:"project-history-entry"},h("time",{},entry.eventDate||"Без даты"),h("b",{},entry.title),h("p",{},entry.description||entry.content||""),btn("Удалить",()=>pDelete(entry),"ghost"))));
+ const date=h("input",{type:"date"}),title=h("input",{placeholder:"Что изменилось?",maxLength:90}),details=h("textarea",{placeholder:"Описание события или этапа отношений…",rows:4,maxLength:3000});
+ modal("История отношений · "+relation.title,list,h("h4",{},"Добавить событие"),h("label",{},"Дата",date),h("label",{},"Событие",title),h("label",{},"Подробности",details),btn("Сохранить событие",run(async()=>{if(!title.value.trim())return alert("Укажи событие");await addDoc(collection(db,"universeItems"),{owner:me.uid,universeId:selectedUniverseId,type:"work",category:"История связи",relationId:relation.id,title:title.value.trim(),eventDate:date.value||"",description:details.value.trim(),content:"",createdAt:serverTimestamp(),updatedAt:serverTimestamp()});dlg.close();openRelationHistory(relation);})));
+}
+
 function pDelete(item){if(confirm("Удалить материал?"))deleteDoc(doc(db,"universeItems",item.id)).catch(fail);}
 function storyWordCount(text){return (String(text||"").trim().match(/\S+/g)||[]).length;}
 function sanitizeStoryHtml(raw){
@@ -1261,12 +1260,12 @@ function renderAuthorPage(){
   page.replaceChildren(head,hero,top,h("div",{className:"story-workspace"},left,center,quick));return;
  }
  if(selectedUniverseCategory==="Персонажи"){
-  const people=pItems("Персонаж"),rels=pItems("Связь"),search=h("input",{placeholder:"Поиск персонажа…"}),grid=h("div",{className:"project-people-grid"});
-  const fill=()=>{grid.replaceChildren();people.filter(p=>p.title.toLowerCase().includes(search.value.toLowerCase())).forEach(p=>grid.append(h("article",{className:"project-person-card"},h("div",{className:"project-person-avatar"},"♙"),h("b",{},p.title),h("small",{},(p.description||"").slice(0,100)),btn("Открыть анкету",()=>editPItem(p,"Персонаж"),"ghost"),btn("Удалить",()=>pDelete(p),"ghost"))));};
-  search.oninput=fill;fill();
-  const relations=h("div",{className:"project-relations"},h("h3",{},"Связи персонажей"));
-  rels.forEach(r=>relations.append(h("div",{className:"project-relation-row"},h("b",{},(people.find(p=>p.id===r.firstCharacter)?.title||"?")+" ↔ "+(people.find(p=>p.id===r.secondCharacter)?.title||"?")),h("span",{},r.relationType||"Связь"),h("small",{},r.description||""),btn("Удалить",()=>pDelete(r),"ghost"))));
-  page.replaceChildren(head,hero,top,h("div",{className:"project-section-actions"},search,btn("＋ Персонаж",()=>editPItem(null,"Персонаж")),btn("＋ Связь",()=>editPItem(null,"Связь"))),grid,relations);return;
+ const people=pItems("Персонаж"),rels=pItems("Связь"),search=h("input",{placeholder:"Поиск персонажа…"}),grid=h("div",{className:"project-people-grid"});
+ const fill=()=>{grid.replaceChildren();people.filter(p=>p.title.toLowerCase().includes(search.value.toLowerCase())).forEach(p=>{const linked=p.characterId?chars[p.characterId]:null,pic=linked?.avatar?h("img",{className:"project-person-avatar",src:linked.avatar,alt:""}):h("div",{className:"project-person-avatar"},"♙");grid.append(h("article",{className:"project-person-card"},pic,h("b",{},linked?.name||p.title),h("small",{},linked?"Связанный профиль · "+(profileValue(linked,"occupation")||"анкета аккаунта"):(p.description||"Проектный персонаж")),h("small",{},pItems("Галерея").filter(g=>g.characterId===p.id).length+" изображений"),btn("Открыть персонажа",()=>openProjectCharacter(p),"ghost"),btn("Редактировать",()=>editPItem(p,"Персонаж"),"ghost"),btn("Удалить из проекта",()=>pDelete(p),"ghost")));});};search.oninput=fill;fill();
+ const relations=h("div",{className:"project-relations"},h("h3",{},"Связи персонажей"));
+ rels.forEach(r=>relations.append(h("article",{className:"project-relation-card"},h("div",{className:"project-relation-row"},h("b",{},(people.find(p=>p.id===r.firstCharacter)?.title||"?")+" ↔ "+(people.find(p=>p.id===r.secondCharacter)?.title||"?")),h("span",{},r.relationType||"Связь")),r.description?h("small",{},r.description):null,h("div",{className:"project-card-actions"},btn("История отношений",()=>openRelationHistory(r),"ghost"),btn("Изменить",()=>editPItem(r,"Связь"),"ghost"),btn("Удалить",()=>pDelete(r),"ghost")))));
+ const graph=h("section",{className:"project-relationship-graph"},h("h3",{},"Схема связей"),h("p",{},"Линии показывают сохранённые связи между персонажами.")),edges=rels.map(r=>h("div",{className:"project-graph-edge"},h("b",{},people.find(p=>p.id===r.firstCharacter)?.title||"Неизвестный персонаж"),h("span",{},"↔ "+(r.relationType||"связь")+" ↔"),h("b",{},people.find(p=>p.id===r.secondCharacter)?.title||"Неизвестный персонаж")));graph.append(...(edges.length?edges:[h("small",{},"Добавь связь, чтобы построить схему.")]));
+ page.replaceChildren(head,hero,top,h("div",{className:"project-section-actions"},search,btn("＋ Персонаж",()=>editPItem(null,"Персонаж")),btn("＋ Связь",()=>editPItem(null,"Связь"))),grid,relations,graph);return;
  }
  if(selectedUniverseCategory==="Инструменты"){
   const chapters=pItems("Глава"),people=pItems("Персонаж"),locations=pItems("Локация");
