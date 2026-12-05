@@ -1893,8 +1893,11 @@ function renderAuthorPage(){
   grid.replaceChildren(...filtered.map(p=>{
    const linked=p.characterId?chars[p.characterId]:null;
    const count=rels.filter(r=>r.firstCharacter===p.id||r.secondCharacter===p.id).length;
+   const personNames=[displayName(p),linked?.name].filter(Boolean).map(x=>String(x).toLocaleLowerCase("ru"));
+   const conversationsCount=pItems("Глава").reduce((total,chapter)=>total+(chapter.storyBlocks||[]).filter(block=>{const participants=String(block.participants||"").toLocaleLowerCase("ru");return personNames.some(personName=>participants.includes(personName));}).length,0);
+   const locationCount=pItems("Локация").filter(location=>(location.locationCharacters||[]).some(entry=>entry.characterId===p.id)).length;
    const pic=linked?.avatar?h("img",{className:"project-person-avatar",src:linked.avatar,alt:""}):h("div",{className:"project-person-avatar"},linked?.avatarEmoji||"♙");
-   const card=h("article",{className:"project-person-card project-person-card-pdf",onclick:()=>editPItem(p,"Персонаж")},pic,h("div",{className:"project-person-card-copy"},h("b",{},displayName(p)),h("small",{},[profileValue(linked,"age")?profileValue(linked,"age")+" лет":"",profileValue(linked,"occupation")].filter(Boolean).join(" · ")||"Анкета персонажа"),h("small",{},count+" связей")),h("div",{className:"project-person-card-actions"},btn("Открыть анкету",e=>{e.stopPropagation();editPItem(p,"Персонаж");},"ghost"),btn("Удалить",e=>{e.stopPropagation();deleteProjectCharacter(p);},"ghost")));
+   const card=h("article",{className:"project-person-card project-person-card-pdf",onclick:()=>editPItem(p,"Персонаж")},pic,h("div",{className:"project-person-card-copy"},h("b",{},displayName(p)),h("small",{},[profileValue(linked,"age")?profileValue(linked,"age")+" лет":"",profileValue(linked,"birthDate")?"рожд. "+profileValue(linked,"birthDate"):"",profileValue(linked,"height")?profileValue(linked,"height")+" см":"",profileValue(linked,"occupation")||profileValue(linked,"work")].filter(Boolean).join(" · ")||"Анкета персонажа"),h("small",{},count+" связей · "+conversationsCount+" переписок · "+locationCount+" локаций")),h("div",{className:"project-person-card-actions"},btn("Открыть анкету",e=>{e.stopPropagation();editPItem(p,"Персонаж");},"ghost"),btn("Удалить",e=>{e.stopPropagation();deleteProjectCharacter(p);},"ghost")));
    return card;
   }));
  };
