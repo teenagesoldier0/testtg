@@ -674,3 +674,9 @@ section.author-mode>#messages,section.author-mode>#join,section.author-mode>#com
 .story-compose-heading{font-size:12px;font-weight:700;opacity:.75}
 .story-message-composer-host{min-width:0}
 @media(max-width:600px){.story-compose-author{grid-template-columns:1fr}}
+
+/* Дополнительные поля анкеты персонажа */
+.char-profile-quick-facts{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;margin-top:8px}
+.char-profile-quick-facts span{display:inline-flex;gap:4px;align-items:center;padding:5px 9px;border-radius:999px;background:#f0edf5;font-size:12px}
+.char-profile-quick-facts b{font-weight:700}
+.char-profile-input[type="date"],.char-profile-input[type="text"]{min-height:42px;padding:9px 11px;box-sizing:border-box}
