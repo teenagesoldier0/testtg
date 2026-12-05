@@ -604,3 +604,14 @@ section.author-mode>#messages,section.author-mode>#join,section.author-mode>#com
 
 /* Встроенные сюжетные переписки и публикации в тексте главы */
 .story-insert-block{margin-left:auto!important}.story-embedded-chat{display:block;border:1px solid #cbd9e3;border-radius:12px;background:#f4f8fb;padding:12px 14px;margin:14px 0;white-space:pre-wrap;cursor:default}.story-embedded-chat-top{font-size:11px;font-weight:800;letter-spacing:.06em;color:#567084;margin-bottom:6px}.story-embedded-chat-meta{font-size:12px;color:#718391;margin-bottom:9px}.story-embedded-chat-body{font-size:14px;line-height:1.55;white-space:pre-wrap;color:#263442}.story-embedded-chat-edit{margin-top:10px;border:0;background:#e1ebf2;border-radius:8px;padding:6px 10px;color:#344b5c;cursor:pointer}.story-block-preview{border:1px dashed #cbd9e3;border-radius:9px;padding:10px;color:#607080;font-size:13px;white-space:pre-wrap}
+
+/* Индекс авторских переписок, встроенных в главы */
+.project-conversation-search{width:100%;max-width:520px;margin:10px 0;padding:11px 13px;border:1px solid #dfe5eb;border-radius:12px;background:#fff;color:#263442;font:inherit;box-sizing:border-box}
+.project-conversation-index{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px;margin:14px 0}
+.project-embedded-index-card{padding:15px;border:1px solid #e1e7ec;border-radius:14px;background:#fff;min-width:0}
+.project-conversation-participants,.project-conversation-date{font-size:12px;color:#687987}
+.project-conversation-preview{margin:4px 0;color:#3e4c57;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+.project-legacy-conversations{margin-top:28px;padding-top:16px;border-top:1px solid #e5e9ed}
+.project-legacy-conversations h3{margin:0 0 6px}
+.project-legacy-conversations .project-conversation-card{padding:12px 0;border-bottom:1px solid #edf0f2}
+@media(max-width:680px){.project-conversation-search{max-width:none}.project-conversation-index{grid-template-columns:1fr}.project-embedded-index-card{padding:13px}}
