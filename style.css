@@ -400,7 +400,7 @@ button.danger:hover{background:#fff0f0!important;color:#a52e3a!important}
 section.author-mode>header,section.author-mode>#search,section.author-mode>#pinned,
 section.author-mode>#messages,section.author-mode>#join,section.author-mode>#composer{display:none!important}
 #authorPage{display:flex;flex:1;min-height:0;overflow:auto;flex-direction:column;gap:20px;padding:clamp(16px,3vw,34px);background:var(--chatbg)}
-.author-topbar{display:flex;align-items:flex-start;justify-content:space-between;gap:15px}
+.author-topbar{display:flex;align-items:flex-start;justify-content:space-between;gap:15px}.author-top-actions{display:flex;gap:8px;align-items:center}
 .author-topbar h1{font-size:clamp(23px,3vw,32px);letter-spacing:-.04em}
 .author-topbar p{margin-top:6px;color:var(--muted);max-width:680px}
 .author-topbar small,.author-breadcrumb small{font-size:10px;letter-spacing:.13em;color:var(--muted);font-weight:800}
@@ -445,7 +445,7 @@ section.author-mode>#messages,section.author-mode>#join,section.author-mode>#com
 @media(max-width:700px){
  #authorPage{padding:15px 12px;gap:15px}
  .author-topbar{flex-direction:column;align-items:stretch}
- .author-topbar>.author-primary{align-self:flex-start}
+ .author-top-actions{align-items:flex-start;flex-wrap:wrap}.author-top-actions>.author-primary{align-self:flex-start}
  .author-intro{padding:14px}
  .universe-grid,.universe-entry-list{grid-template-columns:1fr}
  .universe-card{min-height:135px}
