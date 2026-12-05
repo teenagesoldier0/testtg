@@ -1595,19 +1595,19 @@ function renderAuthorPage(){
   draw();page.replaceChildren(head,hero,top,nav,body);return;
  }
  if(selectedUniverseCategory==="Заметки"){
-  const sourceNames={"Глава":"Сюжет","Персонаж":"Персонажи","Связь":"Персонажи","История связи":"Персонажи","Переписка":"Переписки","Переписки":"Переписки","Локация":"Локации","Заметка":"Заметки","work":"Сюжет","character":"Персонажи","chat":"Переписки"};
+  const sourceNames={"Глава":"Сюжет","Персонаж":"Персонажи","Связь":"Персонажи","История связи":"Персонажи","Переписка":"Переписки","Переписки":"Переписки","Локация":"Локации","Заметка":"Заметки","Вдохновение":"Инструменты","Событие":"Инструменты","Термин":"Инструменты","Предмет":"Инструменты","Цепочка":"Инструменты","work":"Сюжет","character":"Персонажи","chat":"Переписки"};
   const notes=universeItems.flatMap(item=>{
    const section=sourceNames[item.category]||sourceNames[item.type]||"Другие";
    const body=(item.category==="Заметка"?(item.content||item.description):(item.description||"")).trim();
    return body?[{...item,noteBody:body,sourceSection:section}]:[];
   }).sort((a,b)=>(b.updatedAt?.seconds||b.createdAt?.seconds||0)-(a.updatedAt?.seconds||a.createdAt?.seconds||0));
   let filter="Все";
-  const filters=["Все","Сюжет","Персонажи","Переписки","Локации","Заметки","Другие"];
+  const filters=["Все","Сюжет","Персонажи","Переписки","Локации","Заметки","Инструменты","Другие"];
   const list=h("div",{className:"project-notes-list"});
   const chips=h("div",{className:"project-notes-filters"});
   const draw=()=>{list.replaceChildren();const visible=notes.filter(n=>filter==="Все"||n.sourceSection===filter);
    if(!visible.length){list.append(h("div",{className:"author-empty"},h("b",{},"Заметок пока нет"),h("p",{},"Текст из поля «Заметки» или «Описание» в любом разделе автоматически появится здесь.")));return;}
-   visible.forEach(n=>{const stamp=n.updatedAt?.seconds||n.createdAt?.seconds;list.append(h("article",{className:"project-note-card"},h("div",{className:"project-note-meta"},h("span",{},n.sourceSection),h("small",{},stamp?new Date(stamp*1000).toLocaleDateString("ru-RU"):"")),h("b",{},n.title),h("p",{},n.noteBody),h("div",{className:"project-note-actions"},btn("Открыть источник",()=>{const dest=n.category==="Глава"?"Сюжет":n.category==="Персонаж"||n.category==="Связь"||n.category==="История связи"?"Персонажи":n.category==="Локация"?"Локации":n.category==="Заметка"?"Заметки":"Переписки";selectedUniverseCategory=dest;if(n.category==="Глава")selectedChapterId=n.id;renderAuthorPage();if(n.category==="История связи"){const relation=pItems("Связь").find(r=>r.id===n.relationId);if(relation)openRelationHistory(relation);else editPItem(n,"История связи");}else if(n.category!=="Глава")editPItem(n,n.category);},"ghost"),btn("Редактировать заметку",()=>editPItem(n,n.category),"ghost"))));});
+   visible.forEach(n=>{const stamp=n.updatedAt?.seconds||n.createdAt?.seconds;list.append(h("article",{className:"project-note-card"},h("div",{className:"project-note-meta"},h("span",{},n.sourceSection),h("small",{},stamp?new Date(stamp*1000).toLocaleDateString("ru-RU"):"")),h("b",{},n.title),h("p",{},n.noteBody),h("div",{className:"project-note-actions"},btn("Открыть источник",()=>{const dest=n.category==="Глава"?"Сюжет":n.category==="Персонаж"||n.category==="Связь"||n.category==="История связи"?"Персонажи":n.category==="Локация"?"Локации":n.category==="Заметка"?"Заметки":["Вдохновение","Событие","Термин","Предмет","Цепочка"].includes(n.category)?"Инструменты":"Переписки";selectedUniverseCategory=dest;if(n.category==="Глава")selectedChapterId=n.id;renderAuthorPage();if(n.category==="История связи"){const relation=pItems("Связь").find(r=>r.id===n.relationId);if(relation)openRelationHistory(relation);else editPItem(n,"История связи");}else if(n.category!=="Глава")editPItem(n,n.category);},"ghost"),btn("Редактировать заметку",()=>editPItem(n,n.category),"ghost"))));});
   };
   filters.forEach(f=>chips.append(btn(f,()=>{filter=f;chips.querySelectorAll("button").forEach(b=>b.classList.toggle("selected",b.textContent===f));draw();},f==="Все"?"selected":"ghost")));
   draw();
