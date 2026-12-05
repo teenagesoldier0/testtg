@@ -881,3 +881,11 @@ section.author-mode>#messages,section.author-mode>#join,section.author-mode>#com
 .project-character-network-node b{font-size:11px;line-height:1.2;text-align:center;max-width:100%;overflow-wrap:anywhere}
 .project-character-network-node:focus-visible{outline:2px solid var(--accent,#6c91ad);outline-offset:3px}
 @media(max-width:640px){.project-character-network{min-height:340px}.project-character-network-label{font-size:11px}.project-character-network-node{min-width:60px;max-width:88px;padding:5px}.project-character-network-node img,.project-character-network-node>span{width:32px;height:32px;font-size:18px}.project-character-network-node b{font-size:9px}}
+
+.character-relation-history{display:flex;flex-direction:column;gap:9px;padding-top:12px;border-top:1px solid var(--line,#e5e7eb)}
+.character-relation-history-list{display:flex;flex-direction:column;gap:8px}
+.character-relation-history-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:10px 12px;border:1px solid var(--line,#e5e7eb);border-radius:11px}
+.character-relation-history-item>div{display:flex;flex-direction:column;gap:3px}
+.character-relation-history-item small{font-size:11px;color:var(--muted,#667085)}
+.character-relation-history-item p{grid-column:1/-1;margin:0;font-size:13px;white-space:pre-wrap}
+.character-relation-history-item button{grid-column:2;grid-row:1;align-self:start}
