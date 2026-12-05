@@ -51,7 +51,12 @@ service cloud.firestore {
 
       allow create: if signedIn()
         && request.resource.data.owner == request.auth.uid
-        && request.resource.data.keys().hasOnly(['owner', 'name', 'status', 'avatar'])
+        && request.resource.data.keys().hasOnly([
+          'owner', 'name', 'status', 'avatar', 'age', 'gender', 'pronouns',
+          'species', 'occupation', 'appearance', 'personality', 'biography',
+          'backstory', 'relationships', 'abilities', 'likes', 'dislikes',
+          'quote', 'notes'
+        ])
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
         && request.resource.data.name.size() <= 40
@@ -62,7 +67,12 @@ service cloud.firestore {
       allow update: if signedIn()
         && resource.data.owner == request.auth.uid
         && request.resource.data.owner == request.auth.uid
-        && request.resource.data.keys().hasOnly(['owner', 'name', 'status', 'avatar'])
+        && request.resource.data.keys().hasOnly([
+          'owner', 'name', 'status', 'avatar', 'age', 'gender', 'pronouns',
+          'species', 'occupation', 'appearance', 'personality', 'biography',
+          'backstory', 'relationships', 'abilities', 'likes', 'dislikes',
+          'quote', 'notes'
+        ])
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
         && request.resource.data.name.size() <= 40
