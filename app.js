@@ -1256,6 +1256,15 @@ function openCharacterRelationEditor(firstId,secondId){
  const firstNotes=h("textarea",{rows:3,placeholder:"Как "+(chars[first.characterId]?.name||first.title)+" воспринимает отношения…"});
  const secondNotes=h("textarea",{rows:3,placeholder:"Как "+(chars[second.characterId]?.name||second.title)+" воспринимает отношения…"});
  const shared=h("textarea",{rows:3,placeholder:"Общие заметки о связи, история знакомства и важные детали…"});
+ let historyEntries=[...(old?.history||[])];
+ const historyDate=h("input",{type:"date",value:new Date().toISOString().slice(0,10)});
+ const historyTitle=h("input",{placeholder:"Например: познакомились, поссорились, помирились",maxLength:120});
+ const historyNote=h("textarea",{rows:2,placeholder:"Что произошло и как изменились отношения?"});
+ const historyList=h("div",{className:"character-relation-history-list"});
+ const drawHistory=()=>{historyList.replaceChildren();if(!historyEntries.length){historyList.append(h("small",{},"История отношений пока пуста."));return;}historyEntries.forEach((entry,index)=>historyList.append(h("article",{className:"character-relation-history-item"},h("div",{},h("b",{},entry.title||"Изменение отношений"),h("small",{},entry.date||"Дата не указана")),entry.note?h("p",{},entry.note):null,btn("×",()=>{historyEntries.splice(index,1);drawHistory();},"ghost"))));};
+ const addHistory=btn("＋ Добавить этап",()=>{if(!historyTitle.value.trim())return alert("Добавь название этапа");historyEntries.push({id:"rel-history-"+Date.now(),date:historyDate.value,title:historyTitle.value.trim(),note:historyNote.value.trim(),firstType:firstType.value,secondType:secondType.value});historyTitle.value="";historyNote.value="";drawHistory();},"ghost");
+ drawHistory();
+ const historyPanel=h("section",{className:"character-relation-history"},h("h4",{},"История отношений"),h("p",{className:"project-form-hint"},"Фиксируй важные изменения: знакомство, сближение, конфликт, расставание или примирение."),historyList,h("label",{},"Дата этапа",historyDate),h("label",{},"Событие",historyTitle),h("label",{},"Подробности",historyNote),addHistory);
  firstType.value=old?(isReverse?(old.secondType||old.relationType):(old.firstType||old.relationType))||"Знакомство":"Знакомство";
  secondType.value=old?(isReverse?(old.firstType||old.relationType):(old.secondType||old.relationType))||"Знакомство":"Знакомство";
  firstNotes.value=old?(isReverse?old.secondNotes:old.firstNotes)||"":"";
@@ -1264,7 +1273,8 @@ function openCharacterRelationEditor(firstId,secondId){
  const firstName=chars[first.characterId]?.name||first.title,secondName=chars[second.characterId]?.name||second.title;
  const save=run(async()=>{
   const existing=pItems("Связь").find(r=>[r.firstCharacter,r.secondCharacter].sort().join("::")===[firstId,secondId].sort().join("::"));
-  const data={owner:me.uid,universeId:selectedUniverseId,type:"work",category:"Связь",title:firstName+" — "+secondName,description:shared.value.trim(),content:"",firstCharacter:firstId,secondCharacter:secondId,firstType:firstType.value,secondType:secondType.value,firstNotes:firstNotes.value.trim(),secondNotes:secondNotes.value.trim(),relationType:firstType.value,relationshipKey:[firstId,secondId].sort().join("::"),updatedAt:serverTimestamp()};
+  if(old&&(old.firstType!==firstType.value||old.secondType!==secondType.value)){const last=historyEntries[historyEntries.length-1];if(!last||last.firstType!==firstType.value||last.secondType!==secondType.value)historyEntries.push({id:"rel-history-"+Date.now(),date:new Date().toISOString().slice(0,10),title:"Изменение характера отношений",note:"Тип отношений был изменён в анкете.",firstType:firstType.value,secondType:secondType.value});}
+  const data={owner:me.uid,universeId:selectedUniverseId,type:"work",category:"Связь",title:firstName+" — "+secondName,description:shared.value.trim(),content:"",firstCharacter:firstId,secondCharacter:secondId,firstType:firstType.value,secondType:secondType.value,firstNotes:firstNotes.value.trim(),secondNotes:secondNotes.value.trim(),history:historyEntries,relationType:firstType.value,relationshipKey:[firstId,secondId].sort().join("::"),updatedAt:serverTimestamp()};
   if(existing)await updateDoc(doc(db,"universeItems",existing.id),data);
   else await addDoc(collection(db,"universeItems"),{...data,createdAt:serverTimestamp()});
   // Удаляем прежние двусторонние массивы: после сохранения единственный источник — запись связи.
@@ -1280,7 +1290,7 @@ function openCharacterRelationEditor(firstId,secondId){
    h("p",{className:"project-form-hint"},old?"Изменения сохраняются в одной общей записи и сразу отражаются в обеих анкетах и на карте.":"Создай одну общую запись: она появится в обеих анкетах и на карте отношений."),
    h("h4",{},firstName),h("label",{}, "Тип отношений со стороны "+firstName,firstType),h("label",{},"Заметки со стороны "+firstName,firstNotes),
    h("divider",{}),h("h4",{},secondName),h("label",{},"Тип отношений со стороны "+secondName,secondType),h("label",{},"Заметки со стороны "+secondName,secondNotes),
-   h("label",{},"Общие заметки о связи",shared)),
+   h("label",{},"Общие заметки о связи",shared),historyPanel),
   btn(old?"Сохранить изменения":"Сохранить связь в карте",save,"primary"));
 }
 function editProjectCharacterProfile(item){
@@ -1853,7 +1863,7 @@ function renderAuthorPage(){
   return;
  }
  if(selectedUniverseCategory==="Персонажи"){
- const people=pItems("Персонаж"),rels=pItems("Связь"),search=h("input",{className:"project-character-search",placeholder:"⌕ Поиск персонажа…"}),strip=h("div",{className:"project-character-strip"}),grid=h("div",{className:"project-people-grid"});
+ const people=pItems("Персонаж"),rels=pItems("Связь"),edges=rels.filter(r=>people.some(p=>p.id===r.firstCharacter)&&people.some(p=>p.id===r.secondCharacter)),search=h("input",{className:"project-character-search",placeholder:"⌕ Поиск персонажа…"}),strip=h("div",{className:"project-character-strip"}),grid=h("div",{className:"project-people-grid"});
  const displayName=p=>p.characterId&&chars[p.characterId]?.name||p.title||"Персонаж";
  const draw=()=>{
   const filtered=people.filter(p=>displayName(p).toLocaleLowerCase("ru").includes(search.value.toLocaleLowerCase("ru")));
@@ -1887,7 +1897,7 @@ function renderAuthorPage(){
  people.forEach((person,index)=>{const angle=(Math.PI*2*index/Math.max(people.length,1))-Math.PI/2;positions.set(person.id,{x:500+Math.cos(angle)*360,y:320+Math.sin(angle)*235});});
  edges.forEach(r=>{
   const p=positions.get(r.firstCharacter),q=positions.get(r.secondCharacter);if(!p||!q)return;
-  const line=document.createElementNS("http://www.w3.org/2000/svg","line");line.setAttribute("x1",p.x);line.setAttribute("y1",p.y);line.setAttribute("x2",q.x);line.setAttribute("y2",q.y);line.setAttribute("class","project-character-network-edge");svg.append(line);
+  const line=document.createElementNS("http://www.w3.org/2000/svg","line");line.setAttribute("x1",p.x);line.setAttribute("y1",p.y);line.setAttribute("x2",q.x);line.setAttribute("y2",q.y);line.setAttribute("class","project-character-network-edge");line.style.pointerEvents="stroke";line.style.cursor="pointer";line.addEventListener("click",()=>openCharacterRelationEditor(r.firstCharacter,r.secondCharacter));svg.append(line);
   const label=document.createElementNS("http://www.w3.org/2000/svg","text");label.setAttribute("x",(p.x+q.x)/2);label.setAttribute("y",(p.y+q.y)/2-8);label.setAttribute("class","project-character-network-label");label.textContent=(r.firstType||"Знакомство")+" / "+(r.secondType||"Знакомство");svg.append(label);
  });
  network.append(svg);
