@@ -1314,6 +1314,8 @@ function renderAuthorPage(){
        const meta=document.createElement("div");meta.className="story-embedded-chat-meta";meta.textContent=[block.participants,block.date].filter(Boolean).join(" · ");
        const body=document.createElement("div");body.className="story-embedded-chat-body";body.textContent=block.text;
        card.append(top,meta,body);
+       card.title="Нажми, чтобы изменить этот блок";
+       card.addEventListener("click",()=>editStoryConversationBlock(block,card,active,scheduleChapterSave));
        const spacer=document.createElement("p");spacer.innerHTML="<br>";
        editor.focus();
        const selection=window.getSelection();
