@@ -1631,13 +1631,17 @@ async function deleteProjectCharacter(person){
  const storyRefs=pItems("Глава").reduce((n,ch)=>n+(ch.storyBlocks||[]).filter(b=>String(b.participants||"").toLocaleLowerCase("ru").includes(String(person.title||"").toLocaleLowerCase("ru"))).length,0);
  const channelRefs=linked?chats().filter(ch=>charsOf(ch).includes(person.characterId)).length:0;
  const locationRefs=pItems("Локация").filter(location=>(location.locationCharacters||[]).some(entry=>entry.characterId===person.id)).length;
- const linkedNotes=pItems("Заметка").filter(note=>note.characterId===person.id||note.linkedCharacterId===person.id).length;
- if(!confirm("Удалить персонажа «"+person.title+"» из проекта?\n\nСвязанные данные:\n"+storyRefs+" упоминаний в сюжетных переписках\n"+relations.length+" общих связей\n"+channelRefs+" чатов/каналов\n"+locationRefs+" локаций\n"+linkedNotes+" заметок\n\nПереписки, заметки и глобальный профиль не удаляются. Ссылки на персонажа в локациях будут очищены."))return;
- for(const relation of relations)await deleteDoc(doc(db,"universeItems",relation.id));
- for(const location of pItems("Локация").filter(location=>(location.locationCharacters||[]).some(entry=>entry.characterId===person.id)))await updateDoc(doc(db,"universeItems",location.id),{locationCharacters:(location.locationCharacters||[]).filter(entry=>entry.characterId!==person.id),updatedAt:serverTimestamp()});
- await deleteDoc(doc(db,"universeItems",person.id));
- for(const owner of legacy)await updateDoc(doc(db,"universeItems",owner.id),{characterRelations:(owner.characterRelations||[]).filter(r=>r.characterId!==person.id),updatedAt:serverTimestamp()});
- renderAuthorPage();
+ const linkedNotes=pItems("Заметка").filter(note=>note.characterId===person.id||note.linkedCharacterId===person.id||(note.characterIds||[]).includes(person.id));
+ const galleryRefs=pItems("Галерея").filter(pic=>pic.characterId===person.id).length;
+ if(!confirm("Удалить персонажа «"+person.title+"» из проекта?\n\nСвязанные данные:\n"+storyRefs+" упоминаний в сюжетных переписках\n"+relations.length+" общих связей\n"+channelRefs+" чатов/каналов\n"+locationRefs+" локаций\n"+linkedNotes.length+" заметок\n"+galleryRefs+" изображений галереи\n\nБудут удалены только проектная анкета, связи и изображения галереи. Заметки, главы, переписки и глобальный профиль останутся. Ссылки на персонажа будут очищены."))return;
+ try{
+  for(const relation of relations)await deleteDoc(doc(db,"universeItems",relation.id));
+  for(const location of pItems("Локация").filter(location=>(location.locationCharacters||[]).some(entry=>entry.characterId===person.id)))await updateDoc(doc(db,"universeItems",location.id),{locationCharacters:(location.locationCharacters||[]).filter(entry=>entry.characterId!==person.id),updatedAt:serverTimestamp()});
+  for(const note of linkedNotes){const patch={updatedAt:serverTimestamp()};if(note.characterId===person.id)patch.characterId="";if(note.linkedCharacterId===person.id)patch.linkedCharacterId="";if(note.characterIds)patch.characterIds=note.characterIds.filter(id=>id!==person.id);await updateDoc(doc(db,"universeItems",note.id),patch);}
+  for(const pic of pItems("Галерея").filter(pic=>pic.characterId===person.id))await deleteDoc(doc(db,"universeItems",pic.id));
+  for(const owner of legacy)await updateDoc(doc(db,"universeItems",owner.id),{characterRelations:(owner.characterRelations||[]).filter(r=>r.characterId!==person.id),updatedAt:serverTimestamp()});
+  await deleteDoc(doc(db,"universeItems",person.id));renderAuthorPage();
+ }catch(error){fail(error);}
 }
 
 function pDelete(item){if(confirm("Удалить материал?"))deleteDoc(doc(db,"universeItems",item.id)).catch(fail);}
@@ -2430,10 +2434,11 @@ function editChar(id) {
     })),
     id && btn("Удалить персонажа", run(async () => {
       const allItems=await getDocs(query(collection(db,"universeItems"),where("owner","==",me.uid)));
-      const projectRefs=allItems.docs.map(d=>({id:d.id,...d.data()})).filter(item=>item.characterId===id||item.characterRelations?.some(rel=>rel.characterId===id));
+      const projectRefs=allItems.docs.map(d=>({id:d.id,...d.data()})).filter(item=>item.characterId===id||item.characterRelations?.some(rel=>rel.characterId===id)||(item.characterIds||[]).includes(id)||item.characterId===id||item.linkedCharacterId===id);
       const chatRefs=chats().filter(ch=>charsOf(ch).includes(id));
-      if(!confirm("Удалить персонажа «"+c.name+"»?\n\nБудут затронуты:\n"+projectRefs.length+" материалов и отношений во всех проектах\n"+chatRefs.length+" чатов / групп / каналов\n\nСами переписки и проектные записи останутся, но связь с общим профилем будет снята. Продолжить?"))return;
-      await Promise.all(projectRefs.map(item=>{const patch={updatedAt:serverTimestamp()};if(item.characterId===id)patch.characterId="";if(item.characterRelations)patch.characterRelations=item.characterRelations.filter(rel=>rel.characterId!==id);return updateDoc(doc(db,"universeItems",item.id),patch);}));
+      if(!confirm("Удалить общий профиль «"+c.name+"»?\n\nБудут затронуты:\n"+projectRefs.length+" материалов во всех проектах\n"+chatRefs.length+" чатов / групп / каналов\n\nПроектные анкеты и тексты останутся. Ссылки на общий профиль и персонаж в списках чатов будут удалены. Продолжить?"))return;
+      for(const item of projectRefs){const patch={updatedAt:serverTimestamp()};if(item.characterId===id)patch.characterId="";if(item.characterRelations)patch.characterRelations=item.characterRelations.filter(rel=>rel.characterId!==id);if(item.characterIds)patch.characterIds=item.characterIds.filter(value=>value!==id);if(item.linkedCharacterId===id)patch.linkedCharacterId="";await updateDoc(doc(db,"universeItems",item.id),patch);}
+      for(const chat of chatRefs)await updateDoc(doc(db,"chats",chat.id),{chars:(chat.chars||[]).filter(value=>value!==id),updatedAt:serverTimestamp()});
       dlg.close();await deleteDoc(doc(db,"chars",id));
     }), "ghost"));
 }
