@@ -2464,26 +2464,13 @@ function editChar(id) {
       dlg.close();
     })),
     id && btn("Удалить персонажа", run(async () => {
-      const allItems=await getDocs(query(collection(db,"universeItems"),where("owner","==",me.uid)));
-      const projectRefs=allItems.docs.map(d=>({id:d.id,...d.data()})).filter(item=>item.characterId===id||item.characterRelations?.some(rel=>rel.characterId===id)||(item.characterIds||[]).includes(id)||item.characterId===id||item.linkedCharacterId===id);
-      const chatRefs=chats().filter(ch=>charsOf(ch).includes(id));
-      if(!confirm("Удалить общий профиль «"+c.name+"»?\n\nБудут затронуты:\n"+projectRefs.length+" материалов во всех проектах\n"+chatRefs.length+" чатов / групп / каналов\n\nПроектные анкеты и тексты останутся. Ссылки на общий профиль и персонаж в списках чатов будут удалены. Продолжить?"))return;
-      for(const item of projectRefs){const patch={updatedAt:serverTimestamp()};if(item.characterId===id)patch.characterId="";if(item.characterRelations)patch.characterRelations=item.characterRelations.filter(rel=>rel.characterId!==id);if(item.characterIds)patch.characterIds=item.characterIds.filter(value=>value!==id);if(item.linkedCharacterId===id)patch.linkedCharacterId="";await updateDoc(doc(db,"universeItems",item.id),patch);}
-      // Список персонажей в группах/каналах может менять только создатель или администратор.
-      // В личных чатах и чужих группах не обновляем документ: правила Firestore
-      // запрещают участнику менять настройки чата, из-за чего удаление профиля падало.
-      const editableChatRefs=chatRefs.filter(chat=>chat.type!=="direct"&&isAdmin(chat));
-      for(const chat of editableChatRefs){
-        await updateDoc(doc(db,"chats",chat.id),{
-          chars:(chat.chars||[]).filter(value=>value!==id),
-          updatedAt:serverTimestamp()
-        });
-      }
-      // Недоступные для редактирования ссылки в чужих чатах не блокируют
-      // удаление самого профиля владельцем.
-      dlg.close();
+      if(!confirm("Удалить персонажа «"+c.name+"» из вашего мессенджера?\\n\\nЕго профиль исчезнет из списка персонажей. Старые сообщения останутся в чатах, но будут отображаться как сообщения удалённого персонажа."))return;
+      // В мессенджере удаляем только принадлежащий пользователю документ chars.
+      // Не обновляем документы чатов и сообщения: участник не имеет права менять
+      // состав персонажей в чужих чатах, и такие побочные записи вызывали permission-denied.
       await deleteDoc(doc(db,"chars",id));
-      delete chars[id];
+      dlg.close();
+      if(activePersonaId===id)setActivePersona("");
       render();
       renderMessages();
     }), "ghost"));
