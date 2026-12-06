@@ -1540,12 +1540,12 @@ function editPItem(item,cat){
 function openProjectCharacter(item){
  const linked=item.characterId?chars[item.characterId]:null,profileFields=[
  ["nicknames","Прозвища"],["age","Возраст"],["birthDate","Дата рождения"],["gender","Пол"],["nationality","Национальность"],["residence","Место проживания"],["education","Образование"],["work","Работа"],
- ["height","Рост"],["bodyType","Телосложение"],["hairColor","Волосы"],["eyeColor","Глаза"],["skinTone","Кожа"],["faceFeatures","Черты лица"],["distinctiveFeatures","Особые приметы"],["clothingStyle","Стиль одежды"],["appearance","Внешность"],["voice","Голос"],
+ ["height","Рост"],["bodyType","Телосложение"],["hairColor","Волосы"],["hairStyle","Причёска"],["eyeColor","Глаза"],["skinTone","Кожа"],["faceFeatures","Черты лица"],["distinctiveFeatures","Особые приметы"],["clothingStyle","Стиль одежды"],["appearance","Внешность"],["voice","Голос"],["speechManner","Манера речи"],
  ["temperament","Темперамент"],["personality","Характер"],["strengths","Сильные стороны"],["weaknesses","Слабые стороны"],["conflicts","Конфликты и неприязнь"],["fears","Страхи и комплексы"],["desires","Желания и мечты"],["values","Ценности и убеждения"],["habits","Привычки"],["hobbies","Хобби и интересы"],["dailyRoutine","Распорядок дня"],["foodPreferences","Пищевые предпочтения"],["communicationStyle","Поведение в общении"],["favoriteExpressions","Любимые выражения"],["messagingStyle","Стиль переписки"],["secrets","Тайны"],["hiddenMotives","Скрытые мотивы"],["regrets","Сожаления и невысказанное"],
  ["childhood","Детство"],["family","Семья"],["friendsNarrative","Друзья и знакомые"],["romanticRelationships","Романтические отношения"],["lifePath","Жизненный путь"],["lifeEvents","Ключевые события"],["background","Прошлое"],["currentSituation","Текущая жизнь"],["goals","Цели"],["biography","Биография"]
  ];
  const fieldGroup=(...keys)=>profileFields.filter(([key])=>keys.includes(key));
- const groups=[["Основное",fieldGroup("nicknames","age","birthDate","gender","nationality","residence","education","work")],["Внешность",fieldGroup("height","bodyType","hairColor","eyeColor","skinTone","faceFeatures","distinctiveFeatures","clothingStyle","appearance","voice")],["Психология",fieldGroup("temperament","personality","strengths","weaknesses","fears","desires","values","conflicts","secrets","hiddenMotives","regrets")],["Образ жизни и общение",fieldGroup("habits","hobbies","dailyRoutine","foodPreferences","communicationStyle","favoriteExpressions","messagingStyle")],["Биография",fieldGroup("childhood","family","friendsNarrative","romanticRelationships","lifePath","lifeEvents","background","currentSituation","goals","biography")]];
+ const groups=[["Основное",fieldGroup("nicknames","age","birthDate","gender","nationality","residence","education","work")],["Внешность",fieldGroup("height","bodyType","hairColor","eyeColor","skinTone","faceFeatures","distinctiveFeatures","clothingStyle","appearance","voice")],["Психология",fieldGroup("temperament","personality","strengths","weaknesses","fears","desires","values","conflicts","secrets","hiddenMotives","regrets")],["Образ жизни",fieldGroup("habits","hobbies","dailyRoutine","foodPreferences")],["Общение",fieldGroup("speechManner","communicationStyle","favoriteExpressions","messagingStyle")],["Секреты",fieldGroup("secrets","hiddenMotives","regrets","conflicts")],["Биография",fieldGroup("childhood","family","friendsNarrative","romanticRelationships","lifePath","lifeEvents","background","currentSituation","goals","biography")]];
  const profile=h("div",{className:"project-character-profile"});
  groups.forEach(([heading,fields])=>{const values=fields.map(([key,label])=>[label,profileValue(linked,key)]).filter(x=>x[1]);if(values.length)profile.append(h("section",{className:"char-profile-section"},h("h4",{},heading),...values.map(([label,value])=>h("div",{className:"character-profile-value"},h("b",{},label),h("p",{},value)))));});
  const relations=pItems("Персонаж").filter(p=>p.id!==item.id).map(person=>({person,relation:characterRelationBetween(item.id,person.id)})).filter(x=>x.relation);
@@ -1556,8 +1556,22 @@ function openProjectCharacter(item){
  const socialsBox=h("section",{className:"project-character-socials"},h("h4",{},"Соцсети"),h("p",{},social.username||"Юзернейм не указан"));
  (social.channelIds||[]).forEach(id=>{const ch=chats().find(c=>c.id===id);if(ch)socialsBox.append(btn("Открыть · "+ch.name,()=>{dlg.close();openChat(ch.id);},"ghost"));});
  if(social.channelsText)socialsBox.append(h("p",{}, "Каналы: "+social.channelsText));if(social.other)socialsBox.append(h("p",{},social.other));
- const gallery=pItems("Галерея").filter(x=>x.characterId===item.id),galleryBox=h("div",{className:"project-character-gallery"},h("h4",{},"Галерея персонажа"));
- gallery.forEach(pic=>galleryBox.append(h("figure",{className:"project-gallery-item"},pic.content?h("img",{src:pic.content,alt:pic.title||""}):null,h("figcaption",{},pic.title||"Изображение"),btn("Удалить",()=>pDelete(pic),"ghost"))));
+ const gallery=pItems("Галерея").filter(x=>x.characterId===item.id),galleryBox=h("section",{className:"project-character-gallery"},h("h4",{},"Галерея персонажа"));
+ const galleryUpload=picker();galleryUpload.multiple=true;galleryUpload.accept="image/*";
+ const galleryAdd=btn("＋ Добавить изображения",async()=>{
+  if(!galleryUpload.files.length)return alert("Выбери изображения");
+  try{
+   for(const file of [...galleryUpload.files]){
+    if(!file.type.startsWith("image/"))continue;
+    const content=await compress(file,1000,45000);
+    await addDoc(collection(db,"universeItems"),{owner:me.uid,universeId:selectedUniverseId,type:"work",category:"Галерея",characterId:item.id,title:file.name.replace(/\\.[^.]+$/,""),content,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+   }
+   galleryUpload.value="";dlg.close();openProjectCharacter(item);
+  }catch(e){fail(e);}
+ });
+ galleryBox.append(galleryUpload,galleryAdd);
+ gallery.forEach(pic=>galleryBox.append(h("figure",{className:"project-gallery-item"},pic.content?h("img",{src:pic.content,alt:pic.title||""}):null,h("figcaption",{},pic.title||"Изображение"),btn("Удалить",()=>{if(confirm("Удалить это изображение из галереи?"))pDelete(pic);},"ghost"))));
+ if(!gallery.length)galleryBox.append(h("p",{className:"project-form-hint"},"Галерея пока пустая. Добавь фотографии, референсы внешности или варианты образа."));
  const notes=h("section",{className:"project-character-notes"},h("h4",{},"Заметки по персонажу"),h("p",{},item.characterNotes||"Заметок пока нет."));
  const chapterEntries=pItems("Глава").flatMap(chapter=>(chapter.storyBlocks||[]).filter(block=>{
   const names=String(block.participants||"").split(/[,;|]/).map(x=>x.trim().toLocaleLowerCase("ru"));
