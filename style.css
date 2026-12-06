@@ -991,3 +991,5 @@ section.author-mode>#messages,section.author-mode>#join,section.author-mode>#com
   background:#fff1f0!important;
   border:1px solid #e6aaa6!important;
 }
+
+.project-character-detail-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.project-character-detail-actions>button{flex:1 1 180px;min-height:42px}.project-character-detail-actions>button.danger{color:#a51d18;background:#fff1f0;border:1px solid #e6aaa6}
