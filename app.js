@@ -1646,7 +1646,10 @@ function openProjectCharacter(item){
    btn("→",()=>openMoodboardImage((index+1)%moodboard.length),"ghost"));
   modal("Moodboard",body,controls);
  };
- const moodboardAdd=h("label",{className:"moodboard-add moodboard-add-label",title:"Добавить фото"},h("span",{},"＋"),galleryUpload);
+ galleryUpload.className="moodboard-file-input";
+ const moodboardAdd=btn("＋",()=>galleryUpload.click(),"moodboard-add moodboard-add-button");
+ moodboardAdd.title="Добавить фото";
+ moodboardAdd.setAttribute("aria-label","Добавить фото в Moodboard");
  galleryUpload.addEventListener("change",async()=>{
   if(!galleryUpload.files.length)return;
   try{
@@ -1702,7 +1705,7 @@ function openProjectCharacter(item){
  );
  const right=h("aside",{className:"character-profile-right"},
   h("div",{className:"character-profile-moodboard-heading"},h("h3",{},"Moodboard"),h("span",{}, "✧ "+moodboard.length+" фото"),moodboardAdd),
-  moodboardBox
+  moodboardBox,galleryUpload
  );
  const body=h("div",{className:"character-profile-screen"},header,h("div",{className:"character-profile-columns"},left,right));
  dlg.classList.add("character-profile-dialog");
