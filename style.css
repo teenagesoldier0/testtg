@@ -1285,3 +1285,21 @@ dialog.character-profile-dialog>h3{display:none}
 dialog.character-profile-dialog>.project-character-detail-actions{position:sticky;bottom:0;z-index:3;display:flex;gap:8px;padding:10px 20px;margin:0;background:rgba(255,255,255,.96);border-top:1px solid #ece9ed}
 dialog.character-profile-dialog>.project-character-detail-actions button{flex:1;min-height:38px}
 @media(max-width:700px){dialog.character-profile-dialog{width:calc(100vw - 14px);height:calc(100dvh - 14px);max-height:calc(100dvh - 14px);border-radius:16px}.character-profile-hero{padding:16px;min-height:100px;gap:11px}.character-profile-hero-avatar{width:58px;height:58px;flex-basis:58px;border-radius:13px}.character-profile-number{font-size:9px;padding:5px 8px}.character-profile-columns{grid-template-columns:1fr}.character-profile-left{padding:16px}.character-profile-right{padding:16px}.character-profile-right .character-gallery-preview{height:clamp(145px,28vh,230px)}}
+
+/* Moodboard is a standalone visual board, not the character photo gallery */
+.character-profile-right{background:#e8d8c6!important}
+.character-profile-right .moodboard-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px!important;background:transparent!important}
+.character-profile-right .moodboard-tile{position:relative;min-width:0;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+.character-profile-right .moodboard-tile .character-gallery-preview{display:block;width:100%;height:clamp(125px,24vh,235px);padding:0!important;overflow:hidden;border:0!important;border-radius:12px!important;background:transparent!important;box-shadow:none!important}
+.character-profile-right .moodboard-tile .character-gallery-preview img{display:block;width:100%;height:100%;object-fit:cover;border-radius:12px}
+.character-profile-right .moodboard-tile .character-gallery-preview:hover{filter:brightness(.96)}
+.character-profile-right .moodboard-tile .moodboard-remove{position:absolute;top:6px;right:6px;width:25px;height:25px;min-width:25px;padding:0;border:0;border-radius:50%;background:rgba(20,18,22,.48)!important;color:white!important;opacity:0;transition:opacity .15s}
+.character-profile-right .moodboard-tile:hover .moodboard-remove,.character-profile-right .moodboard-tile:focus-within .moodboard-remove{opacity:1}
+.character-profile-right .moodboard-empty{grid-column:1/-1;margin:8px 0;color:#786d63;font-size:12px}
+.character-profile-moodboard-heading{position:relative}
+.character-profile-moodboard-heading .moodboard-add{margin-left:auto;width:28px;height:28px;min-width:28px;padding:0;border:0!important;border-radius:50%;background:transparent!important;color:#71665c!important;font-size:18px;opacity:.65}
+.character-profile-moodboard-heading .moodboard-add:hover{opacity:1;background:rgba(80,65,50,.08)!important}
+.character-profile-right>input[type=file]{display:none}
+.character-profile-right .moodboard-lightbox{background:transparent}
+.character-profile-right .character-gallery-tile-title,.character-profile-right .character-gallery-actions{display:none!important}
+@media(max-width:700px){.character-profile-right .moodboard-tile .character-gallery-preview{height:clamp(145px,28vh,230px)}.character-profile-right .moodboard-tile .moodboard-remove{opacity:1}}
