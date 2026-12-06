@@ -1653,7 +1653,7 @@ function openProjectCharacter(item){
    for(const file of [...galleryUpload.files]){
     if(!file.type.startsWith("image/"))continue;
     const content=await compress(file,1000,45000);
-    const data={owner:me.uid,universeId:selectedUniverseId,type:"work",category:"Галерея",characterId:item.id,title:file.name.replace(/\.[^.]+$/,""),content,order:order++,createdAt:serverTimestamp(),updatedAt:serverTimestamp()};
+    const data={owner:me.uid,universeId:selectedUniverseId,type:"work",category:"Галерея",characterId:item.id,title:file.name.replace(/\.[^.]+$/,""),description:"",content,order:order++,createdAt:serverTimestamp(),updatedAt:serverTimestamp()};
     const ref=await addDoc(collection(db,"universeItems"),data);
     universeItems=[...universeItems,{...data,id:ref.id,createdAt:{seconds:Math.floor(Date.now()/1000)}}];
    }
