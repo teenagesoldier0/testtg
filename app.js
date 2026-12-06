@@ -1633,44 +1633,44 @@ function openProjectCharacter(item){
  const socialsBox=h("section",{className:"project-character-socials"},h("h4",{},"Соцсети"),h("p",{},social.username||"Юзернейм не указан"));
  (social.channelIds||[]).forEach(id=>{const ch=chats().find(c=>c.id===id);if(ch)socialsBox.append(btn("Открыть · "+ch.name,()=>{dlg.close();openChat(ch.id);},"ghost"));});
  if(social.channelsText)socialsBox.append(h("p",{}, "Каналы: "+social.channelsText));if(social.other)socialsBox.append(h("p",{},social.other));
- const gallery=pItems("Галерея").filter(x=>x.characterId===item.id).sort((a,b)=>(Number(a.order??999999)-Number(b.order??999999))||((a.createdAt?.seconds||0)-(b.createdAt?.seconds||0))),galleryBox=h("section",{className:"project-character-gallery"},h("h4",{},"Галерея персонажа"),h("p",{className:"project-form-hint"},gallery.length+" изображений · нажми на снимок, чтобы открыть его крупно"));
+ const moodboard=pItems("Мудборд").filter(x=>x.moodboardCharacterId===item.id).sort((a,b)=>(Number(a.order??999999)-Number(b.order??999999))||((a.createdAt?.seconds||0)-(b.createdAt?.seconds||0)));
  const galleryUpload=picker();galleryUpload.multiple=true;galleryUpload.accept="image/*";
- const openGalleryImage=index=>{
-  const current=gallery[index];if(!current?.content)return;
-  const image=h("img",{className:"character-gallery-lightbox-image",src:current.content,alt:current.title||"Изображение персонажа"});
-  const caption=h("div",{className:"character-gallery-lightbox-caption"},h("b",{},current.title||"Изображение"),h("small",{},(index+1)+" из "+gallery.length));
-  const body=h("div",{className:"character-gallery-lightbox"},image,caption);
+ const moodboardBox=h("section",{className:"project-character-gallery moodboard-grid"});
+ const openMoodboardImage=index=>{
+  const current=moodboard[index];if(!current?.content)return;
+  const image=h("img",{className:"character-gallery-lightbox-image",src:current.content,alt:"Moodboard"});
+  const body=h("div",{className:"character-gallery-lightbox moodboard-lightbox"},image);
   const controls=h("div",{className:"character-gallery-lightbox-controls"},
-   btn("←",()=>openGalleryImage((index-1+gallery.length)%gallery.length),"ghost"),
+   btn("←",()=>openMoodboardImage((index-1+moodboard.length)%moodboard.length),"ghost"),
    btn("Закрыть",()=>dlg.close(),"ghost"),
-   btn("→",()=>openGalleryImage((index+1)%gallery.length),"ghost"));
-  modal("Галерея персонажа",body,controls);
+   btn("→",()=>openMoodboardImage((index+1)%moodboard.length),"ghost"));
+  modal("Moodboard",body,controls);
  };
- const galleryAdd=btn("＋ Добавить изображения",async()=>{
-  if(!galleryUpload.files.length)return alert("Выбери изображения");
+ const moodboardAdd=btn("＋",()=>galleryUpload.click(),"ghost moodboard-add");
+ galleryUpload.addEventListener("change",async()=>{
+  if(!galleryUpload.files.length)return;
   try{
-   let order=gallery.length;
+   let order=moodboard.length;
    for(const file of [...galleryUpload.files]){
     if(!file.type.startsWith("image/"))continue;
     const content=await compress(file,900,30000);
-    const data={owner:me.uid,universeId:selectedUniverseId,type:"work",category:"Галерея",characterId:item.id,title:file.name.replace(/\.[^.]+$/,"").slice(0,90)||"Изображение",description:"",content,order:order++,createdAt:serverTimestamp(),updatedAt:serverTimestamp()};
+    const data={owner:me.uid,universeId:selectedUniverseId,type:"work",category:"Мудборд",moodboardCharacterId:item.id,title:"Moodboard image",description:"",content,order:order++,createdAt:serverTimestamp(),updatedAt:serverTimestamp()};
     const ref=await addDoc(collection(db,"universeItems"),data);
     universeItems=[...universeItems,{...data,id:ref.id,createdAt:{seconds:Math.floor(Date.now()/1000)}}];
    }
    galleryUpload.value="";dlg.close();openProjectCharacter(item);
-  }catch(e){fail(e);}
+  }catch(error){fail(error);}
  });
- galleryBox.append(galleryUpload,galleryAdd);
- gallery.forEach((pic,index)=>{
-  const preview=btn("",()=>openGalleryImage(index),"ghost character-gallery-preview");
-  preview.append(pic.content?h("img",{src:pic.content,alt:pic.title||"Изображение"}):h("span",{},"Нет изображения"));
-  const actions=h("div",{className:"character-gallery-actions"},
-   btn("←",run(async()=>{if(index===0)return;try{await Promise.all([updateDoc(doc(db,"universeItems",pic.id),{order:index-1,updatedAt:serverTimestamp()}),updateDoc(doc(db,"universeItems",gallery[index-1].id),{order:index,updatedAt:serverTimestamp()})]);universeItems=universeItems.map(x=>x.id===pic.id?{...x,order:index-1}:x.id===gallery[index-1].id?{...x,order:index}:x);dlg.close();openProjectCharacter(item);}catch(e){fail(e);}}),"ghost"),
-   btn("→",run(async()=>{if(index===gallery.length-1)return;try{await Promise.all([updateDoc(doc(db,"universeItems",pic.id),{order:index+1,updatedAt:serverTimestamp()}),updateDoc(doc(db,"universeItems",gallery[index+1].id),{order:index,updatedAt:serverTimestamp()})]);universeItems=universeItems.map(x=>x.id===pic.id?{...x,order:index+1}:x.id===gallery[index+1].id?{...x,order:index}:x);dlg.close();openProjectCharacter(item);}catch(e){fail(e);}}),"ghost"),
-   btn("Удалить",run(async()=>{if(!confirm("Удалить это изображение из галереи?"))return;try{await deleteDoc(doc(db,"universeItems",pic.id));universeItems=universeItems.filter(x=>x.id!==pic.id);dlg.close();openProjectCharacter(item);}catch(e){fail(e);}}),"ghost"));
-  galleryBox.append(h("article",{className:"character-gallery-tile"},preview,h("div",{className:"character-gallery-tile-title"},pic.title||"Изображение "+(index+1)),actions));
+ moodboard.forEach((pic,index)=>{
+  const preview=btn("",()=>openMoodboardImage(index),"ghost character-gallery-preview");
+  preview.append(pic.content?h("img",{src:pic.content,alt:""}):h("span",{}," "));
+  const remove=btn("×",run(async()=>{
+   if(!confirm("Убрать фото из Moodboard?"))return;
+   try{await deleteDoc(doc(db,"universeItems",pic.id));universeItems=universeItems.filter(x=>x.id!==pic.id);dlg.close();openProjectCharacter(item);}catch(error){fail(error);}
+  }),"ghost moodboard-remove");
+  moodboardBox.append(h("article",{className:"character-gallery-tile moodboard-tile"},preview,remove));
  });
- if(!gallery.length)galleryBox.append(h("p",{className:"project-form-hint"},"Галерея пока пустая. Добавь фотографии, референсы внешности или варианты образа."));
+ if(!moodboard.length)moodboardBox.append(h("p",{className:"moodboard-empty"},"Добавь сюда визуальные референсы персонажа"));
  const notes=h("section",{className:"project-character-notes"},h("h4",{},"Заметки по персонажу"),h("p",{},item.characterNotes||"Заметок пока нет."));
  const targetNames=[item.title,linked?.name].filter(Boolean).map(x=>String(x).trim().toLocaleLowerCase("ru")).filter(Boolean);
  const chapterEntries=pItems("Глава").flatMap(chapter=>(chapter.storyBlocks||[]).filter(block=>{
@@ -1701,8 +1701,8 @@ function openProjectCharacter(item){
   relationBox,socialsBox,conversationsBox,locationsBox,notes,notesArchive
  );
  const right=h("aside",{className:"character-profile-right"},
-  h("div",{className:"character-profile-moodboard-heading"},h("h3",{},"Moodboard"),h("span",{}, "✧ "+gallery.length+" фото")),
-  galleryBox
+  h("div",{className:"character-profile-moodboard-heading"},h("h3",{},"Moodboard"),h("span",{}, "✧ "+moodboard.length+" фото"),moodboardAdd),
+  galleryUpload,moodboardBox
  );
  const body=h("div",{className:"character-profile-screen"},header,h("div",{className:"character-profile-columns"},left,right));
  dlg.classList.add("character-profile-dialog");
@@ -1730,13 +1730,13 @@ async function deleteProjectCharacter(person){
  const channelRefs=linked?chats().filter(ch=>charsOf(ch).includes(person.characterId)).length:0;
  const locationRefs=pItems("Локация").filter(location=>(location.locationCharacters||[]).some(entry=>entry.characterId===person.id)).length;
  const linkedNotes=pItems("Заметка").filter(note=>note.characterId===person.id||note.linkedCharacterId===person.id||(note.characterIds||[]).includes(person.id));
- const galleryRefs=pItems("Галерея").filter(pic=>pic.characterId===person.id).length;
+ const galleryRefs=pItems("Галерея").filter(pic=>pic.characterId===person.id).length;\n const moodboardRefs=pItems("Мудборд").filter(pic=>pic.moodboardCharacterId===person.id).length;
  if(!confirm("Удалить персонажа «"+person.title+"» из проекта?\n\nСвязанные данные:\n"+storyRefs+" упоминаний в сюжетных переписках\n"+relations.length+" общих связей\n"+channelRefs+" чатов/каналов\n"+locationRefs+" локаций\n"+linkedNotes.length+" заметок\n"+galleryRefs+" изображений галереи\n\nБудут удалены только проектная анкета, связи и изображения галереи. Заметки, главы, переписки и глобальный профиль останутся. Ссылки на персонажа будут очищены."))return;
  try{
   for(const relation of relations)await deleteDoc(doc(db,"universeItems",relation.id));
   for(const location of pItems("Локация").filter(location=>(location.locationCharacters||[]).some(entry=>entry.characterId===person.id)))await updateDoc(doc(db,"universeItems",location.id),{locationCharacters:(location.locationCharacters||[]).filter(entry=>entry.characterId!==person.id),updatedAt:serverTimestamp()});
   for(const note of linkedNotes){const patch={updatedAt:serverTimestamp()};if(note.characterId===person.id)patch.characterId="";if(note.linkedCharacterId===person.id)patch.linkedCharacterId="";if(note.characterIds)patch.characterIds=note.characterIds.filter(id=>id!==person.id);await updateDoc(doc(db,"universeItems",note.id),patch);}
-  for(const pic of pItems("Галерея").filter(pic=>pic.characterId===person.id))await deleteDoc(doc(db,"universeItems",pic.id));
+  for(const pic of pItems("Галерея").filter(pic=>pic.characterId===person.id))await deleteDoc(doc(db,"universeItems",pic.id));\n  for(const pic of pItems("Мудборд").filter(pic=>pic.moodboardCharacterId===person.id))await deleteDoc(doc(db,"universeItems",pic.id));
   for(const owner of legacy)await updateDoc(doc(db,"universeItems",owner.id),{characterRelations:(owner.characterRelations||[]).filter(r=>r.characterId!==person.id),updatedAt:serverTimestamp()});
   await deleteDoc(doc(db,"universeItems",person.id));
   // Если проектный персонаж связан с личным персонажем текущего аккаунта,
@@ -1748,7 +1748,7 @@ async function deleteProjectCharacter(person){
    render();
    renderMessages();
   }
-  universeItems=universeItems.filter(entry=>entry.id!==person.id&&!(entry.category==="Галерея"&&entry.characterId===person.id));
+  universeItems=universeItems.filter(entry=>entry.id!==person.id&&!((entry.category==="Галерея"&&entry.characterId===person.id)||(entry.category==="Мудборд"&&entry.moodboardCharacterId===person.id)));
   renderAuthorPage();
  }catch(error){fail(error);}
 }
