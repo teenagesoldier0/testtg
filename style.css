@@ -934,3 +934,9 @@ section.author-mode>#messages,section.author-mode>#join,section.author-mode>#com
 
 .project-person-card,.project-character-strip-item,.project-character-network-node{cursor:pointer}
 .project-person-card-actions{position:relative;z-index:2}
+
+/* Character cards: always-visible explicit actions */
+.project-person-card-pdf{min-width:0;position:relative}
+.project-person-card-actions{display:flex!important;flex-wrap:wrap;gap:6px;align-items:center;opacity:1!important;visibility:visible!important}
+.project-person-card-actions button{min-height:36px;white-space:nowrap}
+.project-person-card-actions .danger{color:#b42318;border-color:#e7b6b2}
