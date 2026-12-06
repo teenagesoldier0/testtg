@@ -1058,3 +1058,13 @@ section.author-mode>#messages,section.author-mode>#join,section.author-mode>#com
   .project-people-grid{grid-template-columns:repeat(auto-fill,minmax(175px,1fr))!important}
   .project-person-card-pdf{min-height:150px!important}
 }
+
+
+/* Compact collapsible sidebar sections: People and Joinable */
+.sidebar-foldout{border-top:1px solid var(--line)}
+.sidebar-foldout>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 15px 9px;color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;list-style:none;user-select:none}
+.sidebar-foldout>summary::-webkit-details-marker{display:none}
+.sidebar-foldout>summary::after{content:"⌄";font-size:16px;line-height:1;letter-spacing:0;transition:transform .15s ease}
+.sidebar-foldout[open]>summary::after{transform:rotate(180deg)}
+.sidebar-foldout>summary:hover{color:var(--accent)}
+.sidebar-foldout>ul{padding:0 8px 7px}
