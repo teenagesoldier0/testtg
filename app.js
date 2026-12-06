@@ -2054,7 +2054,7 @@ function renderAuthorPage(){
   rows.sort((a,b)=>b.height-a.height).forEach(row=>chart.append(h("div",{className:"project-height-row"},h("div",{className:"project-height-label"},h("b",{},row.name),h("small",{},row.raw)),h("div",{className:"project-height-track"},h("span",{style:"width:"+Math.max(4,row.height/max*100)+"%"})))));
   modal("Сравнение роста персонажей",chart);
  };
- page.replaceChildren(head,hero,top,h("div",{className:"project-section-actions project-character-actions"},search,sort,btn("↕ Сравнить рост",compareHeight),btn("＋ Персонаж",()=>{try{editProjectCharacterProfile(null);}catch(error){console.error("Не удалось открыть создание персонажа",error);fail(error);}},"primary")),h("section",{className:"project-character-strip-wrap"},h("div",{className:"project-section-heading"},h("b",{},"Персонажи"),h("small",{},people.length+" персонажей")),strip),relations,graph);return;
+ page.replaceChildren(head,hero,top,h("div",{className:"project-section-actions project-character-actions"},search,sort,btn("↕ Сравнить рост",compareHeight),btn("＋ Персонаж",()=>{try{editProjectCharacterProfile(null);}catch(error){console.error("Не удалось открыть создание персонажа",error);fail(error);}},"primary")),h("section",{className:"project-character-strip-wrap"},h("div",{className:"project-section-heading"},h("b",{},"Персонажи"),h("small",{},people.length+" персонажей")),strip),grid,relations,graph);return;
  }
  if(selectedUniverseCategory==="Инструменты"){
   const chapters=pItems("Глава"),people=pItems("Персонаж"),locations=pItems("Локация");
