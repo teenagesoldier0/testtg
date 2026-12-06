@@ -1565,7 +1565,7 @@ function editProjectCharacterProfile(item){
   if(mode==="text")applyPlainText(textEditor.value);
   if(!name.value.trim())return alert("Введи имя персонажа");
   const socialData={username:username.value.trim(),channelIds:ownsChannels.value==="yes"?[...channelChecks.querySelectorAll("input:checked")].map(x=>x.value):[],channelsText:channelsText.value.trim(),other:otherSocials.value.trim()};
-  const profile={owner:me.uid,name:name.value.trim(),status:base.status||"online",avatar:avatarData,avatarEmoji,socials:JSON.stringify(socialData)};
+  const profile={owner:me.uid,name:name.value.trim(),status:["online","recent","long"].includes(base.status)?base.status:"online",avatar:String(avatarData||"").slice(0,139000),avatarEmoji,socials:JSON.stringify(socialData)};
   Object.entries(inputs).forEach(([key,input])=>profile[key]=input.value.trim());
   if(linked)await setDoc(doc(db,"chars",characterId),profile,{merge:true});
   else{const ref=await addDoc(collection(db,"chars"),profile);characterId=ref.id;}
@@ -1652,8 +1652,8 @@ function openProjectCharacter(item){
    let order=gallery.length;
    for(const file of [...galleryUpload.files]){
     if(!file.type.startsWith("image/"))continue;
-    const content=await compress(file,1000,45000);
-    const data={owner:me.uid,universeId:selectedUniverseId,type:"work",category:"Галерея",characterId:item.id,title:file.name.replace(/\.[^.]+$/,""),description:"",content,order:order++,createdAt:serverTimestamp(),updatedAt:serverTimestamp()};
+    const content=await compress(file,900,30000);
+    const data={owner:me.uid,universeId:selectedUniverseId,type:"work",category:"Галерея",characterId:item.id,title:file.name.replace(/\.[^.]+$/,"").slice(0,90)||"Изображение",description:"",content,order:order++,createdAt:serverTimestamp(),updatedAt:serverTimestamp()};
     const ref=await addDoc(collection(db,"universeItems"),data);
     universeItems=[...universeItems,{...data,id:ref.id,createdAt:{seconds:Math.floor(Date.now()/1000)}}];
    }
