@@ -1245,3 +1245,43 @@ section.author-mode>#messages,section.author-mode>#join,section.author-mode>#com
   border-color:rgba(127,127,127,.18)!important;
   box-shadow:none!important;
 }
+
+/* Full-screen character profile overlay, inspired by the supplied layout */
+dialog.character-profile-dialog{width:min(1120px,calc(100vw - 32px));max-width:1120px;height:min(94vh,900px);max-height:94vh;padding:0;overflow:auto;border:1px solid rgba(255,255,255,.55);border-radius:22px;background:#fff;box-shadow:0 28px 100px rgba(13,9,22,.38)}
+dialog.character-profile-dialog::backdrop{background:rgba(13,10,20,.78);backdrop-filter:blur(8px)}
+dialog.character-profile-dialog>h3{display:none}
+.character-profile-screen{display:flex;flex-direction:column;min-height:100%;color:#292332}
+.character-profile-hero{display:flex;align-items:center;gap:16px;min-height:132px;padding:24px 28px;color:#fff;background:linear-gradient(125deg,#211b2a,#302238 68%,#49364e);position:relative}
+.character-profile-hero-avatar{width:76px;height:76px;flex:0 0 76px;border-radius:16px;overflow:hidden;background:rgba(255,255,255,.13);display:grid;place-items:center;font-size:30px}
+.character-profile-hero-avatar img{width:100%;height:100%;object-fit:cover}
+.character-profile-hero-copy{min-width:0;flex:1}
+.character-profile-hero-copy h2{margin:0 0 5px;font-size:clamp(20px,3vw,27px);font-weight:750}
+.character-profile-hero-copy p{margin:0 0 4px;color:rgba(255,255,255,.8);font-size:13px}
+.character-profile-hero-copy small{color:rgba(255,255,255,.65);font-size:11px}
+.character-profile-number{padding:7px 12px;border-radius:30px;background:rgba(160,115,220,.2);color:#e1caff;font-size:11px;white-space:nowrap}
+.character-profile-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,.92fr);flex:1;min-height:0}
+.character-profile-left{padding:20px 24px 24px;min-width:0;overflow:auto}
+.character-profile-left>section{margin:0 0 18px;padding:0 0 14px;border-bottom:1px solid #ece9ed}
+.character-profile-left h3{margin:0 0 14px;font-size:18px}
+.character-profile-left h4{margin:0 0 9px;font-size:13px;color:#292332}
+.character-profile-left .project-character-profile{display:flex;flex-direction:column;gap:0}
+.character-profile-left .char-profile-section{padding:10px 0;border-bottom:1px solid #efedf0}
+.character-profile-left .char-profile-section h4{font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.character-profile-left .character-profile-value{padding:5px 0}
+.character-profile-left .character-profile-value b{font-size:12px}
+.character-profile-left .character-profile-value p{margin:4px 0 0;color:#6d6872;font-size:13px;white-space:pre-wrap}
+.character-profile-right{padding:20px 18px 24px;background:#e8d8c6;min-width:0;overflow:auto}
+.character-profile-moodboard-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.character-profile-moodboard-heading h3{margin:0;font-size:18px;font-weight:500}
+.character-profile-moodboard-heading span{font-size:11px;color:#776b61}
+.character-profile-right .project-character-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.character-profile-right .project-form-hint{grid-column:1/-1;color:#776b61}
+.character-profile-right .character-gallery-tile{min-width:0;padding:5px;border-radius:10px;background:rgba(255,255,255,.52)}
+.character-profile-right .character-gallery-preview{display:block;width:100%;height:clamp(125px,24vh,235px);padding:0;overflow:hidden;border:0;border-radius:8px;background:rgba(255,255,255,.3)}
+.character-profile-right .character-gallery-preview img{width:100%;height:100%;object-fit:cover}
+.character-profile-right .character-gallery-tile-title{padding:5px 2px 2px;font-size:11px;color:#5f554d;overflow-wrap:anywhere}
+.character-profile-right .character-gallery-actions{display:flex;gap:4px;flex-wrap:wrap}
+.character-profile-right .character-gallery-actions button{padding:3px 6px;font-size:10px}
+dialog.character-profile-dialog>.project-character-detail-actions{position:sticky;bottom:0;z-index:3;display:flex;gap:8px;padding:10px 20px;margin:0;background:rgba(255,255,255,.96);border-top:1px solid #ece9ed}
+dialog.character-profile-dialog>.project-character-detail-actions button{flex:1;min-height:38px}
+@media(max-width:700px){dialog.character-profile-dialog{width:calc(100vw - 14px);height:calc(100dvh - 14px);max-height:calc(100dvh - 14px);border-radius:16px}.character-profile-hero{padding:16px;min-height:100px;gap:11px}.character-profile-hero-avatar{width:58px;height:58px;flex-basis:58px;border-radius:13px}.character-profile-number{font-size:9px;padding:5px 8px}.character-profile-columns{grid-template-columns:1fr}.character-profile-left{padding:16px}.character-profile-right{padding:16px}.character-profile-right .character-gallery-preview{height:clamp(145px,28vh,230px)}}
