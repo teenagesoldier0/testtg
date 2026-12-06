@@ -2469,8 +2469,23 @@ function editChar(id) {
       const chatRefs=chats().filter(ch=>charsOf(ch).includes(id));
       if(!confirm("Удалить общий профиль «"+c.name+"»?\n\nБудут затронуты:\n"+projectRefs.length+" материалов во всех проектах\n"+chatRefs.length+" чатов / групп / каналов\n\nПроектные анкеты и тексты останутся. Ссылки на общий профиль и персонаж в списках чатов будут удалены. Продолжить?"))return;
       for(const item of projectRefs){const patch={updatedAt:serverTimestamp()};if(item.characterId===id)patch.characterId="";if(item.characterRelations)patch.characterRelations=item.characterRelations.filter(rel=>rel.characterId!==id);if(item.characterIds)patch.characterIds=item.characterIds.filter(value=>value!==id);if(item.linkedCharacterId===id)patch.linkedCharacterId="";await updateDoc(doc(db,"universeItems",item.id),patch);}
-      for(const chat of chatRefs)await updateDoc(doc(db,"chats",chat.id),{chars:(chat.chars||[]).filter(value=>value!==id),updatedAt:serverTimestamp()});
-      dlg.close();await deleteDoc(doc(db,"chars",id));
+      // Список персонажей в группах/каналах может менять только создатель или администратор.
+      // В личных чатах и чужих группах не обновляем документ: правила Firestore
+      // запрещают участнику менять настройки чата, из-за чего удаление профиля падало.
+      const editableChatRefs=chatRefs.filter(chat=>chat.type!=="direct"&&isAdmin(chat));
+      for(const chat of editableChatRefs){
+        await updateDoc(doc(db,"chats",chat.id),{
+          chars:(chat.chars||[]).filter(value=>value!==id),
+          updatedAt:serverTimestamp()
+        });
+      }
+      // Недоступные для редактирования ссылки в чужих чатах не блокируют
+      // удаление самого профиля владельцем.
+      dlg.close();
+      await deleteDoc(doc(db,"chars",id));
+      delete chars[id];
+      render();
+      renderMessages();
     }), "ghost"));
 }
 $("newChar").onclick = () => editChar();
