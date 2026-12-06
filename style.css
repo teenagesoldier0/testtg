@@ -1303,3 +1303,15 @@ dialog.character-profile-dialog>.project-character-detail-actions button{flex:1;
 .character-profile-right .moodboard-lightbox{background:transparent}
 .character-profile-right .character-gallery-tile-title,.character-profile-right .character-gallery-actions{display:none!important}
 @media(max-width:700px){.character-profile-right .moodboard-tile .character-gallery-preview{height:clamp(145px,28vh,230px)}.character-profile-right .moodboard-tile .moodboard-remove{opacity:1}}
+
+/* Reliable mobile file selection: the real input sits over the subtle plus label */
+.character-profile-moodboard-heading .moodboard-add-label{
+ position:relative;display:inline-grid;place-items:center;margin-left:auto;
+ width:28px;height:28px;min-width:28px;padding:0;border:0;border-radius:50%;
+ background:transparent;color:#71665c;font-size:18px;line-height:1;opacity:.65;cursor:pointer;
+}
+.character-profile-moodboard-heading .moodboard-add-label:hover{opacity:1;background:rgba(80,65,50,.08)}
+.character-profile-moodboard-heading .moodboard-add-label>input[type=file]{
+ display:block!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+ opacity:0!important;cursor:pointer!important;margin:0!important;padding:0!important;
+}
