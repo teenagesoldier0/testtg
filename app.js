@@ -1669,7 +1669,18 @@ async function deleteProjectCharacter(person){
   for(const note of linkedNotes){const patch={updatedAt:serverTimestamp()};if(note.characterId===person.id)patch.characterId="";if(note.linkedCharacterId===person.id)patch.linkedCharacterId="";if(note.characterIds)patch.characterIds=note.characterIds.filter(id=>id!==person.id);await updateDoc(doc(db,"universeItems",note.id),patch);}
   for(const pic of pItems("Галерея").filter(pic=>pic.characterId===person.id))await deleteDoc(doc(db,"universeItems",pic.id));
   for(const owner of legacy)await updateDoc(doc(db,"universeItems",owner.id),{characterRelations:(owner.characterRelations||[]).filter(r=>r.characterId!==person.id),updatedAt:serverTimestamp()});
-  await deleteDoc(doc(db,"universeItems",person.id));universeItems=universeItems.filter(entry=>entry.id!==person.id&&!(entry.category==="Галерея"&&entry.characterId===person.id));renderAuthorPage();
+  await deleteDoc(doc(db,"universeItems",person.id));
+  // Если проектный персонаж связан с личным персонажем текущего аккаунта,
+  // удаляем и его из «Мои персонажи» в мессенджере.
+  if(linked && linked.owner===me.uid){
+   await deleteDoc(doc(db,"chars",person.characterId));
+   if(activePersonaId===person.characterId){activePersonaId="";saveActivePersona(me.uid,"");}
+   delete chars[person.characterId];
+   render();
+   renderMessages();
+  }
+  universeItems=universeItems.filter(entry=>entry.id!==person.id&&!(entry.category==="Галерея"&&entry.characterId===person.id));
+  renderAuthorPage();
  }catch(error){fail(error);}
 }
 
