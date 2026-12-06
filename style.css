@@ -1351,3 +1351,16 @@ dialog.character-profile-dialog>.project-character-detail-actions button{flex:1;
  dialog.character-profile-dialog .character-profile-right{min-height:320px!important}
  dialog.character-profile-dialog .character-profile-left{overflow:visible!important}
 }
+
+
+/* Final override: make the invisible native picker cover the entire plus label */
+.character-profile-moodboard-heading .moodboard-add-label{
+ position:relative!important;overflow:hidden!important;isolation:isolate!important;
+}
+.character-profile-moodboard-heading .moodboard-add-label>input.moodboard-file-input[type=file]{
+ display:block!important;position:absolute!important;inset:0!important;z-index:5!important;
+ width:100%!important;height:100%!important;min-width:100%!important;max-width:none!important;
+ margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
+ opacity:0!important;pointer-events:auto!important;cursor:pointer!important;
+ clip:auto!important;transform:none!important;
+}
