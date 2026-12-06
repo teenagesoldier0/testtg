@@ -1237,7 +1237,7 @@ function editProjectLocation(item){
 function characterRelationBetween(firstId,secondId){
  const pair=[firstId,secondId].sort();
  const saved=pItems("Связь").find(r=>[r.firstCharacter,r.secondCharacter].sort().join("::")===pair.join("::"));
- if(saved)return {...saved,firstType:saved.firstType||saved.relationType||"Знакомство",secondType:saved.secondType||saved.relationType||"Знакомство"};
+ if(saved)return {...saved,firstType:saved.firstType||saved.relationType||"Знакомство",secondType:saved.mutual===false?"":(saved.secondType||saved.relationType||"Знакомство")};
  const first=pItems("Персонаж").find(p=>p.id===firstId),second=pItems("Персонаж").find(p=>p.id===secondId);
  const old=(first?.characterRelations||[]).find(r=>r.characterId===secondId);
  const reverse=(second?.characterRelations||[]).find(r=>r.characterId===firstId);
@@ -1252,7 +1252,7 @@ function openCharacterRelationEditor(firstId,secondId){
  const old=characterRelationBetween(firstId,secondId),isReverse=old&&old.firstCharacter!==firstId;
  const firstType=h("select",{},...CHARACTER_RELATION_TYPES.map(v=>new Option(v,v)));
  const secondType=h("select",{},...CHARACTER_RELATION_TYPES.map(v=>new Option(v,v)));
- const mutual=h("input",{type:"checkbox",checked:old?!!(old.secondType||old.relationType):true});
+ const mutual=h("input",{type:"checkbox",checked:old?old.mutual!==false&&!!(old.secondType||old.relationType):true});
  const secondSide=h("section",{className:"character-relation-second-side"});
  const firstNotes=h("textarea",{rows:3,placeholder:"Как "+(chars[first.characterId]?.name||first.title)+" воспринимает отношения…"});
  const secondNotes=h("textarea",{rows:3,placeholder:"Как "+(chars[second.characterId]?.name||second.title)+" воспринимает отношения…"});
@@ -1982,7 +1982,7 @@ function renderAuthorPage(){
   const connected=people.filter(other=>other.id!==person.id).map(other=>({other,relation:characterRelationBetween(person.id,other.id)})).filter(x=>x.relation);
   connected.forEach(({other,relation})=>{
    const isFirst=relation.firstCharacter===person.id;
-   const type=isFirst?relation.firstType:(relation.secondType||"Не отвечает взаимностью");
+   const type=isFirst?relation.firstType:(relation.secondType||"Односторонняя связь");
    const note=isFirst?relation.firstNotes:relation.secondNotes;
    list.append(h("article",{className:"project-character-relation"},h("div",{className:"character-relation-form-person"},avatar(other.characterId?chars[other.characterId]?.avatar:"",displayName(other)),h("div",{},h("b",{},displayName(other)),h("small",{},type||"Знакомство"))),note?h("p",{},note):null,btn("Изменить",()=>openCharacterRelationEditor(person.id,other.id),"ghost")));
   });
