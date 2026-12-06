@@ -1416,24 +1416,6 @@ function editProjectCharacterProfile(item){
   });
   formPanels.push([heading,panel]);
  });
- const projectPeople=pItems("Персонаж").filter(p=>p.id!==item?.id);
- const relationsPanel=h("section",{className:"character-questionnaire-section"},h("h4",{},"Друзья и знакомые"),h("p",{className:"project-form-hint"},"Здесь показаны все персонажи проекта. Создай одну общую связь — она появится в обеих анкетах."));
- const relationRows=h("div",{className:"character-relation-form-list"});
- const renderRelations=()=>{
-  relationRows.replaceChildren();
-  projectPeople.forEach(person=>{
-   const relation=characterRelationBetween(item?.id||"__new_character__",person.id);
-   const other=person.characterId?chars[person.characterId]:null;
-   const label=relation?(relation.firstCharacter===(item?.id||"")?relation.firstType:relation.secondType):"Связи пока нет";
-   const row=h("article",{className:"character-relation-form-row"},
-    h("div",{className:"character-relation-form-person"},avatar(other?.avatar,other?.name||person.title),h("div",{},h("b",{},other?.name||person.title),h("small",{},label||"Связи пока нет"))),
-    relation?.description?h("p",{className:"character-relation-shared-note"},relation.description):null,
-    btn(relation?"Изменить связь":"＋ Добавить в карту отношений",()=>{if(!item?.id){alert("Сначала сохрани персонажа, затем добавляй связи.");return;}openCharacterRelationEditor(item.id,person.id);},relation?"ghost":"primary"));
-   relationRows.append(row);
-  });
-  if(!projectPeople.length)relationRows.append(h("p",{className:"project-form-hint"}, "Добавь других персонажей проекта, чтобы создавать связи."));
- };
- renderRelations();relationsPanel.append(relationRows);
  const socialsRaw=profileValue(base,"socials");
  let socials={username:"",channelIds:[],channelsText:"",other:""};
  try{const parsed=JSON.parse(socialsRaw||"{}");if(parsed&&typeof parsed==="object")socials={...socials,...parsed};}catch{socials.other=socialsRaw||"";}
@@ -1449,7 +1431,7 @@ function editProjectCharacterProfile(item){
  const socialsPanel=h("section",{className:"character-questionnaire-section"},h("h4",{},"Соцсети"),h("p",{className:"project-form-hint"},"Этот раздел связан с аккаунтами, чатами и каналами."),h("label",{className:"character-question"},h("b",{},"Username"),username),h("label",{className:"character-question"},h("b",{},"Владеет каналами?"),ownsChannels),h("div",{className:"character-channel-checks-wrap"},channelChecks),h("label",{className:"character-question"},h("b",{},"Какими каналами владеет?"),channelsText),h("label",{className:"character-question"},h("b",{},"Другие соцсети"),otherSocials));
  const notes=h("textarea",{rows:5,value:item?.characterNotes||"",placeholder:"Личные заметки об этом персонаже для текущего проекта…",maxLength:12000});
  const notesPanel=h("section",{className:"character-questionnaire-section"},h("h4",{},"Заметки по персонажу"),notes);
- const sections=[...formPanels,["Друзья и знакомые",relationsPanel],["Соцсети",socialsPanel],["Заметки",notesPanel]];
+ const sections=[...formPanels,["Соцсети",socialsPanel],["Заметки",notesPanel]];
  const tabs=h("div",{className:"character-questionnaire-tabs"}),formBody=h("div",{className:"character-questionnaire-body"});
  const progress=h("div",{className:"character-questionnaire-progress"},h("div",{className:"character-questionnaire-progress-top"},h("b",{},"Заполнение анкеты"),h("span",{className:"character-questionnaire-progress-count"},"0%")),h("div",{className:"character-questionnaire-progress-track"},h("span",{className:"character-questionnaire-progress-fill"})));
  const progressFill=progress.querySelector(".character-questionnaire-progress-fill"),progressCount=progress.querySelector(".character-questionnaire-progress-count");
@@ -1467,8 +1449,6 @@ function editProjectCharacterProfile(item){
  const plainText=()=>{
   const lines=["ПЕРСОНАЖ: "+name.value.trim()];
   groups.forEach(([heading,fields])=>{const values=fields.map(([key,label])=>[label,inputs[key].value.trim()]).filter(x=>x[1]);if(values.length){lines.push("",heading.toUpperCase());values.forEach(([label,value])=>lines.push(label+": "+value));}});
-  lines.push("","ДРУЗЬЯ И ЗНАКОМЫЕ");
-  projectPeople.forEach(person=>{const rel=item?.id?characterRelationBetween(item.id,person.id):null;if(rel){const other=person.characterId?chars[person.characterId]:person;lines.push((other.name||person.title)+": "+(rel.firstCharacter===item.id?rel.firstType:rel.secondType));}});
   lines.push("","СОЦСЕТИ","Юзернейм: "+(username.value.trim()||"не указан"));
   const owned=[...channelChecks.querySelectorAll("input:checked")].map(x=>channels.find(ch=>ch.id===x.value)?.name).filter(Boolean);
   lines.push("Владеет каналами: "+(ownsChannels.value==="yes"&&owned.length?owned.join(", "):"нет"));
@@ -1479,7 +1459,7 @@ function editProjectCharacterProfile(item){
  };
  const applyPlainText=raw=>{
   const labels=new Map();groups.forEach(([,fields])=>fields.forEach(([key,label])=>labels.set(label+":",key)));
-  const sectionNames=new Set([...groups.map(([heading])=>heading.toUpperCase()),"ДРУЗЬЯ И ЗНАКОМЫЕ","СОЦСЕТИ","ЗАМЕТКИ АВТОРА"]);
+  const sectionNames=new Set([...groups.map(([heading])=>heading.toUpperCase()),"СОЦСЕТИ","ЗАМЕТКИ АВТОРА"]);
   let activeKey="",buffer=[],area="",noteLines=[];
   const flush=()=>{if(activeKey)inputs[activeKey].value=buffer.join("\n").trim();activeKey="";buffer=[];};
   String(raw||"").split(/\r?\n/).forEach((line,index)=>{
