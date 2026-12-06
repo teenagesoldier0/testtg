@@ -1403,7 +1403,8 @@ function editProjectCharacterProfile(item){
    let input,extra=[];
    if(choiceSets[key]){
     const listId="character-options-"+key+"-"+(item?.id||"new");
-    input=h("input",{type:"text",value,placeholder:"Выбери вариант или введи свой",maxLength:500,list:listId});
+    input=h("input",{type:"text",value,placeholder:"Выбери вариант или введи свой",maxLength:500});
+     input.setAttribute("list",listId);
     extra.push(h("datalist",{id:listId},...choiceSets[key].map(option=>h("option",{value:option}))));
    }else if(key==="birthDate"){
     input=h("input",{type:"text",value,placeholder:"Например: 14.06.2007",maxLength:80});
