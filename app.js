@@ -1573,21 +1573,41 @@ function openProjectCharacter(item){
  const socialsBox=h("section",{className:"project-character-socials"},h("h4",{},"Соцсети"),h("p",{},social.username||"Юзернейм не указан"));
  (social.channelIds||[]).forEach(id=>{const ch=chats().find(c=>c.id===id);if(ch)socialsBox.append(btn("Открыть · "+ch.name,()=>{dlg.close();openChat(ch.id);},"ghost"));});
  if(social.channelsText)socialsBox.append(h("p",{}, "Каналы: "+social.channelsText));if(social.other)socialsBox.append(h("p",{},social.other));
- const gallery=pItems("Галерея").filter(x=>x.characterId===item.id),galleryBox=h("section",{className:"project-character-gallery"},h("h4",{},"Галерея персонажа"));
+ const gallery=pItems("Галерея").filter(x=>x.characterId===item.id).sort((a,b)=>(Number(a.order??999999)-Number(b.order??999999))||((a.createdAt?.seconds||0)-(b.createdAt?.seconds||0))),galleryBox=h("section",{className:"project-character-gallery"},h("h4",{},"Галерея персонажа"),h("p",{className:"project-form-hint"},gallery.length+" изображений · нажми на снимок, чтобы открыть его крупно"));
  const galleryUpload=picker();galleryUpload.multiple=true;galleryUpload.accept="image/*";
+ const openGalleryImage=index=>{
+  const current=gallery[index];if(!current?.content)return;
+  const image=h("img",{className:"character-gallery-lightbox-image",src:current.content,alt:current.title||"Изображение персонажа"});
+  const caption=h("div",{className:"character-gallery-lightbox-caption"},h("b",{},current.title||"Изображение"),h("small",{},(index+1)+" из "+gallery.length));
+  const body=h("div",{className:"character-gallery-lightbox"},image,caption);
+  const controls=h("div",{className:"character-gallery-lightbox-controls"},
+   btn("←",()=>openGalleryImage((index-1+gallery.length)%gallery.length),"ghost"),
+   btn("Закрыть",()=>dlg.close(),"ghost"),
+   btn("→",()=>openGalleryImage((index+1)%gallery.length),"ghost"));
+  modal("Галерея персонажа",body,controls);
+ };
  const galleryAdd=btn("＋ Добавить изображения",async()=>{
   if(!galleryUpload.files.length)return alert("Выбери изображения");
   try{
+   let order=gallery.length;
    for(const file of [...galleryUpload.files]){
     if(!file.type.startsWith("image/"))continue;
     const content=await compress(file,1000,45000);
-    await addDoc(collection(db,"universeItems"),{owner:me.uid,universeId:selectedUniverseId,type:"work",category:"Галерея",characterId:item.id,title:file.name.replace(/\\.[^.]+$/,""),content,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+    await addDoc(collection(db,"universeItems"),{owner:me.uid,universeId:selectedUniverseId,type:"work",category:"Галерея",characterId:item.id,title:file.name.replace(/\\.[^.]+$/,""),content,order:order++,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
    }
    galleryUpload.value="";dlg.close();openProjectCharacter(item);
   }catch(e){fail(e);}
  });
  galleryBox.append(galleryUpload,galleryAdd);
- gallery.forEach(pic=>galleryBox.append(h("figure",{className:"project-gallery-item"},pic.content?h("img",{src:pic.content,alt:pic.title||""}):null,h("figcaption",{},pic.title||"Изображение"),btn("Удалить",()=>{if(confirm("Удалить это изображение из галереи?"))pDelete(pic);},"ghost"))));
+ gallery.forEach((pic,index)=>{
+  const preview=btn("",()=>openGalleryImage(index),"ghost character-gallery-preview");
+  preview.append(pic.content?h("img",{src:pic.content,alt:pic.title||"Изображение"}):h("span",{},"Нет изображения"));
+  const actions=h("div",{className:"character-gallery-actions"},
+   btn("←",run(async()=>{if(index===0)return;try{await Promise.all([updateDoc(doc(db,"universeItems",pic.id),{order:index-1,updatedAt:serverTimestamp()}),updateDoc(doc(db,"universeItems",gallery[index-1].id),{order:index,updatedAt:serverTimestamp()})]);dlg.close();openProjectCharacter(item);}catch(e){fail(e);}}),"ghost"),
+   btn("→",run(async()=>{if(index===gallery.length-1)return;try{await Promise.all([updateDoc(doc(db,"universeItems",pic.id),{order:index+1,updatedAt:serverTimestamp()}),updateDoc(doc(db,"universeItems",gallery[index+1].id),{order:index,updatedAt:serverTimestamp()})]);dlg.close();openProjectCharacter(item);}catch(e){fail(e);}}),"ghost"),
+   btn("Удалить",run(async()=>{if(!confirm("Удалить это изображение из галереи?"))return;try{await deleteDoc(doc(db,"universeItems",pic.id));dlg.close();openProjectCharacter(item);}catch(e){fail(e);}}),"ghost"));
+  galleryBox.append(h("article",{className:"character-gallery-tile"},preview,h("div",{className:"character-gallery-tile-title"},pic.title||"Изображение "+(index+1)),actions));
+ });
  if(!gallery.length)galleryBox.append(h("p",{className:"project-form-hint"},"Галерея пока пустая. Добавь фотографии, референсы внешности или варианты образа."));
  const notes=h("section",{className:"project-character-notes"},h("h4",{},"Заметки по персонажу"),h("p",{},item.characterNotes||"Заметок пока нет."));
  const targetNames=[item.title,linked?.name].filter(Boolean).map(x=>String(x).trim().toLocaleLowerCase("ru")).filter(Boolean);
