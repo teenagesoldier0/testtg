@@ -1364,3 +1364,17 @@ dialog.character-profile-dialog>.project-character-detail-actions button{flex:1;
  opacity:0!important;pointer-events:auto!important;cursor:pointer!important;
  clip:auto!important;transform:none!important;
 }
+
+
+/* Moodboard: picker opened by showPicker() from a real button tap */
+.character-profile-right .moodboard-file-input{
+ display:block!important;position:fixed!important;left:-10000px!important;top:0!important;
+ width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;
+}
+.character-profile-moodboard-heading .moodboard-add-button{
+ display:inline-grid!important;place-items:center!important;flex:0 0 34px!important;
+ width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;
+ margin-left:auto!important;padding:0!important;border:1px solid rgba(80,65,50,.14)!important;
+ border-radius:50%!important;background:transparent!important;color:#71665c!important;
+ font-size:22px!important;line-height:1!important;cursor:pointer!important;
+}
