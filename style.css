@@ -1315,3 +1315,18 @@ dialog.character-profile-dialog>.project-character-detail-actions button{flex:1;
  display:block!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
  opacity:0!important;cursor:pointer!important;margin:0!important;padding:0!important;
 }
+
+
+/* Moodboard picker: explicit user-gesture button for mobile browsers */
+.character-profile-moodboard-heading .moodboard-add-button{
+ display:inline-grid!important;place-items:center!important;flex:0 0 28px!important;
+ width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;
+ margin-left:auto!important;padding:0!important;border:0!important;border-radius:50%!important;
+ background:transparent!important;color:#71665c!important;font-size:19px!important;
+ line-height:1!important;opacity:.72!important;box-shadow:none!important;cursor:pointer!important;
+}
+.character-profile-moodboard-heading .moodboard-add-button:hover{opacity:1!important;background:rgba(80,65,50,.08)!important}
+.character-profile-right .moodboard-file-input{
+ position:fixed!important;left:-10000px!important;top:0!important;width:1px!important;height:1px!important;
+ padding:0!important;margin:0!important;border:0!important;opacity:0!important;pointer-events:none!important;
+}
