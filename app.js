@@ -1372,9 +1372,29 @@ function editProjectCharacterProfile(item){
  groups.forEach(([heading,fields])=>{
   const panel=h("section",{className:"character-questionnaire-section"},h("h4",{},heading));
   fields.forEach(([key,label,hint])=>{
-   const input=key==="birthDate"?h("input",{type:"text",value:profileValue(base,key),placeholder:"Например: 14.06.2007",maxLength:80}):h("textarea",{rows:key==="appearance"||key==="biography"||key==="childhood"?4:3,value:profileValue(base,key),placeholder:"Опиши персонажа своими словами…",maxLength:5000});
+   const choiceSets={
+    gender:["Женщина","Мужчина","Небинарный персонаж","Не указано","Другое"],
+    bodyType:["Худощавое","Стройное","Спортивное","Среднее","Плотное","Полное","Мускулистое","Нестандартное","Другое"],
+    hairColor:["Чёрный","Тёмно-каштановый","Каштановый","Русый","Светло-русый","Блонд","Рыжий","Белый","Седой","Розовый","Красный","Синий","Фиолетовый","Зелёный","Разноцветный","Другое"],
+    eyeColor:["Карий","Тёмно-карий","Ореховый","Янтарный","Зелёный","Серо-зелёный","Голубой","Синий","Серый","Чёрный","Разные глаза","Другое"],
+    skinTone:["Очень светлый","Светлый","Средний","Оливковый","Смуглый","Тёмный","Очень тёмный","Другое"],
+    clothingStyle:["Повседневный","Классический","Деловой","Спортивный","Уличный","Гранж","Панк","Готический","Романтический","Минимализм","Винтаж","Альтернативный","Смешанный","Другое"],
+    temperament:["Сангвиник","Холерик","Флегматик","Меланхолик","Смешанный","Не определён"],
+    speechManner:["Спокойная и размеренная","Быстрая и эмоциональная","Тихая и осторожная","Громкая и уверенная","Резкая и прямолинейная","Мягкая и вежливая","Саркастичная","Ироничная","Сдержанная","Многословная","Немногословная","Зависит от собеседника","Другое"]
+   };
+   const value=profileValue(base,key)||"";
+   let input,extra=[];
+   if(choiceSets[key]){
+    const listId="character-options-"+key+"-"+(item?.id||"new");
+    input=h("input",{type:"text",value,placeholder:"Выбери вариант или введи свой",maxLength:500,list:listId});
+    extra.push(h("datalist",{id:listId},...choiceSets[key].map(option=>h("option",{value:option}))));
+   }else if(key==="birthDate"){
+    input=h("input",{type:"text",value,placeholder:"Например: 14.06.2007",maxLength:80});
+   }else{
+    input=h("textarea",{rows:key==="appearance"||key==="biography"||key==="childhood"?4:3,value,placeholder:"Опиши персонажа своими словами…",maxLength:5000});
+   }
    inputs[key]=input;
-   panel.append(h("label",{className:"character-question"},h("b",{},label),h("small",{},hint),input));
+   panel.append(h("label",{className:"character-question"},h("b",{},label),h("small",{},hint),input,...extra));
   });
   formPanels.push([heading,panel]);
  });
