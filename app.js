@@ -1730,13 +1730,15 @@ async function deleteProjectCharacter(person){
  const channelRefs=linked?chats().filter(ch=>charsOf(ch).includes(person.characterId)).length:0;
  const locationRefs=pItems("Локация").filter(location=>(location.locationCharacters||[]).some(entry=>entry.characterId===person.id)).length;
  const linkedNotes=pItems("Заметка").filter(note=>note.characterId===person.id||note.linkedCharacterId===person.id||(note.characterIds||[]).includes(person.id));
- const galleryRefs=pItems("Галерея").filter(pic=>pic.characterId===person.id).length;\n const moodboardRefs=pItems("Мудборд").filter(pic=>pic.moodboardCharacterId===person.id).length;
- if(!confirm("Удалить персонажа «"+person.title+"» из проекта?\n\nСвязанные данные:\n"+storyRefs+" упоминаний в сюжетных переписках\n"+relations.length+" общих связей\n"+channelRefs+" чатов/каналов\n"+locationRefs+" локаций\n"+linkedNotes.length+" заметок\n"+galleryRefs+" изображений галереи\n\nБудут удалены только проектная анкета, связи и изображения галереи. Заметки, главы, переписки и глобальный профиль останутся. Ссылки на персонажа будут очищены."))return;
+ const galleryRefs=pItems("Галерея").filter(pic=>pic.characterId===person.id).length;
+ const moodboardRefs=pItems("Мудборд").filter(pic=>pic.moodboardCharacterId===person.id).length;
+ if(!confirm("Удалить персонажа «"+person.title+"» из проекта?\n\nСвязанные данные:\n"+storyRefs+" упоминаний в сюжетных переписках\n"+relations.length+" общих связей\n"+channelRefs+" чатов/каналов\n"+locationRefs+" локаций\n"+linkedNotes.length+" заметок\n"+galleryRefs+" изображений галереи\n"+moodboardRefs+" изображений Moodboard\n\nБудут удалены только проектная анкета, связи, изображения галереи и Moodboard. Заметки, главы, переписки и глобальный профиль останутся. Ссылки на персонажа будут очищены."))return;
  try{
   for(const relation of relations)await deleteDoc(doc(db,"universeItems",relation.id));
   for(const location of pItems("Локация").filter(location=>(location.locationCharacters||[]).some(entry=>entry.characterId===person.id)))await updateDoc(doc(db,"universeItems",location.id),{locationCharacters:(location.locationCharacters||[]).filter(entry=>entry.characterId!==person.id),updatedAt:serverTimestamp()});
   for(const note of linkedNotes){const patch={updatedAt:serverTimestamp()};if(note.characterId===person.id)patch.characterId="";if(note.linkedCharacterId===person.id)patch.linkedCharacterId="";if(note.characterIds)patch.characterIds=note.characterIds.filter(id=>id!==person.id);await updateDoc(doc(db,"universeItems",note.id),patch);}
-  for(const pic of pItems("Галерея").filter(pic=>pic.characterId===person.id))await deleteDoc(doc(db,"universeItems",pic.id));\n  for(const pic of pItems("Мудборд").filter(pic=>pic.moodboardCharacterId===person.id))await deleteDoc(doc(db,"universeItems",pic.id));
+  for(const pic of pItems("Галерея").filter(pic=>pic.characterId===person.id))await deleteDoc(doc(db,"universeItems",pic.id));
+  for(const pic of pItems("Мудборд").filter(pic=>pic.moodboardCharacterId===person.id))await deleteDoc(doc(db,"universeItems",pic.id));
   for(const owner of legacy)await updateDoc(doc(db,"universeItems",owner.id),{characterRelations:(owner.characterRelations||[]).filter(r=>r.characterId!==person.id),updatedAt:serverTimestamp()});
   await deleteDoc(doc(db,"universeItems",person.id));
   // Если проектный персонаж связан с личным персонажем текущего аккаунта,
