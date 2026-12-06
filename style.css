@@ -940,3 +940,54 @@ section.author-mode>#messages,section.author-mode>#join,section.author-mode>#com
 .project-person-card-actions{display:flex!important;flex-wrap:wrap;gap:6px;align-items:center;opacity:1!important;visibility:visible!important}
 .project-person-card-actions button{min-height:36px;white-space:nowrap}
 .project-person-card-actions .danger{color:#b42318;border-color:#e7b6b2}
+
+
+/* Character cards: place management actions in a dedicated visible row */
+.project-person-card-pdf{
+  display:grid!important;
+  grid-template-columns:52px minmax(0,1fr)!important;
+  align-items:center!important;
+  gap:10px!important;
+  min-width:0!important;
+  position:relative!important;
+  overflow:visible!important;
+}
+.project-person-card-pdf>.project-person-avatar{
+  grid-column:1;
+  grid-row:1;
+}
+.project-person-card-pdf>.project-person-card-copy{
+  grid-column:2;
+  grid-row:1;
+  min-width:0;
+}
+.project-person-card-pdf>.project-person-card-actions{
+  grid-column:1/-1!important;
+  grid-row:2;
+  display:flex!important;
+  width:100%!important;
+  min-width:0!important;
+  flex-wrap:wrap!important;
+  align-items:stretch!important;
+  gap:7px!important;
+  opacity:1!important;
+  visibility:visible!important;
+}
+.project-person-card-actions>button{
+  display:inline-flex!important;
+  flex:1 1 auto!important;
+  min-width:0!important;
+  min-height:40px!important;
+  justify-content:center!important;
+  align-items:center!important;
+  padding:8px 10px!important;
+  white-space:normal!important;
+  visibility:visible!important;
+  opacity:1!important;
+}
+.project-person-card-actions>button.danger{
+  display:inline-flex!important;
+  color:#a51d18!important;
+  background:#fff1f0!important;
+  border:1px solid #e6aaa6!important;
+}
