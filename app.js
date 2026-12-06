@@ -1721,8 +1721,15 @@ function renderAuthorPage(){
  const head=h("div",{className:"project-breadcrumb"},btn("← Мои проекты",()=>selectUniverse(null),"ghost"),h("span",{},"/ "+universe.title));
  const hero=h("div",{className:"project-detail-hero"},h("div",{},h("h1",{},universe.title),h("p",{},universe.description||"Твои истории и творческие миры"),h("span",{className:"project-status"},universe.status||"В работе")),btn("⚙",()=>editUniverse(universe),"ghost"));
  if(selectedUniverseCategory==="Все"){
-  page.replaceChildren(head,hero,h("div",{className:"project-space-heading"},h("b",{},"Пространство проекта"),h("small",{},"Выбери нужный раздел")),h("div",{className:"project-section-list"},...sections.map(([name,icon,desc])=>h("button",{className:"project-section-card",onclick:()=>{selectedUniverseCategory=name;renderAuthorPage();}},h("span",{className:"project-section-icon"},icon),h("span",{className:"project-section-copy"},h("b",{},name),h("small",{},desc)),h("span",{className:"project-arrow"},"›")))));return;
+  const sectionCards=sections.map(([name,icon,desc])=>{
+   const card=h("button",{type:"button",className:"project-section-card","data-project-section":name},h("span",{className:"project-section-icon"},icon),h("span",{className:"project-section-copy"},h("b",{},name),h("small",{},desc)),h("span",{className:"project-arrow"},"›"));
+   const openSection=event=>{event?.preventDefault?.();event?.stopPropagation?.();selectedUniverseCategory=name;renderAuthorPage();};
+   card.addEventListener("click",openSection);
+   return card;
+  });
+  page.replaceChildren(head,hero,h("div",{className:"project-space-heading"},h("b",{},"Пространство проекта"),h("small",{},"Выбери нужный раздел")),h("div",{className:"project-section-list"},...sectionCards));return;
  }
+ selectedUniverseCategory=String(selectedUniverseCategory||"Все").trim();
  const back=()=>{selectedUniverseCategory="Все";renderAuthorPage();};
  const top=h("div",{className:"project-section-top"},btn("← Проект",back,"ghost"),h("h2",{},selectedUniverseCategory));
  if(selectedUniverseCategory==="Сюжет"){
