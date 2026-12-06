@@ -1068,3 +1068,59 @@ section.author-mode>#messages,section.author-mode>#join,section.author-mode>#com
 .sidebar-foldout[open]>summary::after{transform:rotate(180deg)}
 .sidebar-foldout>summary:hover{color:var(--accent)}
 .sidebar-foldout>ul{padding:0 8px 7px}
+
+
+/* Author Corner: compact character directory rows */
+.project-people-grid{
+  display:flex!important;
+  flex-direction:column!important;
+  gap:6px!important;
+}
+.project-person-card-pdf{
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:10px!important;
+  width:100%!important;
+  min-height:0!important;
+  padding:8px 10px!important;
+  border:1px solid var(--line)!important;
+  border-radius:12px!important;
+  background:var(--panel)!important;
+  text-align:left!important;
+}
+.project-person-card-pdf>.project-person-avatar{
+  flex:0 0 40px!important;
+  width:40px!important;
+  height:40px!important;
+  margin:0!important;
+  border-radius:50%!important;
+  object-fit:cover!important;
+  font-size:19px!important;
+}
+.project-person-card-pdf>.project-person-card-copy{
+  display:flex!important;
+  flex:1 1 auto!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  width:auto!important;
+  min-width:0!important;
+  text-align:left!important;
+}
+.project-person-card-pdf>.project-person-card-copy>b{
+  display:block!important;
+  min-width:0!important;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+  white-space:nowrap!important;
+  font-size:14px!important;
+  line-height:1.3!important;
+}
+.project-person-card-pdf>.project-person-card-actions{display:none!important}
+@media(max-width:640px){
+  .project-people-grid{gap:5px!important}
+  .project-person-card-pdf{padding:7px 9px!important;gap:9px!important}
+  .project-person-card-pdf>.project-person-avatar{flex-basis:36px!important;width:36px!important;height:36px!important}
+}
