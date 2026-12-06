@@ -2000,7 +2000,7 @@ function renderAuthorPage(){
    const linked=p.characterId?chars[p.characterId]:null;
    const count=edges.filter(r=>r.firstCharacter===p.id||r.secondCharacter===p.id).length;
    const personNames=[displayName(p),linked?.name].filter(Boolean).map(x=>String(x).toLocaleLowerCase("ru"));
-   const conversationsCount=pItems("Глава").reduce((total,chapter)=>total+(chapter.storyBlocks||[]).filter(block=>{const participants=String(block.participants||"").toLocaleLowerCase("ru");return personNames.some(personName=>participants.includes(personName));}).length,0);
+   const conversationsCount=pItems("Глава").reduce((total,chapter)=>total+(chapter.storyBlocks||[]).filter(block=>{const participants=Array.isArray(block.participants)?block.participants.map(value=>String(value?.name||value||"")).join(" "):String(block.participants||"");const searchable=[participants,block.title,block.text,block.author].join(" ").toLocaleLowerCase("ru");return personNames.some(personName=>searchable.includes(personName));}).length,0);
    const locationCount=pItems("Локация").filter(location=>(location.locationCharacters||[]).some(entry=>entry.characterId===p.id)).length;
    const pic=linked?.avatar?h("img",{className:"project-person-avatar",src:linked.avatar,alt:""}):h("div",{className:"project-person-avatar"},linked?.avatarEmoji||"♙");
    const card=h("article",{className:"project-person-card project-person-card-pdf",onclick:()=>editPItem(p,"Персонаж")},pic,h("div",{className:"project-person-card-copy"},h("b",{},displayName(p)),h("small",{},[profileValue(linked,"age")?profileValue(linked,"age")+" лет":"",profileValue(linked,"birthDate")?"рожд. "+profileValue(linked,"birthDate"):"",profileValue(linked,"height")?profileValue(linked,"height")+" см":"",profileValue(linked,"occupation")||profileValue(linked,"work")].filter(Boolean).join(" · ")||"Анкета персонажа"),h("small",{},count+" связей · "+conversationsCount+" переписок · "+locationCount+" локаций")),h("div",{className:"project-person-card-actions"},btn("Открыть анкету",e=>{e.stopPropagation();openProjectCharacter(p);},"ghost"),btn("Удалить",e=>{e.stopPropagation();deleteProjectCharacter(p);},"ghost")));
@@ -2383,7 +2383,7 @@ const CHAR_PROFILE_FIELDS = [
 function profileValue(c,key){return typeof c?.[key]==="string"?c[key]:"";}
 function viewCharProfile(id) {
   const c=chars[id]; if(!c)return;
-  const visualKeys=[["hairColor","Волосы"],["hairStyle","Причёска"],["eyeColor","Глаза"],["skinTone","Тон кожи"],["bodyType","Телосложение"],["distinctiveFeatures","Особые приметы"],["clothingStyle","Одежда"],["visualNotes","Общее впечатление"]];
+  const visualKeys=[["hairColor","Волосы"],["hairStyle","Причёска"],["visualNotes","Визуальные заметки"],["eyeColor","Глаза"],["skinTone","Тон кожи"],["bodyType","Телосложение"],["distinctiveFeatures","Особые приметы"],["clothingStyle","Одежда"],["visualNotes","Общее впечатление"]];
   const colorKeys=["hairColor","eyeColor","skinTone"];
   const visualRows=visualKeys.filter(([key])=>profileValue(c,key).trim()).map(([key,label])=>{
     const value=profileValue(c,key),swatch=colorKeys.includes(key)&&/^#[0-9a-f]{6}$/i.test(value)?h("i",{className:"char-visual-swatch",style:"background-color:"+value}):null;
