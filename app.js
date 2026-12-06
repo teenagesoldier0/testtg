@@ -2385,13 +2385,13 @@ const CHAR_PROFILE_FIELDS = [
 function profileValue(c,key){return typeof c?.[key]==="string"?c[key]:"";}
 function viewCharProfile(id) {
   const c=chars[id]; if(!c)return;
-  const visualKeys=[["hairColor","Волосы"],["hairStyle","Причёска"],["visualNotes","Визуальные заметки"],["eyeColor","Глаза"],["skinTone","Тон кожи"],["bodyType","Телосложение"],["distinctiveFeatures","Особые приметы"],["clothingStyle","Одежда"],["visualNotes","Общее впечатление"]];
+  const visualKeys=[["hairColor","Волосы"],["hairStyle","Причёска"],["eyeColor","Глаза"],["skinTone","Тон кожи"],["bodyType","Телосложение"],["distinctiveFeatures","Особые приметы"],["clothingStyle","Одежда"],["visualNotes","Общее визуальное впечатление"]];
   const colorKeys=["hairColor","eyeColor","skinTone"];
   const visualRows=visualKeys.filter(([key])=>profileValue(c,key).trim()).map(([key,label])=>{
     const value=profileValue(c,key),swatch=colorKeys.includes(key)&&/^#[0-9a-f]{6}$/i.test(value)?h("i",{className:"char-visual-swatch",style:"background-color:"+value}):null;
     return h("div",{className:"char-visual-fact"},h("b",{},label),h("span",{},swatch,value));
   });
-  const rows=CHAR_PROFILE_FIELDS.filter(([key])=>!visualKeys.some(([visualKey])=>visualKey===key)&&profileValue(c,key).trim()).map(([key,label])=>{
+  const rows=CHAR_PROFILE_FIELDS.filter(([key])=>!["age","birthDate","height"].includes(key)&&!visualKeys.some(([visualKey])=>visualKey===key)&&profileValue(c,key).trim()).map(([key,label])=>{
     let value=profileValue(c,key);
     if(key==="socials"){try{const data=JSON.parse(value);if(data&&typeof data==="object"){const owned=(data.channelIds||[]).map(id=>chats().find(ch=>ch.id===id)).filter(Boolean);value=["Юзернейм: "+(data.username||"не указан"),"Владеет каналами: "+(owned.length?owned.map(ch=>ch.name).join(", "):"нет"),data.other||""].filter(Boolean).join("\n");return h("section",{className:"char-profile-section"},h("b",{},label),h("p",{},value),owned.length?h("div",{className:"char-social-channel-links"},...owned.map(ch=>btn("Открыть · "+ch.name,()=>{dlg.close();openChat(ch.id);},"ghost"))):null);}}catch{}}
     return h("section",{className:"char-profile-section"},h("b",{},label),h("p",{},value));
