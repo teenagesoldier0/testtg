@@ -17,6 +17,21 @@ let authorMode = false, universes = [], selectedUniverseId = null, universeItems
 let selectedChapterId = null; let selectedQuickCategory = "Персонажи"; let pendingLocationSearch = null; let suppressAuthorSnapshotRender = false; let chapterSaveTimer = null;
 let activeAuth = auth, activeAuthStop = null, activeAccountKey = "default";
 let activePersonaId = "";
+const LOCATION_STORE = "characterMessenger.lastLocation.v1";
+let pendingLocationRestore = null;
+let locationUniverseRestored = false;
+function readLastLocation(uid){
+  try{return JSON.parse(localStorage.getItem(LOCATION_STORE)||"{}")[uid]||null;}catch{return null;}
+}
+function saveLastLocation(){
+  if(!me)return;
+  try{
+    const all=JSON.parse(localStorage.getItem(LOCATION_STORE)||"{}");
+    all[me.uid]={authorMode:!!authorMode,universeId:selectedUniverseId||"",category:selectedUniverseCategory||"Все",chapterId:selectedChapterId||"",chatId:current||"",chatFilter:chatFilter||"all",savedAt:Date.now()};
+    localStorage.setItem(LOCATION_STORE,JSON.stringify(all));
+  }catch{}
+}
+
 const PERSONA_STORE = "characterMessenger.activePersona.v1";
 function loadActivePersona(uid) {
   try { const saved = JSON.parse(localStorage.getItem(PERSONA_STORE) || "{}"); return saved[uid] || ""; } catch { return ""; }
@@ -388,7 +403,20 @@ function startUser(user) {
   subs = [];
   stopUniverseItems?.(); stopUniverseItems = null;
   universes = []; universeItems = []; selectedUniverseId = null; authorMode = false;
-  $("section").classList.remove("author-mode"); $("authorPage").hidden = true;
+  pendingLocationRestore = user ? readLastLocation(user.uid) : null;
+  locationUniverseRestored = false;
+  if(pendingLocationRestore){
+    authorMode=!!pendingLocationRestore.authorMode;
+    selectedUniverseId=pendingLocationRestore.universeId||null;
+    selectedUniverseCategory=pendingLocationRestore.category||"Все";
+    selectedChapterId=pendingLocationRestore.chapterId||null;
+    chatFilter=pendingLocationRestore.chatFilter||"all";
+  }else{
+    selectedUniverseCategory="Все";selectedChapterId=null;chatFilter="all";
+  }
+  $("section").classList.toggle("author-mode",authorMode);
+  $("authorPage").hidden=!authorMode;
+  $("chatFilters").querySelectorAll("button").forEach(b=>b.classList.toggle("selected",b.dataset.filter===(authorMode?"author":chatFilter)));
   users = {};
   clearInterval(heartbeat);
   if (!user) { $("auth").hidden = false; $("app").hidden = true; return; }
@@ -407,15 +435,38 @@ function startUser(user) {
   }, fail));
   subs.push(onSnapshot(query(collection(db, "universes"), where("owner", "==", user.uid)), snap => {
     universes = docsOf(snap).sort((a, b) => (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0));
-    if (selectedUniverseId && !universes.some(u => u.id === selectedUniverseId)) selectUniverse(null);
-    if (authorMode) renderAuthorPage();
+    if(pendingLocationRestore&&!locationUniverseRestored){
+      locationUniverseRestored=true;
+      const wanted=pendingLocationRestore.universeId;
+      if(wanted&&universes.some(u=>u.id===wanted)){
+        const category=pendingLocationRestore.category||"Все";
+        selectUniverse(wanted);
+        selectedUniverseCategory=category;
+      }else if(wanted){
+        selectedUniverseId=null;
+        selectedUniverseCategory="Все";
+      }
+      renderAuthorPage();
+    }else{
+      if (selectedUniverseId && !universes.some(u => u.id === selectedUniverseId)) selectUniverse(null);
+      if (authorMode) renderAuthorPage();
+    }
   }, fail));
   subs.push(onSnapshot(collection(db, "chars"), snap => {
     chars = byId(snap);
     if (activePersonaId && !myChars().some(([id]) => id === activePersonaId)) setActivePersona("");
     render(); renderMessages();
   }, fail));
-  subs.push(onSnapshot(query(collection(db, "chats"), where("members", "array-contains", user.uid)), snap => { mine = docsOf(snap); render(); renderMessages(); }, fail));
+  subs.push(onSnapshot(query(collection(db, "chats"), where("members", "array-contains", user.uid)), snap => {
+    mine = docsOf(snap);
+    if(pendingLocationRestore&&!pendingLocationRestore.authorMode&&pendingLocationRestore.chatId){
+      const wanted=pendingLocationRestore.chatId;
+      pendingLocationRestore=null;
+      if(mine.some(c=>c.id===wanted))openChat(wanted);
+      else render();
+    }else render();
+    renderMessages();
+  }, fail));
   subs.push(onSnapshot(query(collection(db, "chats"), where("type", "in", ["group", "channel"])), snap => { open = docsOf(snap); render(); }, fail));
   heartbeat = setInterval(() => { ping(true).catch(console.error); render(); }, 30000);
 }
@@ -434,6 +485,7 @@ $("chatFilters").addEventListener("click", e => {
   const button = e.target.closest("button[data-filter]");
   if (!button) return;
   chatFilter = button.dataset.filter;
+  saveLastLocation();
   $("chatFilters").querySelectorAll("button").forEach(b => b.classList.toggle("selected", b === button));
   if (chatFilter === "author") { showAuthorPage(); return; }
   authorMode = false;
@@ -447,6 +499,7 @@ function item(src, name, note, onclick, active) {
 
 function render() {
   if (!me) return;
+  saveLastLocation();
   if (authorMode) { renderAuthorPage(); return; }
   $("me").textContent = activePersonaId ? (chars[activePersonaId]?.name || users[me.uid]?.name || "") : (users[me.uid]?.name || "");
   $("myStatus").textContent = activePersonaId
@@ -1142,6 +1195,7 @@ function showAuthorPage() {
 function selectUniverse(id) {
   selectedUniverseId = id;
   selectedUniverseCategory = "Все";
+  saveLastLocation();
   stopUniverseItems?.(); stopUniverseItems = null;
   universeItems = [];
   if (id) {
@@ -1817,6 +1871,7 @@ function storyContentHtml(value){
 }
 function renderAuthorPage(){
  const page=$("authorPage");if(!page||!me||!authorMode)return;
+ saveLastLocation();
  const universe=universes.find(u=>u.id===selectedUniverseId);
  const sections=[["Сюжет","📖","главы, сцены и развитие истории"],["Персонажи","♙","анкеты, характеры и отношения"],["Переписки","▢","чаты, группы и каналы проекта"],["Локации","◎","места действия и их описания"],["Заметки","▤","идеи, мысли и черновики"],["Инструменты","⌘","статистика и рабочие инструменты проекта"]];
  if(!universe){
