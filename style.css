@@ -1193,3 +1193,34 @@ section.author-mode>#messages,section.author-mode>#join,section.author-mode>#com
     height:44px!important;
   }
 }
+
+
+/* Relationship map: transparent canvas, panel and character nodes */
+.project-relationship-graph{
+  background:transparent!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+}
+.project-character-network{
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+.project-character-network-node{
+  background:transparent!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+}
+.project-character-network-node:hover,
+.project-character-network-node:focus-visible{
+  background:rgba(127,127,127,.09)!important;
+  border-color:rgba(127,127,127,.18)!important;
+  box-shadow:none!important;
+}
+.project-character-network-node img,
+.project-character-network-node>span{
+  background:transparent!important;
+}
+.project-character-network-label{
+  stroke:transparent!important;
+}
