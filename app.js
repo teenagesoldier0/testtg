@@ -1691,8 +1691,23 @@ function openProjectCharacter(item){
  const noteEntries=pItems("Заметка").filter(note=>note.characterId===item.id||note.linkedCharacterId===item.id||(note.characterIds||[]).includes(item.id));
  const notesArchive=h("section",{className:"project-character-linked-section"},h("h4",{},"Связанные заметки"),h("small",{},noteEntries.length+" заметок"));
  noteEntries.forEach(note=>notesArchive.append(h("article",{className:"project-character-linked-card"},h("b",{},note.title),h("p",{},note.content||note.description||""),btn("Открыть заметку",()=>editPItem(note,"Заметка"),"ghost"))));
- const body=h("div",{className:"project-character-detail"},linked?.avatar?h("img",{className:"project-character-avatar",src:linked.avatar,alt:linked.name}):h("div",{className:"project-character-avatar"},linked?.avatarEmoji||"♙"),h("h3",{},linked?.name||item.title),h("div",{className:"project-character-quick-facts"},...[["Возраст",profileValue(linked,"age")],["Дата рождения",profileValue(linked,"birthDate")],["Рост",profileValue(linked,"height")],["Роль",profileValue(linked,"occupation")||profileValue(linked,"work")]].filter(x=>x[1]).map(([label,value])=>h("span",{},h("small",{},label),h("b",{},value)))),h("div",{className:"project-character-profile"},...(profile.childNodes.length?[...profile.childNodes]:[h("p",{},"Анкета пока не заполнена.")])),relationBox,socialsBox,conversationsBox,locationsBox,notes,notesArchive,galleryBox);
- modal("Персонаж · "+(linked?.name||item.title),body,h("div",{className:"project-character-detail-actions"},btn("Редактировать анкету",()=>editPItem(item,"Персонаж"),"primary"),btn("🗑 Удалить персонажа",()=>{dlg.close();deleteProjectCharacter(item);},"danger")));
+ const header=h("header",{className:"character-profile-hero"},
+  h("div",{className:"character-profile-hero-avatar"},linked?.avatar?h("img",{src:linked.avatar,alt:linked.name||item.title}):h("span",{},linked?.avatarEmoji||"♙")),
+  h("div",{className:"character-profile-hero-copy"},h("h2",{},linked?.name||item.title),h("p",{},[profileValue(linked,"age"),profileValue(linked,"occupation")||profileValue(linked,"work"),profileValue(linked,"nationality")].filter(Boolean).join(" · ")||"Анкета персонажа"),h("small",{},linked?.socials?String(linked.socials).slice(0,100):"")),
+  h("span",{className:"character-profile-number"},"ПЕРСОНАЖ")
+ );
+ const left=h("div",{className:"character-profile-left"},
+  h("section",{className:"character-profile-summary"},h("h3",{},"Анкета"),profile.childNodes.length?profile:h("p",{},"Анкета пока не заполнена.")),
+  relationBox,socialsBox,conversationsBox,locationsBox,notes,notesArchive
+ );
+ const right=h("aside",{className:"character-profile-right"},
+  h("div",{className:"character-profile-moodboard-heading"},h("h3",{},"Moodboard"),h("span",{}, "✧ "+gallery.length+" фото")),
+  galleryBox
+ );
+ const body=h("div",{className:"character-profile-screen"},header,h("div",{className:"character-profile-columns"},left,right));
+ dlg.classList.add("character-profile-dialog");
+ dlg.addEventListener("close",()=>dlg.classList.remove("character-profile-dialog"),{once:true});
+ modal("Персонаж · "+(linked?.name||item.title),body,h("div",{className:"project-character-detail-actions"},btn("Изменить анкету",()=>{dlg.close();editPItem(item,"Персонаж");},"primary"),btn("🗑 Удалить персонажа",()=>{dlg.close();deleteProjectCharacter(item);},"danger")));
 }
 function openRelationHistory(relation){
  const history=pItems("История связи").filter(x=>x.relationId===relation.id).sort((a,b)=>(a.eventDate||"").localeCompare(b.eventDate||"")),list=h("div",{className:"project-relation-history"});
