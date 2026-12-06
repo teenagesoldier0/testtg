@@ -1712,18 +1712,6 @@ function storyContentHtml(value){
 }
 function renderAuthorPage(){
  const page=$("authorPage");if(!page||!me||!authorMode)return;
- if(!page.dataset.projectSectionNavigationBound){
-  page.addEventListener("click",event=>{
-   const card=event.target?.closest?.("[data-project-section]");
-   if(!card||!page.contains(card))return;
-   const name=card.getAttribute("data-project-section");
-   if(!["Сюжет","Персонажи","Переписки","Локации","Заметки","Инструменты"].includes(name))return;
-   event.preventDefault();event.stopPropagation();
-   selectedUniverseCategory=name;
-   renderAuthorPage();
-  },true);
-  page.dataset.projectSectionNavigationBound="1";
- }
  const universe=universes.find(u=>u.id===selectedUniverseId);
  const sections=[["Сюжет","📖","главы, сцены и развитие истории"],["Персонажи","♙","анкеты, характеры и отношения"],["Переписки","▢","чаты, группы и каналы проекта"],["Локации","◎","места действия и их описания"],["Заметки","▤","идеи, мысли и черновики"],["Инструменты","⌘","статистика и рабочие инструменты проекта"]];
  if(!universe){
@@ -1734,7 +1722,7 @@ function renderAuthorPage(){
  const hero=h("div",{className:"project-detail-hero"},h("div",{},h("h1",{},universe.title),h("p",{},universe.description||"Твои истории и творческие миры"),h("span",{className:"project-status"},universe.status||"В работе")),btn("⚙",()=>editUniverse(universe),"ghost"));
  if(selectedUniverseCategory==="Все"){
   const sectionCards=sections.map(([name,icon,desc])=>
-   h("button",{type:"button",className:"project-section-card","data-project-section":name},h("span",{className:"project-section-icon"},icon),h("span",{className:"project-section-copy"},h("b",{},name),h("small",{},desc)),h("span",{className:"project-arrow"},"›"))
+   h("button",{type:"button",className:"project-section-card",onclick:()=>{selectedUniverseCategory=name;renderAuthorPage();}},h("span",{className:"project-section-icon"},icon),h("span",{className:"project-section-copy"},h("b",{},name),h("small",{},desc)),h("span",{className:"project-arrow"},"›"))
   );
   page.replaceChildren(head,hero,h("div",{className:"project-space-heading"},h("b",{},"Пространство проекта"),h("small",{},"Выбери нужный раздел")),h("div",{className:"project-section-list"},...sectionCards));return;
  }
