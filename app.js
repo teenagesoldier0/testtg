@@ -14,7 +14,7 @@ const STATUS = { online: "в сети", recent: "был(а) в сети неда
 
 let me, users = {}, chars = {}, mine = [], open = [], current = null, messages = [];
 let authorMode = false, universes = [], selectedUniverseId = null, universeItems = [], stopUniverseItems = null, selectedUniverseCategory = "Все";
-let selectedChapterId = null; let pendingLocationSearch = null; let suppressAuthorSnapshotRender = false; let chapterSaveTimer = null;
+let selectedChapterId = null; let selectedQuickCategory = "Персонажи"; let pendingLocationSearch = null; let suppressAuthorSnapshotRender = false; let chapterSaveTimer = null;
 let activeAuth = auth, activeAuthStop = null, activeAccountKey = "default";
 let activePersonaId = "";
 const PERSONA_STORE = "characterMessenger.activePersona.v1";
