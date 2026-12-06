@@ -910,3 +910,6 @@ section.author-mode>#messages,section.author-mode>#join,section.author-mode>#com
 .character-questionnaire-body{scroll-behavior:smooth;overscroll-behavior:contain}
 .character-questionnaire-section{scroll-margin-top:12px;padding:4px 2px 14px}
 @media(max-width:600px){.character-questionnaire-tabs{max-height:104px;gap:5px}.character-questionnaire-tabs button{font-size:10px;padding:7px 8px}.character-questionnaire-progress{padding:10px}}
+
+/* Надёжная область нажатия карточек разделов проекта */
+.project-section-card{position:relative;z-index:2;pointer-events:auto;cursor:pointer;touch-action:manipulation}.project-section-card>*{pointer-events:none}
