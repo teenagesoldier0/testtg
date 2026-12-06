@@ -1958,15 +1958,15 @@ function renderAuthorPage(){
   return;
  }
  if(selectedUniverseCategory==="Персонажи"){
- const people=pItems("Персонаж"),rels=pItems("Связь"),edges=rels.filter(r=>people.some(p=>p.id===r.firstCharacter)&&people.some(p=>p.id===r.secondCharacter)),search=h("input",{className:"project-character-search",placeholder:"⌕ Поиск персонажа…"}),sort=h("select",{className:"project-character-sort"},new Option("По имени","name"),new Option("Сначала новые","newest"),new Option("Больше связей","relations"),new Option("По возрасту","age")),strip=h("div",{className:"project-character-strip"}),grid=h("div",{className:"project-people-grid"});
+ const people=pItems("Персонаж"),rels=pItems("Связь"),edges=people.flatMap((person,index)=>people.slice(index+1).map(other=>characterRelationBetween(person.id,other.id)).filter(Boolean)),search=h("input",{className:"project-character-search",placeholder:"⌕ Поиск персонажа…"}),sort=h("select",{className:"project-character-sort"},new Option("По имени","name"),new Option("Сначала новые","newest"),new Option("Больше связей","relations"),new Option("По возрасту","age")),strip=h("div",{className:"project-character-strip"}),grid=h("div",{className:"project-people-grid"});
  const displayName=p=>p.characterId&&chars[p.characterId]?.name||p.title||"Персонаж";
  const draw=()=>{
   const filtered=people.filter(p=>displayName(p).toLocaleLowerCase("ru").includes(search.value.toLocaleLowerCase("ru")));
-  filtered.sort((a,b)=>{if(sort.value==="newest")return (b.createdAt?.seconds||0)-(a.createdAt?.seconds||0);if(sort.value==="relations")return rels.filter(r=>r.firstCharacter===b.id||r.secondCharacter===b.id).length-rels.filter(r=>r.firstCharacter===a.id||r.secondCharacter===a.id).length;if(sort.value==="age")return Number(profileValue(b.characterId?chars[b.characterId]:null,"age")||0)-Number(profileValue(a.characterId?chars[a.characterId]:null,"age")||0);return displayName(a).localeCompare(displayName(b),"ru");});
+  filtered.sort((a,b)=>{if(sort.value==="newest")return (b.createdAt?.seconds||0)-(a.createdAt?.seconds||0);if(sort.value==="relations")return edges.filter(r=>r.firstCharacter===b.id||r.secondCharacter===b.id).length-edges.filter(r=>r.firstCharacter===a.id||r.secondCharacter===a.id).length;if(sort.value==="age")return Number(profileValue(b.characterId?chars[b.characterId]:null,"age")||0)-Number(profileValue(a.characterId?chars[a.characterId]:null,"age")||0);return displayName(a).localeCompare(displayName(b),"ru");});
   strip.replaceChildren(...filtered.map(p=>{const linked=p.characterId?chars[p.characterId]:null;const card=h("button",{type:"button",className:"project-character-strip-item",onclick:()=>editPItem(p,"Персонаж")},linked?.avatar?h("img",{src:linked.avatar,alt:""}):h("span",{},linked?.avatarEmoji||"♙"),h("b",{},displayName(p)));return card;}));
   grid.replaceChildren(...filtered.map(p=>{
    const linked=p.characterId?chars[p.characterId]:null;
-   const count=rels.filter(r=>r.firstCharacter===p.id||r.secondCharacter===p.id).length;
+   const count=edges.filter(r=>r.firstCharacter===p.id||r.secondCharacter===p.id).length;
    const personNames=[displayName(p),linked?.name].filter(Boolean).map(x=>String(x).toLocaleLowerCase("ru"));
    const conversationsCount=pItems("Глава").reduce((total,chapter)=>total+(chapter.storyBlocks||[]).filter(block=>{const participants=String(block.participants||"").toLocaleLowerCase("ru");return personNames.some(personName=>participants.includes(personName));}).length,0);
    const locationCount=pItems("Локация").filter(location=>(location.locationCharacters||[]).some(entry=>entry.characterId===p.id)).length;
