@@ -1647,7 +1647,13 @@ function openProjectCharacter(item){
   modal("Moodboard",body,controls);
  };
  galleryUpload.className="moodboard-file-input";
- const moodboardAdd=h("label",{className:"moodboard-add-label",title:"Добавить фото"},h("span",{},"＋"),galleryUpload);
+ const moodboardAdd=btn("＋",()=>{
+  try{
+   if(typeof galleryUpload.showPicker==="function")galleryUpload.showPicker();
+   else galleryUpload.click();
+  }catch(error){fail(error);}
+ },"moodboard-add moodboard-add-button");
+ moodboardAdd.title="Добавить фото";
  moodboardAdd.setAttribute("aria-label","Добавить фото в Moodboard");
  galleryUpload.addEventListener("change",async()=>{
   if(!galleryUpload.files.length)return;
