@@ -1416,6 +1416,24 @@ function editProjectCharacterProfile(item){
   });
   formPanels.push([heading,panel]);
  });
+ const projectPeople=pItems("Персонаж").filter(p=>p.id!==item?.id);
+ const relationsPanel=h("section",{className:"character-questionnaire-section"},h("h4",{},"Друзья и знакомые"),h("p",{className:"project-form-hint"},"Здесь показаны все персонажи проекта. Создай одну общую связь — она появится в обеих анкетах."));
+ const relationRows=h("div",{className:"character-relation-form-list"});
+ const renderRelations=()=>{
+  relationRows.replaceChildren();
+  projectPeople.forEach(person=>{
+   const relation=characterRelationBetween(item?.id||"__new_character__",person.id);
+   const other=person.characterId?chars[person.characterId]:null;
+   const label=relation?(relation.firstCharacter===(item?.id||"")?relation.firstType:relation.secondType):"Связи пока нет";
+   const row=h("article",{className:"character-relation-form-row"},
+    h("div",{className:"character-relation-form-person"},avatar(other?.avatar,other?.name||person.title),h("div",{},h("b",{},other?.name||person.title),h("small",{},label||"Связи пока нет"))),
+    relation?.description?h("p",{className:"character-relation-shared-note"},relation.description):null,
+    btn(relation?"Изменить связь":"＋ Добавить в карту отношений",()=>{if(!item?.id){alert("Сначала сохрани персонажа, затем добавляй связи.");return;}openCharacterRelationEditor(item.id,person.id);},relation?"ghost":"primary"));
+   relationRows.append(row);
+  });
+  if(!projectPeople.length)relationRows.append(h("p",{className:"project-form-hint"}, "Добавь других персонажей проекта, чтобы создавать связи."));
+ };
+ renderRelations();relationsPanel.append(relationRows);
  const socialsRaw=profileValue(base,"socials");
  let socials={username:"",channelIds:[],channelsText:"",other:""};
  try{const parsed=JSON.parse(socialsRaw||"{}");if(parsed&&typeof parsed==="object")socials={...socials,...parsed};}catch{socials.other=socialsRaw||"";}
@@ -1991,42 +2009,6 @@ function renderAuthorPage(){
   }));
  };
  search.oninput=draw;sort.onchange=draw;draw();
- const relations=h("div",{className:"project-relations"},h("h3",{},"Друзья и знакомые"));
- people.forEach(person=>{
-  const list=h("div",{className:"project-person-relation-list"});
-  const connected=people.filter(other=>other.id!==person.id).map(other=>({other,relation:characterRelationBetween(person.id,other.id)})).filter(x=>x.relation);
-  connected.forEach(({other,relation})=>{
-   const isFirst=relation.firstCharacter===person.id;
-   const type=isFirst?relation.firstType:(relation.secondType||"Односторонняя связь");
-   const note=isFirst?relation.firstNotes:relation.secondNotes;
-   list.append(h("article",{className:"project-character-relation"},h("div",{className:"character-relation-form-person"},avatar(other.characterId?chars[other.characterId]?.avatar:"",displayName(other)),h("div",{},h("b",{},displayName(other)),h("small",{},type||"Знакомство"))),note?h("p",{},note):null,btn("Изменить",()=>openCharacterRelationEditor(person.id,other.id),"ghost")));
-  });
-  if(!connected.length)list.append(h("small",{},"Пока нет связей"));
-  relations.append(h("section",{className:"project-person-relations-group"},h("b",{},displayName(person)),list));
- });
- const graph=h("section",{className:"project-relationship-graph"},h("h3",{},"Общая карта отношений"),h("p",{},"Одна связь соединяет двух персонажей. Тип отношений и заметки обновляются одновременно в обеих анкетах."));
- const network=h("div",{className:"project-character-network"});
- const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 1000 640");svg.setAttribute("preserveAspectRatio","xMidYMid meet");svg.setAttribute("class","project-character-network-lines");
- const positions=new Map();
- people.forEach((person,index)=>{const angle=(Math.PI*2*index/Math.max(people.length,1))-Math.PI/2;positions.set(person.id,{x:500+Math.cos(angle)*360,y:320+Math.sin(angle)*235});});
- edges.forEach(r=>{
-  const p=positions.get(r.firstCharacter),q=positions.get(r.secondCharacter);if(!p||!q)return;
-  const line=document.createElementNS("http://www.w3.org/2000/svg","line");line.setAttribute("x1",p.x);line.setAttribute("y1",p.y);line.setAttribute("x2",q.x);line.setAttribute("y2",q.y);line.setAttribute("class","project-character-network-edge");line.style.pointerEvents="stroke";line.style.cursor="pointer";line.addEventListener("click",()=>openCharacterRelationEditor(r.firstCharacter,r.secondCharacter));svg.append(line);
-  const label=document.createElementNS("http://www.w3.org/2000/svg","text");label.setAttribute("x",(p.x+q.x)/2);label.setAttribute("y",(p.y+q.y)/2-8);label.setAttribute("class","project-character-network-label");label.textContent=r.secondType?(r.firstType||"Знакомство")+" ↔ "+r.secondType:(r.firstType||"Связь")+" →";svg.append(label);
- });
- network.append(svg);
- people.forEach(person=>{
-  const pos=positions.get(person.id),linked=person.characterId?chars[person.characterId]:null;
-  const node=h("button",{type:"button",className:"project-character-network-node",style:"left:"+(pos.x/10)+"%;top:"+(pos.y/6.4)+"%",onclick:()=>openProjectCharacter(person)},linked?.avatar?h("img",{src:linked.avatar,alt:""}):h("span",{},linked?.avatarEmoji||"♙"),h("b",{},displayName(person)));
-  network.append(node);
- });
- if(!people.length)network.append(h("p",{},"Добавь персонажей, чтобы построить карту."));
- const addRelation=btn("＋ Добавить связь",()=>{
-  const first=h("select",{},new Option("Первый персонаж",""),...people.map(p=>new Option(displayName(p),p.id)));
-  const second=h("select",{},new Option("Второй персонаж",""),...people.map(p=>new Option(displayName(p),p.id)));
-  modal("Создать связь",h("label",{},"Первый персонаж",first),h("label",{},"Второй персонаж",second),btn("Настроить отношения",()=>{if(!first.value||!second.value||first.value===second.value)return alert("Выбери двух разных персонажей");dlg.close();openCharacterRelationEditor(first.value,second.value);},"primary"));
- },"primary");
- graph.append(addRelation,network);
  const compareHeight=()=>{
   const rows=people.map(person=>{const linked=person.characterId?chars[person.characterId]:null;const raw=profileValue(linked,"height")||"";const match=String(raw).replace(",",".").match(/[0-9]+(?:\.[0-9]+)?/);return{name:displayName(person),height:match?Number(match[0]):0,raw:String(raw||"")};}).filter(x=>x.height>0);
   if(!rows.length){modal("Сравнение роста",h("p",{},"Заполни рост в анкетах персонажей."));return;}
@@ -2034,7 +2016,7 @@ function renderAuthorPage(){
   rows.sort((a,b)=>b.height-a.height).forEach(row=>chart.append(h("div",{className:"project-height-row"},h("div",{className:"project-height-label"},h("b",{},row.name),h("small",{},row.raw)),h("div",{className:"project-height-track"},h("span",{style:"width:"+Math.max(4,row.height/max*100)+"%"})))));
   modal("Сравнение роста персонажей",chart);
  };
- page.replaceChildren(head,hero,top,h("div",{className:"project-section-actions project-character-actions"},search,sort,btn("↕ Сравнить рост",compareHeight),btn("＋ Персонаж",()=>{try{editProjectCharacterProfile(null);}catch(error){console.error("Не удалось открыть создание персонажа",error);fail(error);}},"primary")),h("div",{className:"project-character-grid-heading"},h("b",{},"Персонажи"),h("small",{},people.length+" персонажей")),grid,relations,graph);return;
+ page.replaceChildren(head,hero,top,h("div",{className:"project-section-actions project-character-actions"},search,sort,btn("↕ Сравнить рост",compareHeight),btn("＋ Персонаж",()=>{try{editProjectCharacterProfile(null);}catch(error){console.error("Не удалось открыть создание персонажа",error);fail(error);}},"primary")),h("div",{className:"project-character-grid-heading"},h("b",{},"Персонажи"),h("small",{},people.length+" персонажей")),grid);return;
  }
  if(selectedUniverseCategory==="Инструменты"){
   const chapters=pItems("Глава"),people=pItems("Персонаж"),locations=pItems("Локация");
