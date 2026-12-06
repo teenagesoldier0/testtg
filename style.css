@@ -1145,3 +1145,51 @@ section.author-mode>#messages,section.author-mode>#join,section.author-mode>#com
 .project-character-network-node img,.project-character-network-node>span{display:flex!important;align-items:center!important;justify-content:center!important;width:48px!important;height:48px!important;object-fit:cover!important;border-radius:50%!important;font-size:24px!important;background:var(--surface,#f2eef6)!important;}
 .project-character-network-node b{display:block!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;font-size:12px!important;}
 @media(max-width:640px){.project-character-network{min-height:440px!important}.project-character-network-node{width:78px!important;min-height:82px!important}.project-character-network-node img,.project-character-network-node>span{width:40px!important;height:40px!important}}
+
+
+/* Author Corner character carousel: smaller transparent tiles */
+.project-people-grid{
+  gap:8px!important;
+  padding:3px 2px 9px!important;
+}
+.project-person-card-pdf{
+  flex:0 0 88px!important;
+  width:88px!important;
+  min-width:88px!important;
+  min-height:88px!important;
+  padding:6px 4px!important;
+  gap:5px!important;
+  border:1px solid transparent!important;
+  border-radius:12px!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+.project-person-card-pdf:hover,
+.project-person-card-pdf:focus-visible{
+  background:rgba(127,127,127,.09)!important;
+  border-color:rgba(127,127,127,.16)!important;
+}
+.project-person-card-pdf>.project-person-avatar{
+  flex:0 0 48px!important;
+  width:48px!important;
+  height:48px!important;
+  font-size:20px!important;
+}
+.project-person-card-pdf>.project-person-card-copy>b{
+  font-size:12px!important;
+}
+@media(max-width:640px){
+  .project-people-grid{gap:6px!important}
+  .project-person-card-pdf{
+    flex-basis:80px!important;
+    width:80px!important;
+    min-width:80px!important;
+    min-height:82px!important;
+    padding:5px 3px!important;
+  }
+  .project-person-card-pdf>.project-person-avatar{
+    flex-basis:44px!important;
+    width:44px!important;
+    height:44px!important;
+  }
+}
