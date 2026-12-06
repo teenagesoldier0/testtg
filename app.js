@@ -1315,6 +1315,8 @@ function editProjectCharacterProfile(item){
  const groups=[
   ["Основное",[
    ["nicknames","Прозвища и обращения","Как персонажа называют друзья, родственники и партнёры? Есть ли прозвище, которое он не любит?"],
+   ["pronouns","Местоимения","Какие местоимения использует персонаж?"],
+   ["species","Вид / раса","Человек, фантастический вид или другая принадлежность."],
    ["age","Возраст","Сколько персонажу полных лет на момент начала истории?"],
    ["birthDate","Дата рождения","День, месяц и год рождения; можно указать знак зодиака."],
    ["gender","Пол","Укажи пол персонажа."],
@@ -1326,13 +1328,15 @@ function editProjectCharacterProfile(item){
   ["Внешность",[
    ["height","Рост и телосложение","Рост в сантиметрах, комплекция и особенности фигуры."],
    ["bodyType","Тип телосложения","Выбери или опиши телосложение."],
-   ["hairColor","Волосы","Цвет, длина, структура волос и обычная причёска."],
+   ["hairColor","Волосы","Цвет, длина и структура волос."],
+   ["hairStyle","Причёска","Длина, форма и привычный способ укладки волос."],
    ["eyeColor","Глаза","Цвет, форма и особенности глаз."],
    ["skinTone","Кожа","Тон кожи, веснушки и другие особенности."],
    ["faceFeatures","Черты лица","Форма лица, нос, губы, брови, скулы и другие особенности."],
    ["distinctiveFeatures","Особые приметы","Шрамы, родинки, веснушки, татуировки, пирсинг и другие детали."],
    ["clothingStyle","Стиль одежды","Повседневная одежда, любимые вещи и аксессуары."],
    ["appearance","Общее описание внешности","Опиши внешность персонажа своими словами."],
+   ["visualNotes","Визуальные заметки","Дополнительные детали внешнего вида и визуальные референсы словами."],
    ["voice","Голос и манера речи","Тембр, акцент, интонации, темп речи и характерные выражения."]
   ]],
   ["Психология",[
@@ -1343,7 +1347,10 @@ function editProjectCharacterProfile(item){
    ["fears","Страхи и комплексы","Чего персонаж боится? Какие ситуации вызывают тревогу или чувство неполноценности?"],
    ["desires","Желания и мечты","Чего персонаж хочет добиться? О чём мечтает и к чему стремится?"],
    ["values","Ценности и убеждения","Во что персонаж верит? Какими принципами руководствуется?"],
-   ["abilities","Навыки и способности","Какими навыками, талантами или необычными способностями обладает персонаж? Есть ли ограничения?"]
+   ["abilities","Навыки и способности","Какими навыками, талантами или необычными способностями обладает персонаж? Есть ли ограничения?"],
+   ["likes","Нравится","Что персонаж любит: занятия, вещи, людей, места и привычки."],
+   ["dislikes","Не нравится","Что раздражает персонажа или вызывает отторжение?"],
+   ["quote","Любимая цитата / фраза","Фраза, которая отражает персонажа или которую он часто произносит."]
   ]],
   ["Биография",[
    ["childhood","Детство и взросление","В какой семье рос персонаж? Каким ребёнком был? Как складывались отношения с родителями?"],
@@ -1556,9 +1563,9 @@ function editPItem(item,cat){
 }
 function openProjectCharacter(item){
  const linked=item.characterId?chars[item.characterId]:null,profileFields=[
- ["nicknames","Прозвища"],["age","Возраст"],["birthDate","Дата рождения"],["gender","Пол"],["nationality","Национальность"],["residence","Место проживания"],["education","Образование"],["work","Работа"],
- ["height","Рост"],["bodyType","Телосложение"],["hairColor","Волосы"],["hairStyle","Причёска"],["eyeColor","Глаза"],["skinTone","Кожа"],["faceFeatures","Черты лица"],["distinctiveFeatures","Особые приметы"],["clothingStyle","Стиль одежды"],["appearance","Внешность"],["voice","Голос"],["speechManner","Манера речи"],
- ["temperament","Темперамент"],["personality","Характер"],["strengths","Сильные стороны"],["weaknesses","Слабые стороны"],["conflicts","Конфликты и неприязнь"],["fears","Страхи и комплексы"],["desires","Желания и мечты"],["values","Ценности и убеждения"],["abilities","Навыки и способности"],["habits","Привычки"],["hobbies","Хобби и интересы"],["dailyRoutine","Распорядок дня"],["foodPreferences","Пищевые предпочтения"],["communicationStyle","Поведение в общении"],["favoriteExpressions","Любимые выражения"],["messagingStyle","Стиль переписки"],["secrets","Тайны"],["hiddenMotives","Скрытые мотивы"],["regrets","Сожаления и невысказанное"],
+ ["nicknames","Прозвища"],["pronouns","Местоимения"],["species","Вид / раса"],["age","Возраст"],["birthDate","Дата рождения"],["gender","Пол"],["nationality","Национальность"],["residence","Место проживания"],["education","Образование"],["work","Работа"],
+ ["height","Рост"],["bodyType","Телосложение"],["hairColor","Волосы"],["hairStyle","Причёска"],["visualNotes","Визуальные заметки"],["eyeColor","Глаза"],["skinTone","Кожа"],["faceFeatures","Черты лица"],["distinctiveFeatures","Особые приметы"],["clothingStyle","Стиль одежды"],["appearance","Внешность"],["voice","Голос"],["speechManner","Манера речи"],
+ ["temperament","Темперамент"],["personality","Характер"],["strengths","Сильные стороны"],["weaknesses","Слабые стороны"],["conflicts","Конфликты и неприязнь"],["fears","Страхи и комплексы"],["desires","Желания и мечты"],["values","Ценности и убеждения"],["abilities","Навыки и способности"],["likes","Нравится"],["dislikes","Не нравится"],["quote","Любимая фраза"],["habits","Привычки"],["hobbies","Хобби и интересы"],["dailyRoutine","Распорядок дня"],["foodPreferences","Пищевые предпочтения"],["communicationStyle","Поведение в общении"],["favoriteExpressions","Любимые выражения"],["messagingStyle","Стиль переписки"],["secrets","Тайны"],["hiddenMotives","Скрытые мотивы"],["regrets","Сожаления и невысказанное"],
  ["childhood","Детство"],["family","Семья"],["friendsNarrative","Друзья и знакомые"],["romanticRelationships","Романтические отношения"],["lifePath","Жизненный путь"],["lifeEvents","Ключевые события"],["background","Прошлое"],["currentSituation","Текущая жизнь"],["goals","Цели"],["biography","Биография"]
  ];
  const fieldGroup=(...keys)=>profileFields.filter(([key])=>keys.includes(key));
@@ -1988,7 +1995,7 @@ function renderAuthorPage(){
  const draw=()=>{
   const filtered=people.filter(p=>displayName(p).toLocaleLowerCase("ru").includes(search.value.toLocaleLowerCase("ru")));
   filtered.sort((a,b)=>{if(sort.value==="newest")return (b.createdAt?.seconds||0)-(a.createdAt?.seconds||0);if(sort.value==="relations")return edges.filter(r=>r.firstCharacter===b.id||r.secondCharacter===b.id).length-edges.filter(r=>r.firstCharacter===a.id||r.secondCharacter===a.id).length;if(sort.value==="age")return Number(profileValue(b.characterId?chars[b.characterId]:null,"age")||0)-Number(profileValue(a.characterId?chars[a.characterId]:null,"age")||0);return displayName(a).localeCompare(displayName(b),"ru");});
-  strip.replaceChildren(...filtered.map(p=>{const linked=p.characterId?chars[p.characterId]:null;const card=h("button",{type:"button",className:"project-character-strip-item",onclick:()=>editPItem(p,"Персонаж")},linked?.avatar?h("img",{src:linked.avatar,alt:""}):h("span",{},linked?.avatarEmoji||"♙"),h("b",{},displayName(p)));return card;}));
+  strip.replaceChildren(...filtered.map(p=>{const linked=p.characterId?chars[p.characterId]:null;const card=h("button",{type:"button",className:"project-character-strip-item",onclick:()=>openProjectCharacter(p)},linked?.avatar?h("img",{src:linked.avatar,alt:""}):h("span",{},linked?.avatarEmoji||"♙"),h("b",{},displayName(p)));return card;}));
   grid.replaceChildren(...filtered.map(p=>{
    const linked=p.characterId?chars[p.characterId]:null;
    const count=edges.filter(r=>r.firstCharacter===p.id||r.secondCharacter===p.id).length;
@@ -1996,7 +2003,7 @@ function renderAuthorPage(){
    const conversationsCount=pItems("Глава").reduce((total,chapter)=>total+(chapter.storyBlocks||[]).filter(block=>{const participants=String(block.participants||"").toLocaleLowerCase("ru");return personNames.some(personName=>participants.includes(personName));}).length,0);
    const locationCount=pItems("Локация").filter(location=>(location.locationCharacters||[]).some(entry=>entry.characterId===p.id)).length;
    const pic=linked?.avatar?h("img",{className:"project-person-avatar",src:linked.avatar,alt:""}):h("div",{className:"project-person-avatar"},linked?.avatarEmoji||"♙");
-   const card=h("article",{className:"project-person-card project-person-card-pdf",onclick:()=>editPItem(p,"Персонаж")},pic,h("div",{className:"project-person-card-copy"},h("b",{},displayName(p)),h("small",{},[profileValue(linked,"age")?profileValue(linked,"age")+" лет":"",profileValue(linked,"birthDate")?"рожд. "+profileValue(linked,"birthDate"):"",profileValue(linked,"height")?profileValue(linked,"height")+" см":"",profileValue(linked,"occupation")||profileValue(linked,"work")].filter(Boolean).join(" · ")||"Анкета персонажа"),h("small",{},count+" связей · "+conversationsCount+" переписок · "+locationCount+" локаций")),h("div",{className:"project-person-card-actions"},btn("Открыть анкету",e=>{e.stopPropagation();editPItem(p,"Персонаж");},"ghost"),btn("Удалить",e=>{e.stopPropagation();deleteProjectCharacter(p);},"ghost")));
+   const card=h("article",{className:"project-person-card project-person-card-pdf",onclick:()=>editPItem(p,"Персонаж")},pic,h("div",{className:"project-person-card-copy"},h("b",{},displayName(p)),h("small",{},[profileValue(linked,"age")?profileValue(linked,"age")+" лет":"",profileValue(linked,"birthDate")?"рожд. "+profileValue(linked,"birthDate"):"",profileValue(linked,"height")?profileValue(linked,"height")+" см":"",profileValue(linked,"occupation")||profileValue(linked,"work")].filter(Boolean).join(" · ")||"Анкета персонажа"),h("small",{},count+" связей · "+conversationsCount+" переписок · "+locationCount+" локаций")),h("div",{className:"project-person-card-actions"},btn("Открыть анкету",e=>{e.stopPropagation();openProjectCharacter(p);},"ghost"),btn("Удалить",e=>{e.stopPropagation();deleteProjectCharacter(p);},"ghost")));
    return card;
   }));
  };
@@ -2027,7 +2034,7 @@ function renderAuthorPage(){
  network.append(svg);
  people.forEach(person=>{
   const pos=positions.get(person.id),linked=person.characterId?chars[person.characterId]:null;
-  const node=h("button",{type:"button",className:"project-character-network-node",style:"left:"+(pos.x/10)+"%;top:"+(pos.y/6.4)+"%",onclick:()=>editPItem(person,"Персонаж")},linked?.avatar?h("img",{src:linked.avatar,alt:""}):h("span",{},linked?.avatarEmoji||"♙"),h("b",{},displayName(person)));
+  const node=h("button",{type:"button",className:"project-character-network-node",style:"left:"+(pos.x/10)+"%;top:"+(pos.y/6.4)+"%",onclick:()=>openProjectCharacter(person)},linked?.avatar?h("img",{src:linked.avatar,alt:""}):h("span",{},linked?.avatarEmoji||"♙"),h("b",{},displayName(person)));
   network.append(node);
  });
  if(!people.length)network.append(h("p",{},"Добавь персонажей, чтобы построить карту."));
