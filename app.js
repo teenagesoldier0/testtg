@@ -1569,7 +1569,7 @@ function openProjectCharacter(item){
  ["childhood","Детство"],["family","Семья"],["friendsNarrative","Друзья и знакомые"],["romanticRelationships","Романтические отношения"],["lifePath","Жизненный путь"],["lifeEvents","Ключевые события"],["background","Прошлое"],["currentSituation","Текущая жизнь"],["goals","Цели"],["biography","Биография"]
  ];
  const fieldGroup=(...keys)=>profileFields.filter(([key])=>keys.includes(key));
- const groups=[["Основное",fieldGroup("nicknames","age","birthDate","gender","nationality","residence","education","work")],["Внешность",fieldGroup("height","bodyType","hairColor","hairStyle","eyeColor","skinTone","faceFeatures","distinctiveFeatures","clothingStyle","appearance","voice")],["Психология",fieldGroup("temperament","personality","strengths","weaknesses","fears","desires","values")],["Образ жизни",fieldGroup("habits","hobbies","dailyRoutine","foodPreferences")],["Общение",fieldGroup("speechManner","communicationStyle","favoriteExpressions","messagingStyle")],["Секреты",fieldGroup("secrets","hiddenMotives","regrets","conflicts")],["Биография",fieldGroup("childhood","family","friendsNarrative","romanticRelationships","lifePath","lifeEvents","background","currentSituation","goals","biography")]];
+ const groups=[["Основное",fieldGroup("nicknames","pronouns","species","age","birthDate","gender","nationality","residence","education","work","occupation")],["Внешность",fieldGroup("height","bodyType","hairColor","hairStyle","visualNotes","eyeColor","skinTone","faceFeatures","distinctiveFeatures","clothingStyle","appearance","voice")],["Психология",fieldGroup("temperament","personality","strengths","weaknesses","fears","desires","values","abilities","likes","dislikes","quote","conflicts")],["Образ жизни",fieldGroup("habits","hobbies","dailyRoutine","foodPreferences")],["Общение",fieldGroup("speechManner","communicationStyle","favoriteExpressions","messagingStyle")],["Секреты",fieldGroup("secrets","hiddenMotives","regrets")],["Биография",fieldGroup("childhood","family","friendsNarrative","romanticRelationships","lifePath","lifeEvents","background","currentSituation","goals","biography")]];
  const profile=h("div",{className:"project-character-profile"});
  groups.forEach(([heading,fields])=>{const values=fields.map(([key,label])=>[label,profileValue(linked,key)]).filter(x=>x[1]);if(values.length)profile.append(h("section",{className:"char-profile-section"},h("h4",{},heading),...values.map(([label,value])=>h("div",{className:"character-profile-value"},h("b",{},label),h("p",{},value)))));});
  const relations=pItems("Персонаж").filter(p=>p.id!==item.id).map(person=>({person,relation:characterRelationBetween(item.id,person.id)})).filter(x=>x.relation);
@@ -1600,7 +1600,9 @@ function openProjectCharacter(item){
    for(const file of [...galleryUpload.files]){
     if(!file.type.startsWith("image/"))continue;
     const content=await compress(file,1000,45000);
-    await addDoc(collection(db,"universeItems"),{owner:me.uid,universeId:selectedUniverseId,type:"work",category:"Галерея",characterId:item.id,title:file.name.replace(/\\.[^.]+$/,""),content,order:order++,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+    const data={owner:me.uid,universeId:selectedUniverseId,type:"work",category:"Галерея",characterId:item.id,title:file.name.replace(/\.[^.]+$/,""),content,order:order++,createdAt:serverTimestamp(),updatedAt:serverTimestamp()};
+    const ref=await addDoc(collection(db,"universeItems"),data);
+    universeItems=[...universeItems,{...data,id:ref.id,createdAt:{seconds:Math.floor(Date.now()/1000)}}];
    }
    galleryUpload.value="";dlg.close();openProjectCharacter(item);
   }catch(e){fail(e);}
@@ -1610,9 +1612,9 @@ function openProjectCharacter(item){
   const preview=btn("",()=>openGalleryImage(index),"ghost character-gallery-preview");
   preview.append(pic.content?h("img",{src:pic.content,alt:pic.title||"Изображение"}):h("span",{},"Нет изображения"));
   const actions=h("div",{className:"character-gallery-actions"},
-   btn("←",run(async()=>{if(index===0)return;try{await Promise.all([updateDoc(doc(db,"universeItems",pic.id),{order:index-1,updatedAt:serverTimestamp()}),updateDoc(doc(db,"universeItems",gallery[index-1].id),{order:index,updatedAt:serverTimestamp()})]);dlg.close();openProjectCharacter(item);}catch(e){fail(e);}}),"ghost"),
-   btn("→",run(async()=>{if(index===gallery.length-1)return;try{await Promise.all([updateDoc(doc(db,"universeItems",pic.id),{order:index+1,updatedAt:serverTimestamp()}),updateDoc(doc(db,"universeItems",gallery[index+1].id),{order:index,updatedAt:serverTimestamp()})]);dlg.close();openProjectCharacter(item);}catch(e){fail(e);}}),"ghost"),
-   btn("Удалить",run(async()=>{if(!confirm("Удалить это изображение из галереи?"))return;try{await deleteDoc(doc(db,"universeItems",pic.id));dlg.close();openProjectCharacter(item);}catch(e){fail(e);}}),"ghost"));
+   btn("←",run(async()=>{if(index===0)return;try{await Promise.all([updateDoc(doc(db,"universeItems",pic.id),{order:index-1,updatedAt:serverTimestamp()}),updateDoc(doc(db,"universeItems",gallery[index-1].id),{order:index,updatedAt:serverTimestamp()})]);universeItems=universeItems.map(x=>x.id===pic.id?{...x,order:index-1}:x.id===gallery[index-1].id?{...x,order:index}:x);dlg.close();openProjectCharacter(item);}catch(e){fail(e);}}),"ghost"),
+   btn("→",run(async()=>{if(index===gallery.length-1)return;try{await Promise.all([updateDoc(doc(db,"universeItems",pic.id),{order:index+1,updatedAt:serverTimestamp()}),updateDoc(doc(db,"universeItems",gallery[index+1].id),{order:index,updatedAt:serverTimestamp()})]);universeItems=universeItems.map(x=>x.id===pic.id?{...x,order:index+1}:x.id===gallery[index+1].id?{...x,order:index}:x);dlg.close();openProjectCharacter(item);}catch(e){fail(e);}}),"ghost"),
+   btn("Удалить",run(async()=>{if(!confirm("Удалить это изображение из галереи?"))return;try{await deleteDoc(doc(db,"universeItems",pic.id));universeItems=universeItems.filter(x=>x.id!==pic.id);dlg.close();openProjectCharacter(item);}catch(e){fail(e);}}),"ghost"));
   galleryBox.append(h("article",{className:"character-gallery-tile"},preview,h("div",{className:"character-gallery-tile-title"},pic.title||"Изображение "+(index+1)),actions));
  });
  if(!gallery.length)galleryBox.append(h("p",{className:"project-form-hint"},"Галерея пока пустая. Добавь фотографии, референсы внешности или варианты образа."));
