@@ -931,3 +931,6 @@ section.author-mode>#messages,section.author-mode>#join,section.author-mode>#com
 .character-gallery-lightbox-controls{display:flex;justify-content:center;gap:10px;margin-top:8px}
 @media(min-width:620px){.project-character-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));align-items:start}.project-character-gallery>h4,.project-character-gallery>p,.project-character-gallery>input,.project-character-gallery>button{grid-column:1/-1}.character-gallery-preview{height:160px}}
 @media(max-width:520px){.character-gallery-preview{height:145px}.character-gallery-lightbox-image{max-height:55vh}}
+
+.project-person-card,.project-character-strip-item,.project-character-network-node{cursor:pointer}
+.project-person-card-actions{position:relative;z-index:2}
