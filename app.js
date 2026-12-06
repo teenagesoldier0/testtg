@@ -1647,8 +1647,7 @@ function openProjectCharacter(item){
   modal("Moodboard",body,controls);
  };
  galleryUpload.className="moodboard-file-input";
- const moodboardAdd=btn("＋",()=>galleryUpload.click(),"moodboard-add moodboard-add-button");
- moodboardAdd.title="Добавить фото";
+ const moodboardAdd=h("label",{className:"moodboard-add-label",title:"Добавить фото"},h("span",{},"＋"),galleryUpload);
  moodboardAdd.setAttribute("aria-label","Добавить фото в Moodboard");
  galleryUpload.addEventListener("change",async()=>{
   if(!galleryUpload.files.length)return;
