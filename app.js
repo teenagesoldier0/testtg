@@ -1702,7 +1702,7 @@ function openProjectCharacter(item){
  );
  const right=h("aside",{className:"character-profile-right"},
   h("div",{className:"character-profile-moodboard-heading"},h("h3",{},"Moodboard"),h("span",{}, "✧ "+moodboard.length+" фото"),moodboardAdd),
-  galleryUpload,moodboardBox
+  moodboardBox
  );
  const body=h("div",{className:"character-profile-screen"},header,h("div",{className:"character-profile-columns"},left,right));
  dlg.classList.add("character-profile-dialog");
